@@ -1,0 +1,212 @@
+@import "tailwindcss";
+
+:root {
+  --bg-primary: #050817;
+  --bg-secondary: #080D24;
+  --bg-section: #0B1028;
+  --bg-card: #0A0F24;
+
+  --gold-primary: #FFD21F;
+  --gold-hover: #FFC400;
+  --gold-soft: #E8B923;
+
+  --text-primary: #FFFFFF;
+  --text-secondary: #CBD3E6;
+  --text-muted: #8F9AB3;
+
+  --border: rgba(255, 255, 255, 0.12);
+  --border-gold: rgba(255, 210, 31, 0.45);
+
+  --success: #22C55E;
+  --error: #EF4444;
+}
+
+@layer base {
+  body {
+    background-color: var(--bg-primary);
+    background-image: radial-gradient(at 0% 0%, rgba(255, 210, 31, 0.03) 0px, transparent 50%),
+                      radial-gradient(at 100% 100%, rgba(255, 210, 31, 0.03) 0px, transparent 50%),
+                      radial-gradient(at 50% 0%, rgba(8, 13, 36, 0.9) 0px, transparent 75%);
+    background-attachment: fixed;
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  }
+}
+
+.dark body {
+  background-color: var(--bg-primary);
+  background-image: radial-gradient(at 0% 0%, rgba(255, 210, 31, 0.03) 0px, transparent 50%),
+                    radial-gradient(at 100% 100%, rgba(255, 210, 31, 0.03) 0px, transparent 50%),
+                    radial-gradient(at 50% 0%, rgba(8, 13, 36, 0.9) 0px, transparent 75%);
+  color: var(--text-primary);
+}
+
+/* Custom Frosted Glass Theme Utilities */
+.glass-panel {
+  background: var(--bg-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.6), 0 0 15px 0px rgba(255, 210, 31, 0.02);
+}
+
+.dark .glass-panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.6), 0 0 15px 0px rgba(255, 210, 31, 0.02);
+}
+
+.glass-panel-hover {
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.glass-panel-hover:hover {
+  background: var(--bg-secondary);
+  border-color: var(--border-gold);
+  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.7), 0 0 20px 2px rgba(255, 210, 31, 0.04);
+  transform: translateY(-2px);
+}
+
+.dark .glass-panel-hover:hover {
+  background: var(--bg-secondary);
+  border-color: var(--border-gold);
+  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.7), 0 0 20px 2px rgba(255, 210, 31, 0.04);
+}
+
+.glass-dark {
+  background: var(--bg-card);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.7);
+}
+
+.glass-header {
+  background: var(--bg-primary);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+}
+
+.glass-input {
+  background: var(--bg-secondary);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  transition: all 0.2s ease;
+  color: var(--text-primary);
+}
+.glass-input:focus {
+  background: var(--bg-card);
+  border-color: var(--gold-primary);
+  box-shadow: 0 0 0 3px rgba(255, 210, 31, 0.12);
+}
+
+.dark .glass-input {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+}
+.dark .glass-input:focus {
+  background: var(--bg-card);
+  border-color: var(--gold-primary);
+  box-shadow: 0 0 0 3px rgba(255, 210, 31, 0.12);
+}
+
+.glass-modal {
+  background: var(--bg-secondary);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--border);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+}
+
+.dark .glass-modal {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 210, 31, 0.25);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 210, 31, 0.50);
+}
+
+/* @media print formatting for official physical transcripts */
+@media print {
+  html, body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 12px !important;
+  }
+
+  /* Hide everything except the verified result section */
+  header,
+  nav,
+  footer,
+  form,
+  button,
+  .print\:hidden,
+  .no-print,
+  #root > :not(main),
+  main > :not(.max-w-5xl),
+  .max-w-5xl > :not(#verified-result-section) {
+    display: none !important;
+  }
+
+  /* Expand verified result section to fit the entire page */
+  #verified-result-section {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 2px solid #000000 !important;
+    border-radius: 0px !important;
+    box-shadow: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+  }
+
+  /* Force light backgrounds & dark high-contrast borders and text for print */
+  #verified-result-section * {
+    background: transparent !important;
+    color: #000000 !important;
+    border-color: #666666 !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+  }
+
+  /* Retain specific aesthetic alignments on print sheets */
+  .grid {
+    display: grid !important;
+  }
+  .flex {
+    display: flex !important;
+  }
+  .bg-amber-500 {
+    background-color: #ffd21f !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+/* Hide header and footer when custom full-screen print view is active */
+body.print-layout-active header,
+body.print-layout-active footer,
+body.print-layout-active nav {
+  display: none !important;
+}
+

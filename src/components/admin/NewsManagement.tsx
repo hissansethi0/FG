@@ -1,0 +1,292 @@
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { store } from '../../lib/store';
+import { Announcement } from '../../types';
+import { Bell, Plus, Trash2, Edit, CheckCircle2, X, ArrowLeft, Camera, Upload } from 'lucide-react';
+import { uploadToCloudinary } from '../../lib/cloudinary';
+
+interface NewsManagementProps {
+  onBack?: () => void;
+}
+
+export const NewsManagement: React.FC<NewsManagementProps> = ({ onBack }) => {
+  const { user } = useAuth();
+  const [news, setNews] = useState<Announcement[]>([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const [formData, setFormData] = useState({
+    title: '',
+    description: '',
+    category: 'Event' as any,
+    image: 'https://images.unsplash.com/photo-1577896851231-70ef18881754?w=800&auto=format&fit=crop&q=80',
+    isPublished: true
+  });
+
+  useEffect(() => {
+    if (!user || user.role !== 'ADMIN') return;
+    const refresh = () => setNews(store.getAnnouncements(false));
+    refresh();
+    return store.subscribe(refresh);
+  }, [user]);
+
+  if (!user || user.role !== 'ADMIN') {
+    return null;
+  }
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0) return;
+    const file = e.target.files[0];
+    setUploadingPhoto(true);
+    setUploadError(null);
+    try {
+      const uploadedUrl = await uploadToCloudinary(file);
+      setFormData((prev) => ({ ...prev, image: uploadedUrl }));
+    } catch (err: any) {
+      setUploadError("Image upload failed: " + err.message);
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const handleCreateNews = (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      store.addAnnouncement(user, {
+        ...formData,
+        author: user?.name || 'School Principal'
+      });
+      setIsModalOpen(false);
+      setFormData({
+        title: '',
+        description: '',
+        category: 'Event',
+        image: 'https://images.unsplash.com/photo-1577896851231-70ef18881754?w=800&auto=format&fit=crop&q=80',
+        isPublished: true
+      });
+    } catch (err: any) {
+      alert(err.message);
+    }
+  };
+
+  const handleDelete = (id: string) => {
+    if (window.confirm("Delete this news announcement?")) {
+      try {
+        store.deleteAnnouncement(user, id);
+      } catch (err: any) {
+        alert(err.message);
+      }
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {onBack && (
+        <button
+          onClick={onBack}
+          className="group inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900 transition-colors bg-white px-3 py-1.5 rounded-lg border border-slate-200/80 shadow-xs cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
+          Back to Admin Dashboard
+        </button>
+      )}
+
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <div>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">News & Announcements Management</h1>
+          <p className="text-xs text-slate-500">
+            Publish school events, FBISE examination date sheets, and official notices to the public portal.
+          </p>
+        </div>
+
+        {user?.role === 'ADMIN' && (
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow flex items-center gap-1.5 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" /> Publish Announcement
+          </button>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {news.map((item) => (
+          <div key={item.id} className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3 flex flex-col justify-between overflow-hidden">
+            <div className="space-y-2">
+              {item.image && (
+                <img
+                  src={item.image}
+                  alt={item.title}
+                  className="w-full h-36 object-cover rounded-xl mb-3 border border-slate-100"
+                  referrerPolicy="no-referrer"
+                />
+              )}
+              <div className="flex justify-between items-center text-xs">
+                <span className="font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded uppercase">
+                  {item.category}
+                </span>
+                <span className="text-slate-400 font-mono text-[11px]">{item.createdAt}</span>
+              </div>
+              <h3 className="font-bold text-slate-900 text-sm leading-snug">{item.title}</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">{item.description}</p>
+            </div>
+
+            <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                item.isPublished ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
+              }`}>
+                {item.isPublished ? 'PUBLISHED' : 'DRAFT'}
+              </span>
+
+              {user?.role === 'ADMIN' && (
+                <button
+                  onClick={() => handleDelete(item.id)}
+                  className="text-rose-600 hover:bg-rose-50 p-1.5 rounded cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl overflow-y-auto max-h-[90vh]">
+            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+              <h3 className="font-bold text-slate-900 text-base">New School Announcement</h3>
+              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateNews} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Notice Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={formData.title}
+                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                  placeholder="e.g. Annual Sports Week 2026 Registration"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:bg-white"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Category</label>
+                  <select
+                    value={formData.category}
+                    onChange={(e) => setFormData({ ...formData, category: e.target.value as any })}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"
+                  >
+                    <option value="Event">Event</option>
+                    <option value="Exam">Exam</option>
+                    <option value="Holiday">Holiday</option>
+                    <option value="Achievement">Achievement</option>
+                    <option value="General">General</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Status</label>
+                  <select
+                    value={formData.isPublished ? 'published' : 'draft'}
+                    onChange={(e) => setFormData({ ...formData, isPublished: e.target.value === 'published' })}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"
+                  >
+                    <option value="published">Published</option>
+                    <option value="draft">Draft</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Photo Uploader Option */}
+              <div className="space-y-2">
+                <label className="block text-xs font-bold text-slate-700">Notice Banner Photo</label>
+                <div className="flex items-center gap-4 p-3 bg-slate-50 border border-slate-200 rounded-2xl">
+                  {formData.image ? (
+                    <img
+                      src={formData.image}
+                      alt="Preview"
+                      className="w-16 h-16 rounded-xl object-cover border-2 border-slate-300 shadow-sm shrink-0"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <div className="w-16 h-16 rounded-xl bg-slate-100 flex items-center justify-center border-2 border-dashed border-slate-300 shrink-0">
+                      <Camera className="w-6 h-6 text-slate-400" />
+                    </div>
+                  )}
+
+                  <div className="flex-1 space-y-1">
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-bold rounded-lg cursor-pointer transition-all shadow-xs">
+                      <Upload className="w-3.5 h-3.5 text-slate-500" />
+                      {uploadingPhoto ? 'Uploading...' : 'Upload Image'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handlePhotoUpload}
+                        disabled={uploadingPhoto}
+                        className="hidden"
+                      />
+                    </label>
+                    <div className="text-[10px] text-slate-400 leading-tight">
+                      Supported formats: PNG, JPG, JPEG, WebP. Max 5MB.
+                    </div>
+                  </div>
+                </div>
+
+                {uploadError && (
+                  <div className="text-[11px] text-rose-600 font-medium">{uploadError}</div>
+                )}
+
+                <div>
+                  <span className="text-[10px] text-slate-500 font-semibold block mb-1">Or paste absolute Image URL:</span>
+                  <input
+                    type="url"
+                    value={formData.image}
+                    onChange={(e) => setFormData({ ...formData, image: e.target.value })}
+                    placeholder="e.g. https://images.unsplash.com/..."
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:bg-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Announcement Body *</label>
+                <textarea
+                  rows={4}
+                  required
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  placeholder="Provide full description or notice content here..."
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:bg-white"
+                />
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-3.5 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-200 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={uploadingPhoto}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow cursor-pointer flex items-center gap-1"
+                >
+                  {uploadingPhoto ? 'Uploading Photo...' : 'Publish Announcement'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

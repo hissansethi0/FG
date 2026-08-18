@@ -1,0 +1,6 @@
+{
+  "name": "FG Public School Management Portal",
+  "description": "Official Management System for FG PUBLIC (BOYS) SCHOOL KHYBER ROAD PESHAWAR CANTT",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
