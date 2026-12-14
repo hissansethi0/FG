@@ -1,4 +1,4 @@
-export type UserRole = 'ADMIN' | 'TEACHER' | 'STUDENT';
+export type UserRole = 'ADMIN' | 'TEACHER' | 'STUDENT' | 'PENDING';
 
 export interface UserProfile {
   uid: string;
@@ -9,13 +9,21 @@ export interface UserProfile {
   assignedSubjects?: string[]; // e.g. ["Mathematics", "English"]
   phone?: string;
   designation?: string;
+  studentId?: string;
+  teacherId?: string;
+  classSection?: string;
 }
 
-export type AcademicProgressStatus = 'Outstanding' | 'Excellent' | 'Good' | 'Needs Improvement' | 'At Risk';
+export type AcademicProgressStatus =
+  | 'Outstanding'
+  | 'Excellent'
+  | 'Good'
+  | 'Needs Improvement'
+  | 'At Risk';
 
 export interface Student {
-  id: string; // Internal database ID
-  studentId: string; // Unique Student ID e.g. STU-2026-6A-001
+  id: string; // Firestore document ID (matches studentId)
+  studentId: string; // Unique Student ID e.g. 950123
   name: string;
   photoUrl: string;
   guardianName: string;
@@ -32,20 +40,22 @@ export interface Student {
   status: 'active' | 'deactivated';
   address?: string;
   phoneNumber?: string;
-  verifiedPin?: string; // Optional security PIN or verification field
-  password?: string; // Custom login password for student
+  verifiedPin?: string;
+  email?: string; // Optional Google login email for student dashboard access
 }
 
 export interface StudentAttendance {
   id: string;
   studentId: string;
+  classSection?: string;
   date: string; // YYYY-MM-DD
   status: 'Present' | 'Absent' | 'Late' | 'Leave';
   markedBy: string;
+  markedByUid?: string;
 }
 
 export interface Teacher {
-  id: string; // User ID / Firebase UID
+  id: string; // Firestore document ID
   name: string;
   email: string;
   assignedClasses: string[]; // e.g. ["6-A", "9-B"]
@@ -53,7 +63,6 @@ export interface Teacher {
   phone?: string;
   qualification?: string;
   joinDate?: string;
-  password?: string; // Custom login password for teacher
 }
 
 export interface ClassSection {
@@ -76,9 +85,9 @@ export interface SubjectScore {
 
 export interface ExamResult {
   id: string;
-  studentId: string; // e.g. STU-2026-6A-001
+  studentId: string;
   studentName: string;
-  classSection: string; // e.g. "6-A"
+  classSection: string;
   examName: string; // e.g. "First Term", "Second Term"
   academicSession: string;
   scores: SubjectScore[];
@@ -86,12 +95,40 @@ export interface ExamResult {
   totalMax: number;
   percentage: number;
   grade: string;
-  position?: string; // e.g. "1st", "2nd"
+  position?: string;
   status: 'Pass' | 'Fail';
   enteredByTeacherId: string;
   enteredByTeacherName: string;
   remarks?: string;
   createdAt: string;
+  displayDate?: string;
+}
+
+export interface PublicResultCard {
+  studentId: string;
+  studentName: string;
+  guardianName: string;
+  classSection: string;
+  rollNumber: string;
+  academicSession: string;
+  photoUrl?: string;
+  progressNotes?: string;
+  dobHash?: string;
+  pinHash?: string;
+  exams: Array<{
+    id: string;
+    examName: string;
+    academicSession: string;
+    scores: SubjectScore[];
+    totalObtained: number;
+    totalMax: number;
+    percentage: number;
+    grade: string;
+    position?: string;
+    status: 'Pass' | 'Fail';
+    remarks?: string;
+    displayDate?: string;
+  }>;
 }
 
 export interface TeacherRemark {
@@ -104,6 +141,7 @@ export interface TeacherRemark {
   subject: string;
   remark: string;
   createdAt: string;
+  displayDate?: string;
 }
 
 export interface StudentProgressEntry {
@@ -122,9 +160,9 @@ export interface StudentProgressEntry {
 export interface TimetableEntry {
   id: string;
   day: 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday';
-  startTime: string; // e.g. "08:00"
-  endTime: string; // e.g. "08:45"
-  classSection: string; // "6-A"
+  startTime: string;
+  endTime: string;
+  classSection: string;
   subject: string;
   teacherId: string;
   teacherName: string;
@@ -138,6 +176,7 @@ export interface Announcement {
   image?: string;
   published: boolean;
   createdAt: string;
+  displayDate?: string;
   category: 'Event' | 'Exam' | 'Holiday' | 'General' | 'Achievement';
   author: string;
 }
@@ -146,6 +185,7 @@ export interface AuditLog {
   id: string;
   user: string;
   userRole: UserRole;
+  userId?: string;
   action: string;
   target: string;
   details?: string;

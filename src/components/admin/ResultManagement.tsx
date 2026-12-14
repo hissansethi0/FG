@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { store } from '../../lib/store';
+import { formatErrorMessage } from '../../lib/firebase';
 import { Student, ExamResult, SubjectScore } from '../../types';
 import { Award, Plus, Search, CheckCircle2, AlertCircle, Edit, Trash2, X, ArrowLeft } from 'lucide-react';
 
@@ -30,6 +31,7 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
   const [position, setPosition] = useState('1st');
   const [remarks, setRemarks] = useState('Excellent performance, promoted to next class!');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!user || user.role !== 'ADMIN') return;
@@ -57,10 +59,6 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
     refresh();
     return store.subscribe(refresh);
   }, [selectedSection, user, selectedStudentId]);
-
-  if (!user || user.role !== 'ADMIN') {
-    return null;
-  }
 
   // Auto calculate Class Position based on percentage ranking in the class section for the selected exam
   useEffect(() => {
@@ -97,6 +95,10 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
 
     setPosition(`${rank}${getOrdinalSuffix(rank)}`);
   }, [scores, examName, selectedStudentId, classResults]);
+
+  if (!user || user.role !== 'ADMIN') {
+    return null;
+  }
 
   const handleScoreChange = (index: number, field: keyof SubjectScore, val: any) => {
     const copy = [...scores];
@@ -136,7 +138,7 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
     return 'F';
   };
 
-  const handleSaveResult = (e: React.FormEvent) => {
+  const handleSaveResult = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
 
@@ -148,7 +150,7 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
 
     const totalObtained = scores.reduce((acc, curr) => acc + Number(curr.obtainedMarks), 0);
     const totalMax = scores.reduce((acc, curr) => acc + Number(curr.totalMarks), 0);
-    const percentage = Number(((totalObtained / totalMax) * 100).toFixed(1));
+    const percentage = totalMax > 0 ? Number(((totalObtained / totalMax) * 100).toFixed(1)) : 0;
     const grade = calculateGrade(percentage);
 
     // Strict Rule: Fail in 2 or more subjects (obtained marks < 50% of total marks) means overall FAIL
@@ -165,8 +167,9 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
       finalRemarks = `FAIL (Failed in ${failuresCount} subjects)`;
     }
 
+    setSaving(true);
     try {
-      store.addOrUpdateResult(user, {
+      await store.addOrUpdateResult(user, {
         studentId: st.studentId,
         studentName: st.name,
         classSection: selectedSection,
@@ -184,8 +187,10 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
         enteredByTeacherName: user?.name || 'Admin'
       });
       setIsModalOpen(false);
-    } catch (err: any) {
-      setErrorMsg(err.message || "Failed to record exam marks.");
+    } catch (err: unknown) {
+      setErrorMsg(formatErrorMessage(err, "Failed to record exam marks."));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -402,9 +407,10 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold rounded-xl shadow"
+                  disabled={saving}
+                  className="px-5 py-2 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 text-xs font-bold rounded-xl shadow cursor-pointer"
                 >
-                  Save &amp; Publish Marksheet
+                  {saving ? 'Saving...' : 'Save & Publish Marksheet'}
                 </button>
               </div>
             </form>

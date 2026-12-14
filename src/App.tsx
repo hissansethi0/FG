@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { HeaderNavbar } from './components/common/HeaderNavbar';
 import { Footer } from './components/common/Footer';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { motion, AnimatePresence } from 'motion/react';
+import { ShieldAlert, LogOut, Search } from 'lucide-react';
 
 // Public Pages
 import { HomePage } from './components/public/HomePage';
@@ -34,16 +36,14 @@ import { StudentDashboard } from './components/student/StudentDashboard';
 import { SecurityTestPage } from './components/security/SecurityTestPage';
 
 const MainContent: React.FC = () => {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [activeTab, setActiveTab] = useState<string>('home');
   const [selectedSectionParam, setSelectedSectionParam] = useState<string>('6-A');
-  const [theme] = useState<'dark'>('dark');
 
   React.useEffect(() => {
     document.documentElement.classList.add('dark');
   }, []);
 
-  // Auto redirect to appropriate home if logged in, and protect routes if logged out
   React.useEffect(() => {
     if (user) {
       if (activeTab === 'login') {
@@ -53,15 +53,17 @@ const MainContent: React.FC = () => {
           setActiveTab('teacher-dashboard');
         } else if (user.role === 'STUDENT') {
           setActiveTab('student-dashboard');
+        } else if (user.role === 'PENDING') {
+          setActiveTab('pending-verification');
         }
       }
     } else {
-      const isProtectedRoute = 
-        activeTab.startsWith('admin-') || 
-        activeTab === 'admin-dashboard' || 
+      const isProtectedRoute =
+        activeTab.startsWith('admin-') ||
         activeTab === 'teacher-dashboard' ||
-        activeTab === 'student-dashboard';
-        
+        activeTab === 'student-dashboard' ||
+        activeTab === 'pending-verification';
+
       if (isProtectedRoute) {
         setActiveTab('home');
       }
@@ -78,7 +80,7 @@ const MainContent: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col font-sans bg-slate-950 text-slate-100 selection:bg-blue-600 selection:text-white">
-      <HeaderNavbar activeTab={activeTab} onNavigate={handleNavigateTab} theme="dark" />
+      <HeaderNavbar activeTab={activeTab} onNavigate={handleNavigateTab} />
 
       <main className="flex-grow overflow-hidden">
         <AnimatePresence mode="wait">
@@ -163,6 +165,53 @@ const MainContent: React.FC = () => {
               transition={{ duration: 0.25, ease: 'easeOut' }}
             >
               <LoginPage onSuccessNavigate={handleNavigateTab} />
+            </motion.div>
+          )}
+
+          {activeTab === 'pending-verification' && user && (
+            <motion.div
+              key="pending-verification"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.25, ease: 'easeOut' }}
+              className="max-w-lg mx-auto px-4 py-14"
+            >
+              <div className="bg-[#0A0F24] border border-amber-500/30 rounded-3xl p-8 text-center space-y-5 shadow-2xl">
+                <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto">
+                  <ShieldAlert className="w-7 h-7" />
+                </div>
+                <div className="space-y-2">
+                  <h2 className="text-xl font-black text-white">Account Pending School Verification</h2>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    You are signed in as <span className="font-mono text-amber-300 font-bold">{user.email}</span>, which is not yet linked to a Faculty Teacher or Student profile in the school registry.
+                  </p>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    Please ask the School Administrator (<span className="font-mono text-amber-400">hissansethi0@gmail.com</span>) to add your Google email to your Teacher or Student profile, then sign in again.
+                  </p>
+                </div>
+                <div className="flex flex-wrap justify-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => handleNavigateTab('check-result')}
+                    className="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-full inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Search className="w-4 h-4" />
+                    Public Result Lookup
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void logout();
+                      handleNavigateTab('home');
+                    }}
+                    className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-full inline-flex items-center gap-1.5 cursor-pointer border border-white/10"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Sign Out
+                  </button>
+                </div>
+              </div>
             </motion.div>
           )}
 
@@ -339,9 +388,11 @@ const MainContent: React.FC = () => {
 
 export function App() {
   return (
-    <AuthProvider>
-      <MainContent />
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <MainContent />
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { store } from '../../lib/store';
+import { formatErrorMessage } from '../../lib/firebase';
 import { TimetableEntry, Teacher } from '../../types';
 import { Calendar, Plus, Clock, School, BookOpen, UserCheck, X, ArrowLeft } from 'lucide-react';
 
@@ -14,15 +15,17 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [selectedClassSection, setSelectedClassSection] = useState('6-A');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const [formData, setFormData] = useState({
-    day: 'Monday' as any,
+    day: 'Monday' as TimetableEntry['day'],
     startTime: '08:00',
     endTime: '08:45',
     classSection: '6-A',
     subject: 'Mathematics',
-    teacherId: 'tch-001',
-    teacherName: 'Sir Muhammad Ali',
+    teacherId: '',
+    teacherName: '',
     room: 'Room 6A'
   });
 
@@ -30,7 +33,18 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
     if (!user || user.role !== 'ADMIN') return;
     const refresh = () => {
       setTimetable(store.getAllTimetables());
-      setTeachers(store.getTeachers(user));
+      const nextTeachers = store.getTeachers(user);
+      setTeachers(nextTeachers);
+      setFormData((prev) => {
+        if (!prev.teacherId && nextTeachers.length > 0) {
+          return {
+            ...prev,
+            teacherId: nextTeachers[0].id,
+            teacherName: nextTeachers[0].name,
+          };
+        }
+        return prev;
+      });
     };
     refresh();
     return store.subscribe(refresh);
@@ -47,17 +61,25 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
     setFormData({
       ...formData,
       teacherId: tchId,
-      teacherName: tch ? tch.name : 'Teacher'
+      teacherName: tch ? tch.name : 'Assigned Faculty'
     });
   };
 
-  const handleAddSchedule = (e: React.FormEvent) => {
+  const handleAddSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg(null);
+    setSaving(true);
     try {
-      store.addTimetableEntry(user, formData);
+      await store.addTimetableEntry(user, {
+        ...formData,
+        teacherId: formData.teacherId || teachers[0]?.id || 'admin',
+        teacherName: formData.teacherName || teachers[0]?.name || user.name || 'School Faculty',
+      });
       setIsModalOpen(false);
-    } catch (err: any) {
-      alert(err.message);
+    } catch (err: unknown) {
+      setErrorMsg(formatErrorMessage(err, 'Failed to add timetable slot.'));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -157,6 +179,12 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
               </button>
             </div>
 
+            {errorMsg && (
+              <div className="bg-rose-950/20 border border-rose-900/50 text-rose-300 p-3 rounded-xl text-xs">
+                {errorMsg}
+              </div>
+            )}
+
             <form onSubmit={handleAddSchedule} className="space-y-3">
               <div>
                 <label className="block text-xs font-bold text-slate-300 mb-1">Class Section</label>
@@ -223,9 +251,13 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
                   onChange={(e) => handleTeacherChange(e.target.value)}
                   className="w-full px-3 py-2 bg-[#080D24] border border-white/10 text-white rounded-xl text-xs focus:outline-hidden"
                 >
-                  {teachers.map((tch) => (
-                    <option key={tch.id} value={tch.id}>{tch.name}</option>
-                  ))}
+                  {teachers.length === 0 ? (
+                    <option value="">School Faculty (No registered teachers yet)</option>
+                  ) : (
+                    teachers.map((tch) => (
+                      <option key={tch.id} value={tch.id}>{tch.name}</option>
+                    ))
+                  )}
                 </select>
               </div>
 
@@ -241,7 +273,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 border-t border-white/10 pt-3">
+              <div className="flex justify-end gap-2 border-t border-white/10 pt-3">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
@@ -251,9 +283,10 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl shadow cursor-pointer transition-colors"
+                  disabled={saving}
+                  className="px-5 py-2 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold text-xs rounded-xl shadow cursor-pointer transition-colors"
                 >
-                  Add Schedule Slot
+                  {saving ? 'Adding...' : 'Add Schedule Slot'}
                 </button>
               </div>
             </form>

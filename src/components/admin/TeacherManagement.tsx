@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { store } from '../../lib/store';
+import { formatErrorMessage } from '../../lib/firebase';
 import { Teacher } from '../../types';
 import {
   UserCheck, UserPlus, Edit, Shield, CheckCircle2, AlertCircle, BookOpen, School, X, ArrowLeft, Trash2, ShieldAlert
@@ -15,6 +16,7 @@ export const TeacherManagement: React.FC<TeacherManagementProps> = ({ onBack }) 
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTeacher, setEditingTeacher] = useState<Teacher | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -22,8 +24,7 @@ export const TeacherManagement: React.FC<TeacherManagementProps> = ({ onBack }) 
     phone: '',
     qualification: '',
     assignedClasses: ['6-A'],
-    assignedSubjects: ['Mathematics'],
-    password: ''
+    assignedSubjects: ['Mathematics']
   });
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -55,8 +56,7 @@ export const TeacherManagement: React.FC<TeacherManagementProps> = ({ onBack }) 
       phone: '+92 300 0000000',
       qualification: 'M.Sc. Education',
       assignedClasses: ['6-A'],
-      assignedSubjects: ['Mathematics'],
-      password: 'teacher123'
+      assignedSubjects: ['Mathematics']
     });
     setErrorMsg(null);
     setSuccessMsg(null);
@@ -71,8 +71,7 @@ export const TeacherManagement: React.FC<TeacherManagementProps> = ({ onBack }) 
       phone: tch.phone || '',
       qualification: tch.qualification || '',
       assignedClasses: tch.assignedClasses,
-      assignedSubjects: tch.assignedSubjects,
-      password: tch.password || 'teacher123'
+      assignedSubjects: tch.assignedSubjects
     });
     setErrorMsg(null);
     setSuccessMsg(null);
@@ -99,7 +98,7 @@ export const TeacherManagement: React.FC<TeacherManagementProps> = ({ onBack }) 
     });
   };
 
-  const handleSaveTeacher = (e: React.FormEvent) => {
+  const handleSaveTeacher = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     setSuccessMsg(null);
@@ -109,34 +108,36 @@ export const TeacherManagement: React.FC<TeacherManagementProps> = ({ onBack }) 
       return;
     }
 
+    setSaving(true);
     try {
       if (editingTeacher) {
-        store.updateTeacherAssignments(
+        await store.updateTeacherAssignments(
           user,
           editingTeacher.id,
           formData.assignedClasses,
           formData.assignedSubjects,
           formData.phone,
           formData.qualification,
-          formData.password
+          formData.email
         );
-        setSuccessMsg("Teacher assignments updated successfully.");
+        setSuccessMsg("Teacher assignments updated in Cloud Firestore.");
       } else {
-        store.addTeacher(user, {
+        await store.addTeacher(user, {
           name: formData.name,
           email: formData.email,
           phone: formData.phone,
           qualification: formData.qualification,
           assignedClasses: formData.assignedClasses,
           assignedSubjects: formData.assignedSubjects,
-          joinDate: new Date().toISOString().split('T')[0],
-          password: formData.password
+          joinDate: new Date().toISOString().split('T')[0]
         });
-        setSuccessMsg("New teacher registered successfully.");
+        setSuccessMsg("New teacher registered in Cloud Firestore.");
       }
       setIsModalOpen(false);
-    } catch (err: any) {
-      setErrorMsg(err.message || "Operation failed.");
+    } catch (err: unknown) {
+      setErrorMsg(formatErrorMessage(err, "Operation failed."));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -144,15 +145,18 @@ export const TeacherManagement: React.FC<TeacherManagementProps> = ({ onBack }) 
     setDeleteTarget({ id, name });
   };
 
-  const confirmDeleteTeacher = () => {
+  const confirmDeleteTeacher = async () => {
     if (!deleteTarget) return;
+    setSaving(true);
     try {
-      store.deleteTeacher(user, deleteTarget.id);
-      setSuccessMsg(`Teacher profile "${deleteTarget.name}" has been successfully deleted.`);
+      await store.deleteTeacher(user, deleteTarget.id);
+      setSuccessMsg(`Teacher profile "${deleteTarget.name}" has been deleted from Cloud Firestore.`);
       setDeleteTarget(null);
-    } catch (err: any) {
-      setErrorMsg(err.message || "Deletion failed.");
+    } catch (err: unknown) {
+      setErrorMsg(formatErrorMessage(err, "Deletion failed."));
       setDeleteTarget(null);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -185,6 +189,23 @@ export const TeacherManagement: React.FC<TeacherManagementProps> = ({ onBack }) 
           </button>
         )}
       </div>
+
+      {successMsg && !isModalOpen && (
+        <div className="bg-emerald-950/20 border border-emerald-800/50 text-emerald-300 px-4 py-3 rounded-xl text-xs font-semibold flex items-center justify-between">
+          <span>{successMsg}</span>
+          <button type="button" onClick={() => setSuccessMsg(null)} className="text-emerald-400 hover:text-white cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+      {errorMsg && !isModalOpen && (
+        <div className="bg-rose-950/20 border border-rose-800/50 text-rose-300 px-4 py-3 rounded-xl text-xs font-semibold flex items-center justify-between">
+          <span>{errorMsg}</span>
+          <button type="button" onClick={() => setErrorMsg(null)} className="text-rose-400 hover:text-white cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* Teachers Directory Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -255,10 +276,10 @@ export const TeacherManagement: React.FC<TeacherManagementProps> = ({ onBack }) 
 
                 <div>
                   <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">
-                    Login Password:
+                    Portal Auth Mode:
                   </span>
-                  <span className="bg-[#080D24] text-white border border-white/10 px-2.5 py-0.5 rounded font-mono font-bold text-[11px]">
-                    {tch.password || 'teacher123'}
+                  <span className="bg-[#080D24] text-emerald-300 border border-emerald-500/20 px-2.5 py-0.5 rounded font-mono font-bold text-[11px]">
+                    Google Sign-In Verified
                   </span>
                 </div>
               </div>
@@ -303,15 +324,16 @@ export const TeacherManagement: React.FC<TeacherManagementProps> = ({ onBack }) 
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Official Email Address *</label>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">Teacher Google Login Email *</label>
                   <input
                     type="email"
                     required
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="ali.math@fgps.edu.pk"
+                    placeholder="e.g. teacher@gmail.com"
                     className="w-full px-3 py-2 bg-[#080D24] border border-white/10 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-hidden focus:bg-[#0B1028] focus:border-amber-500 transition-all"
                   />
+                  <p className="text-[10px] text-slate-400 mt-1">Teachers sign in with Google using this exact registered email address.</p>
                 </div>
 
                 <div>
@@ -334,19 +356,6 @@ export const TeacherManagement: React.FC<TeacherManagementProps> = ({ onBack }) 
                     placeholder="e.g. M.Sc. Mathematics, B.Ed."
                     className="w-full px-3 py-2 bg-[#080D24] border border-white/10 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-hidden focus:bg-[#0B1028] focus:border-amber-500 transition-all"
                   />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Portal Login Password *</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.password}
-                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    placeholder="Assign a secure password (e.g. ali786 or teacher123)"
-                    className="w-full px-3 py-2 bg-[#080D24] border border-amber-500/25 rounded-xl text-xs font-mono font-bold text-amber-300 placeholder-slate-500 focus:outline-hidden focus:bg-[#0B1028]"
-                  />
-                  <p className="text-[10px] text-slate-400 mt-1">This is the password the teacher will use along with their email to access the Teacher Portal.</p>
                 </div>
               </div>
 
@@ -412,9 +421,10 @@ export const TeacherManagement: React.FC<TeacherManagementProps> = ({ onBack }) 
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl shadow cursor-pointer transition-colors"
+                  disabled={saving}
+                  className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold text-xs rounded-xl shadow cursor-pointer transition-colors"
                 >
-                  Save Teacher Scope
+                  {saving ? 'Saving...' : 'Save Teacher Scope'}
                 </button>
               </div>
             </form>

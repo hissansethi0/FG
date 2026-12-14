@@ -71,7 +71,7 @@ export const AuditLogPage: React.FC<AuditLogPageProps> = ({ onBack }) => {
                 <tr key={log.id} className="hover:bg-slate-50">
                   <td className="p-3 font-mono text-slate-500 text-[11px]">{log.timestamp}</td>
                   <td className="p-3 font-bold text-slate-900">{log.user}</td>
-                  <td className="p-3 font-mono font-semibold text-blue-700">{log.role}</td>
+                  <td className="p-3 font-mono font-semibold text-blue-700">{log.userRole}</td>
                   <td className="p-3 font-mono font-bold text-slate-800">{log.action}</td>
                   <td className="p-3 text-slate-700">{log.target}</td>
                   <td className="p-3 text-slate-500 italic">{log.details || '-'}</td>

@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { store } from '../../lib/store';
+import { formatErrorMessage } from '../../lib/firebase';
 import { Announcement } from '../../types';
-import { Bell, Plus, Trash2, Edit, CheckCircle2, X, ArrowLeft, Camera, Upload } from 'lucide-react';
+import { Bell, Plus, Trash2, Edit, CheckCircle2, X, ArrowLeft, Camera, Upload, ShieldAlert } from 'lucide-react';
 import { uploadToCloudinary } from '../../lib/cloudinary';
 
 interface NewsManagementProps {
@@ -15,13 +16,16 @@ export const NewsManagement: React.FC<NewsManagementProps> = ({ onBack }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
 
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    category: 'Event' as any,
+    category: 'Event' as Announcement['category'],
     image: 'https://images.unsplash.com/photo-1577896851231-70ef18881754?w=800&auto=format&fit=crop&q=80',
-    isPublished: true
+    published: true
   });
 
   useEffect(() => {
@@ -43,17 +47,19 @@ export const NewsManagement: React.FC<NewsManagementProps> = ({ onBack }) => {
     try {
       const uploadedUrl = await uploadToCloudinary(file);
       setFormData((prev) => ({ ...prev, image: uploadedUrl }));
-    } catch (err: any) {
-      setUploadError("Image upload failed: " + err.message);
+    } catch (err: unknown) {
+      setUploadError("Image upload failed: " + formatErrorMessage(err));
     } finally {
       setUploadingPhoto(false);
     }
   };
 
-  const handleCreateNews = (e: React.FormEvent) => {
+  const handleCreateNews = async (e: React.FormEvent) => {
     e.preventDefault();
+    setActionError(null);
+    setSaving(true);
     try {
-      store.addAnnouncement(user, {
+      await store.addAnnouncement(user, {
         ...formData,
         author: user?.name || 'School Principal'
       });
@@ -63,20 +69,33 @@ export const NewsManagement: React.FC<NewsManagementProps> = ({ onBack }) => {
         description: '',
         category: 'Event',
         image: 'https://images.unsplash.com/photo-1577896851231-70ef18881754?w=800&auto=format&fit=crop&q=80',
-        isPublished: true
+        published: true
       });
-    } catch (err: any) {
-      alert(err.message);
+    } catch (err: unknown) {
+      setActionError(formatErrorMessage(err, 'Failed to publish announcement.'));
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleDelete = (id: string) => {
-    if (window.confirm("Delete this news announcement?")) {
-      try {
-        store.deleteAnnouncement(user, id);
-      } catch (err: any) {
-        alert(err.message);
-      }
+  const handleTogglePublish = async (id: string) => {
+    setActionError(null);
+    try {
+      await store.togglePublishAnnouncement(user, id);
+    } catch (err: unknown) {
+      setActionError(formatErrorMessage(err, 'Failed to update status.'));
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setActionError(null);
+    try {
+      await store.deleteAnnouncement(user, deleteTarget.id);
+      setDeleteTarget(null);
+    } catch (err: unknown) {
+      setActionError(formatErrorMessage(err, 'Failed to delete announcement.'));
+      setDeleteTarget(null);
     }
   };
 
@@ -102,13 +121,22 @@ export const NewsManagement: React.FC<NewsManagementProps> = ({ onBack }) => {
 
         {user?.role === 'ADMIN' && (
           <button
-            onClick={() => setIsModalOpen(true)}
+            onClick={() => {
+              setActionError(null);
+              setIsModalOpen(true);
+            }}
             className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-4 h-4" /> Publish Announcement
           </button>
         )}
       </div>
+
+      {actionError && !isModalOpen && (
+        <div className="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-xl text-xs font-medium">
+          {actionError}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {news.map((item) => (
@@ -126,23 +154,29 @@ export const NewsManagement: React.FC<NewsManagementProps> = ({ onBack }) => {
                 <span className="font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded uppercase">
                   {item.category}
                 </span>
-                <span className="text-slate-400 font-mono text-[11px]">{item.createdAt}</span>
+                <span className="text-slate-400 font-mono text-[11px]">{item.displayDate || item.createdAt}</span>
               </div>
               <h3 className="font-bold text-slate-900 text-sm leading-snug">{item.title}</h3>
               <p className="text-xs text-slate-600 leading-relaxed">{item.description}</p>
             </div>
 
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                item.isPublished ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
-              }`}>
-                {item.isPublished ? 'PUBLISHED' : 'DRAFT'}
-              </span>
+              <button
+                type="button"
+                onClick={() => handleTogglePublish(item.id)}
+                className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer transition-colors ${
+                  item.published ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
+                }`}
+                title="Click to toggle Published / Draft"
+              >
+                {item.published ? 'PUBLISHED' : 'DRAFT'}
+              </button>
 
               {user?.role === 'ADMIN' && (
                 <button
-                  onClick={() => handleDelete(item.id)}
+                  onClick={() => setDeleteTarget({ id: item.id, title: item.title })}
                   className="text-rose-600 hover:bg-rose-50 p-1.5 rounded cursor-pointer"
+                  title="Delete announcement"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -162,6 +196,12 @@ export const NewsManagement: React.FC<NewsManagementProps> = ({ onBack }) => {
               </button>
             </div>
 
+            {actionError && (
+              <div className="bg-rose-50 border border-rose-200 text-rose-800 px-3 py-2 rounded-xl text-xs">
+                {actionError}
+              </div>
+            )}
+
             <form onSubmit={handleCreateNews} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Notice Title *</label>
@@ -180,7 +220,7 @@ export const NewsManagement: React.FC<NewsManagementProps> = ({ onBack }) => {
                   <label className="block text-xs font-bold text-slate-700 mb-1">Category</label>
                   <select
                     value={formData.category}
-                    onChange={(e) => setFormData({ ...formData, category: e.target.value as any })}
+                    onChange={(e) => setFormData({ ...formData, category: e.target.value as Announcement['category'] })}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"
                   >
                     <option value="Event">Event</option>
@@ -194,8 +234,8 @@ export const NewsManagement: React.FC<NewsManagementProps> = ({ onBack }) => {
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">Status</label>
                   <select
-                    value={formData.isPublished ? 'published' : 'draft'}
-                    onChange={(e) => setFormData({ ...formData, isPublished: e.target.value === 'published' })}
+                    value={formData.published ? 'published' : 'draft'}
+                    onChange={(e) => setFormData({ ...formData, published: e.target.value === 'published' })}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"
                   >
                     <option value="published">Published</option>
@@ -234,7 +274,7 @@ export const NewsManagement: React.FC<NewsManagementProps> = ({ onBack }) => {
                       />
                     </label>
                     <div className="text-[10px] text-slate-400 leading-tight">
-                      Supported formats: PNG, JPG, JPEG, WebP. Max 5MB.
+                      Supported formats: PNG, JPG, JPEG, WebP. Automatically optimized.
                     </div>
                   </div>
                 </div>
@@ -277,13 +317,47 @@ export const NewsManagement: React.FC<NewsManagementProps> = ({ onBack }) => {
                 </button>
                 <button
                   type="submit"
-                  disabled={uploadingPhoto}
+                  disabled={uploadingPhoto || saving}
                   className="px-4 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow cursor-pointer flex items-center gap-1"
                 >
-                  {uploadingPhoto ? 'Uploading Photo...' : 'Publish Announcement'}
+                  {uploadingPhoto ? 'Uploading Photo...' : saving ? 'Publishing...' : 'Publish Announcement'}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-rose-200 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">
+                <ShieldAlert className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="font-bold text-base text-slate-900">Delete Announcement?</h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Are you sure you want to remove <strong>{deleteTarget.title}</strong> from the notice board?
+                </p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 bg-slate-100 text-slate-700 font-bold text-xs rounded-xl hover:bg-slate-200 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow cursor-pointer"
+              >
+                Delete Announcement
+              </button>
+            </div>
           </div>
         </div>
       )}

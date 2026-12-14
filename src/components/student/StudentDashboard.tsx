@@ -22,13 +22,20 @@ export const StudentDashboard: React.FC = () => {
     if (!user) return;
     setLoading(true);
     try {
-      // Find the student record associated with the logged-in student (using user.uid or matching studentId)
-      let studentRec = store.getStudentByUniqueId(user.uid);
+      // Prioritize user.studentId resolved from Firestore /users/{uid}, then fallback to uid / email
+      let studentRec = user.studentId ? store.getStudentByUniqueId(user.studentId) : undefined;
+      if (!studentRec) {
+        studentRec = store.getStudentByUniqueId(user.uid);
+      }
       if (!studentRec && user.email) {
         const parts = user.email.split('@');
         if (parts[1] === 'student.fgps.edu.pk') {
           studentRec = store.getStudentByUniqueId(parts[0]);
         }
+      }
+      if (!studentRec) {
+        const scoped = store.getStudents(user);
+        if (scoped.length > 0) studentRec = scoped[0];
       }
       
       if (studentRec) {
@@ -256,9 +263,9 @@ export const StudentDashboard: React.FC = () => {
                     <div key={ann.id} className="pt-4 first:pt-0 space-y-1.5">
                       <div className="flex justify-between items-start gap-4">
                         <h4 className="font-bold text-white text-xs leading-snug">{ann.title}</h4>
-                        <span className="text-[10px] text-slate-400 font-mono whitespace-nowrap font-normal">{ann.date}</span>
+                        <span className="text-[10px] text-slate-400 font-mono whitespace-nowrap font-normal">{ann.displayDate || ann.createdAt}</span>
                       </div>
-                      <p className="text-xs text-slate-300 leading-relaxed font-normal">{ann.content}</p>
+                      <p className="text-xs text-slate-300 leading-relaxed font-normal">{ann.description}</p>
                       <div className="flex items-center gap-2 pt-0.5">
                         <span className="px-2 py-0.5 rounded text-[9px] font-bold tracking-wider uppercase bg-amber-500/10 text-amber-300 border border-amber-500/20">
                           {ann.category}
@@ -288,10 +295,10 @@ export const StudentDashboard: React.FC = () => {
                         <span className="text-[10px] font-bold text-amber-300 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20">
                           {rem.subject}
                         </span>
-                        <span className="text-[10px] text-slate-400 font-mono font-normal">{rem.date}</span>
+                        <span className="text-[10px] text-slate-400 font-mono font-normal">{rem.displayDate || rem.createdAt}</span>
                       </div>
                       <p className="text-xs text-slate-200 italic font-medium leading-relaxed">
-                        "{rem.comment}"
+                        "{rem.remark}"
                       </p>
                       <div className="pt-2 border-t border-white/10 flex items-center gap-2">
                         <div className="w-5 h-5 bg-[#0B1028] border border-white/10 rounded-full flex items-center justify-center font-bold text-[9px] text-amber-300 uppercase">
@@ -572,7 +579,7 @@ export const StudentDashboard: React.FC = () => {
               {daysOfWeek.map((day) => {
                 const dayLessons = timetable
                   .filter((t) => t.day.trim().toLowerCase() === day.toLowerCase())
-                  .sort((a, b) => a.periodNumber - b.periodNumber);
+                  .sort((a, b) => a.startTime.localeCompare(b.startTime));
                   
                 if (dayLessons.length === 0) return null;
 
@@ -582,13 +589,13 @@ export const StudentDashboard: React.FC = () => {
                       {day}
                     </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                      {dayLessons.map((lesson) => (
+                      {dayLessons.map((lesson, idx) => (
                         <div 
                           key={lesson.id} 
                           className="bg-[#080D24] border border-white/10 p-4 rounded-xl space-y-2 relative hover:border-amber-500/30 hover:bg-[#0B1028] transition-all"
                         >
                           <span className="absolute top-3 right-3 text-[10px] font-bold text-amber-300 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20">
-                            Period {lesson.periodNumber}
+                            Period {idx + 1}
                           </span>
                           <div className="space-y-0.5 pr-14">
                             <h5 className="font-bold text-white text-xs leading-tight truncate">{lesson.subject}</h5>

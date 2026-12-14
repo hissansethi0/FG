@@ -1,24 +1,99 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { getDatabase } from 'firebase/database';
-import { getFirestore } from 'firebase/firestore';
+import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
+import firebaseAppletConfig from '../../firebase-applet-config.json';
 
-export const firebaseConfig = {
-  apiKey: "AIzaSyAgrK8gWV9wl8q8pFPX75S9xIQXMbDQq7s",
-  authDomain: "causal-transport-tk7s0.firebaseapp.com",
-  projectId: "causal-transport-tk7s0",
-  storageBucket: "causal-transport-tk7s0.firebasestorage.app",
-  messagingSenderId: "848867227089",
-  appId: "1:848867227089:web:d05ebe28dbd228d2b39cf0",
-  firestoreDatabaseId: "ai-studio-fgpublicschoolma-0e559de7-a83b-4788-95aa-e6b8ab2d2b94"
-};
+export const firebaseConfig = firebaseAppletConfig;
 
-// Initialize Firebase App
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
 export const auth = getAuth(app);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-export const rtdb = getDatabase(app);
 export const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-export const SCHOOL_NAME = "FG PUBLIC (BOYS) SCHOOL KHYBER ROAD PESHAWAR CANTT.";
+export const SCHOOL_NAME = 'FG PUBLIC (BOYS) SCHOOL KHYBER ROAD PESHAWAR CANTT.';
+
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+    emailVerified?: boolean | null;
+    isAnonymous?: boolean | null;
+    tenantId?: string | null;
+    providerInfo?: {
+      providerId?: string | null;
+      email?: string | null;
+    }[];
+  };
+}
+
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null
+): never {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid ?? null,
+      email: auth.currentUser?.email ?? null,
+      emailVerified: auth.currentUser?.emailVerified ?? null,
+      isAnonymous: auth.currentUser?.isAnonymous ?? null,
+      tenantId: auth.currentUser?.tenantId ?? null,
+      providerInfo:
+        auth.currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId,
+          email: provider.email,
+        })) || [],
+    },
+    operationType,
+    path,
+  };
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+export function formatErrorMessage(err: unknown, fallback = 'Operation failed.'): string {
+  const raw = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw) as Partial<FirestoreErrorInfo>;
+    if (parsed && typeof parsed.error === 'string') {
+      if (parsed.error.toLowerCase().includes('permission')) {
+        return `Permission denied while accessing ${parsed.path || 'database'}. Ensure you are signed in with authorized access.`;
+      }
+      return parsed.error;
+    }
+  } catch {
+    // plain string error
+  }
+  return raw;
+}
+
+let connectionChecked = false;
+export async function testConnection(): Promise<void> {
+  if (connectionChecked) return;
+  connectionChecked = true;
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.error('Please check your Firebase configuration.');
+    }
+  }
+}
+
+void testConnection();

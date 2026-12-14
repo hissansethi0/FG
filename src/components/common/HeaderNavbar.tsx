@@ -13,7 +13,7 @@ interface HeaderNavbarProps {
 }
 
 export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({ activeTab, setActiveTab, onNavigate }) => {
-  const { user, logout, loginAsDemoAdmin, loginAsDemoTeacher } = useAuth();
+  const { user, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navigate = (tab: string, param?: string) => {
@@ -148,10 +148,11 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({ activeTab, setActive
                 onClick={() => navigate(
                   user.role === 'ADMIN' ? 'admin-dashboard' :
                   user.role === 'TEACHER' ? 'teacher-dashboard' :
-                  'student-dashboard'
+                  user.role === 'STUDENT' ? 'student-dashboard' :
+                  'pending-verification'
                 )}
                 className={`ml-2 px-4 py-2 rounded-full text-sm font-bold transition-all border flex items-center gap-1.5 ${
-                  activeTab.startsWith('admin') || activeTab.startsWith('teacher') || activeTab === 'student-dashboard'
+                  activeTab.startsWith('admin') || activeTab.startsWith('teacher') || activeTab === 'student-dashboard' || activeTab === 'pending-verification'
                     ? 'bg-gradient-to-r from-amber-400 to-amber-600 text-slate-950 border-amber-500 shadow-md shadow-amber-500/20'
                     : 'bg-slate-900 text-slate-200 border-slate-800 hover:bg-slate-800'
                 }`}
@@ -159,7 +160,8 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({ activeTab, setActive
                 <Shield className="w-4 h-4 text-amber-500" />
                 {user.role === 'ADMIN' ? 'Admin Portal' : 
                  user.role === 'TEACHER' ? 'Teacher Portal' : 
-                 'Student Portal'}
+                 user.role === 'STUDENT' ? 'Student Portal' :
+                 'Pending Account'}
               </button>
             )}
           </nav>
@@ -266,7 +268,8 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({ activeTab, setActive
                   navigate(
                     user.role === 'ADMIN' ? 'admin-dashboard' :
                     user.role === 'TEACHER' ? 'teacher-dashboard' :
-                    'student-dashboard'
+                    user.role === 'STUDENT' ? 'student-dashboard' :
+                    'pending-verification'
                   );
                   setMobileMenuOpen(false);
                 }}

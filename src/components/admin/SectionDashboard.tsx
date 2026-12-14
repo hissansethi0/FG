@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { store } from '../../lib/store';
+import { formatErrorMessage } from '../../lib/firebase';
 import { ClassSection, Student, ExamResult, TimetableEntry, TeacherRemark } from '../../types';
 import {
   School, Users, UserCheck, Calendar, Award, FileText, ArrowLeft, Plus, Search, CheckCircle2, Edit
@@ -20,15 +21,21 @@ export const SectionDashboard: React.FC<SectionDashboardProps> = ({ sectionId, o
   const [remarks, setRemarks] = useState<TeacherRemark[]>([]);
   const [isEditingTeacher, setIsEditingTeacher] = useState(false);
   const [teacherInputName, setTeacherInputName] = useState('');
+  const [teacherError, setTeacherError] = useState<string | null>(null);
+  const [savingTeacher, setSavingTeacher] = useState(false);
 
-  const handleSaveTeacher = (e: React.FormEvent) => {
+  const handleSaveTeacher = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!teacherInputName.trim()) return;
+    setTeacherError(null);
+    setSavingTeacher(true);
     try {
-      store.updateClassTeacherName(user, sectionId, teacherInputName.trim());
+      await store.updateClassTeacherName(user, sectionId, teacherInputName.trim());
       setIsEditingTeacher(false);
-    } catch (err: any) {
-      alert("Error updating class teacher: " + err.message);
+    } catch (err: unknown) {
+      setTeacherError(formatErrorMessage(err, "Error updating class teacher."));
+    } finally {
+      setSavingTeacher(false);
     }
   };
 
@@ -91,29 +98,33 @@ export const SectionDashboard: React.FC<SectionDashboardProps> = ({ sectionId, o
               {sectionInfo.className.toLowerCase().includes('class') ? sectionInfo.className : `Class ${sectionInfo.className}`} — Section {sectionInfo.section}
             </h1>
             {isEditingTeacher ? (
-              <form onSubmit={handleSaveTeacher} className="mt-2 flex items-center gap-2 bg-[#080D24] p-2 rounded-xl border border-white/10 max-w-sm">
-                <input
-                  type="text"
-                  required
-                  value={teacherInputName}
-                  onChange={(e) => setTeacherInputName(e.target.value)}
-                  placeholder="Enter Class Teacher Name"
-                  className="px-3 py-1 bg-[#0A0F24] border border-white/10 text-white rounded-lg text-xs font-bold focus:outline-hidden focus:border-amber-400 w-full"
-                />
-                <button
-                  type="submit"
-                  className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-lg transition-colors cursor-pointer"
-                >
-                  Save
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsEditingTeacher(false)}
-                  className="px-2.5 py-1 bg-[#0A0F24] border border-white/10 hover:text-white text-slate-300 font-bold text-xs rounded-lg transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-              </form>
+              <div className="mt-2 space-y-1.5 max-w-sm">
+                <form onSubmit={handleSaveTeacher} className="flex items-center gap-2 bg-[#080D24] p-2 rounded-xl border border-white/10">
+                  <input
+                    type="text"
+                    required
+                    value={teacherInputName}
+                    onChange={(e) => setTeacherInputName(e.target.value)}
+                    placeholder="Enter Class Teacher Name"
+                    className="px-3 py-1 bg-[#0A0F24] border border-white/10 text-white rounded-lg text-xs font-bold focus:outline-hidden focus:border-amber-400 w-full"
+                  />
+                  <button
+                    type="submit"
+                    disabled={savingTeacher}
+                    className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold text-xs rounded-lg transition-colors cursor-pointer"
+                  >
+                    {savingTeacher ? 'Saving...' : 'Save'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setIsEditingTeacher(false); setTeacherError(null); }}
+                    className="px-2.5 py-1 bg-[#0A0F24] border border-white/10 hover:text-white text-slate-300 font-bold text-xs rounded-lg transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </form>
+                {teacherError && <div className="text-[11px] text-rose-400">{teacherError}</div>}
+              </div>
             ) : (
               <div className="text-xs text-slate-300 mt-2 flex flex-wrap items-center gap-2">
                 <span>
@@ -123,6 +134,7 @@ export const SectionDashboard: React.FC<SectionDashboardProps> = ({ sectionId, o
                   <button
                     onClick={() => {
                       setIsEditingTeacher(true);
+                      setTeacherError(null);
                       setTeacherInputName(sectionInfo.classTeacherName || '');
                     }}
                     className="px-2 py-0.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-[10px] font-black rounded border border-amber-400/20 uppercase tracking-wider transition-colors inline-flex items-center gap-1 cursor-pointer"

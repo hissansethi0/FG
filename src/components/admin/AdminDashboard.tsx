@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { store } from '../../lib/store';
+import { formatErrorMessage } from '../../lib/firebase';
 import { Student, Teacher, ClassSection, AuditLog } from '../../types';
 import {
   Users, UserCheck, School, BookOpen, Award, FileText, Bell, Shield,
   ArrowUpRight, Plus, Search, Filter, Activity, ChevronRight, CheckCircle2, Calendar,
-  Database, Trash2, RefreshCw
+  Database, Trash2, RefreshCw, ShieldAlert
 } from 'lucide-react';
 
 interface AdminDashboardProps {
@@ -19,6 +20,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
   const [classes, setClasses] = useState<ClassSection[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [dbMsg, setDbMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [dbBusy, setDbBusy] = useState(false);
+  const [confirmWipeOpen, setConfirmWipeOpen] = useState(false);
 
   useEffect(() => {
     if (!user || user.role !== 'ADMIN') return;
@@ -37,25 +40,31 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
     return null;
   }
 
-  const handleClearDatabase = () => {
-    if (window.confirm("CRITICAL WARNING: Are you sure you want to completely wipe out the student & teacher registry, exam scores, timetables, and attendance histories? This cannot be undone.")) {
-      try {
-        store.clearAllData(user);
-        setDbMsg({ type: 'success', text: 'School database registry completely wiped. You are starting with a clean slate!' });
-        setTimeout(() => setDbMsg(null), 5000);
-      } catch (err: any) {
-        setDbMsg({ type: 'error', text: err.message || 'Registry wipe failed.' });
-      }
+  const handleClearDatabase = async () => {
+    setDbBusy(true);
+    try {
+      await store.clearAllData(user);
+      setConfirmWipeOpen(false);
+      setDbMsg({ type: 'success', text: 'Cloud Firestore student, teacher, result, timetable, and attendance collections cleared.' });
+      setTimeout(() => setDbMsg(null), 5000);
+    } catch (err: unknown) {
+      setConfirmWipeOpen(false);
+      setDbMsg({ type: 'error', text: formatErrorMessage(err, 'Registry wipe failed.') });
+    } finally {
+      setDbBusy(false);
     }
   };
 
-  const handleSeedDatabase = () => {
+  const handleSeedDatabase = async () => {
+    setDbBusy(true);
     try {
-      store.loadDemoData(user);
-      setDbMsg({ type: 'success', text: 'Sandbox demo students, faculty teachers, and report cards successfully loaded!' });
+      await store.loadDemoData(user);
+      setDbMsg({ type: 'success', text: 'Sample students, faculty teachers, exam results, and attendance synced to Cloud Firestore!' });
       setTimeout(() => setDbMsg(null), 5000);
-    } catch (err: any) {
-      setDbMsg({ type: 'error', text: err.message || 'Database seeding failed.' });
+    } catch (err: unknown) {
+      setDbMsg({ type: 'error', text: formatErrorMessage(err, 'Database seeding failed.') });
+    } finally {
+      setDbBusy(false);
     }
   };
 
@@ -332,19 +341,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           <div className="flex flex-wrap gap-2.5 shrink-0">
             <button
               type="button"
-              onClick={handleClearDatabase}
-              className="px-4 py-2 bg-rose-600/10 hover:bg-rose-600/25 border border-rose-500/20 text-rose-300 hover:text-white font-bold text-xs rounded-xl flex items-center gap-2 transition-all cursor-pointer"
+              disabled={dbBusy}
+              onClick={() => setConfirmWipeOpen(true)}
+              className="px-4 py-2 bg-rose-600/10 hover:bg-rose-600/25 disabled:opacity-50 border border-rose-500/20 text-rose-300 hover:text-white font-bold text-xs rounded-xl flex items-center gap-2 transition-all cursor-pointer"
             >
               <Trash2 className="w-4 h-4" />
               Wipe Student &amp; Teacher Registry
             </button>
             <button
               type="button"
+              disabled={dbBusy}
               onClick={handleSeedDatabase}
-              className="px-4 py-2 bg-emerald-600/10 hover:bg-emerald-600/25 border border-emerald-500/20 text-emerald-300 hover:text-white font-bold text-xs rounded-xl flex items-center gap-2 transition-all cursor-pointer"
+              className="px-4 py-2 bg-emerald-600/10 hover:bg-emerald-600/25 disabled:opacity-50 border border-emerald-500/20 text-emerald-300 hover:text-white font-bold text-xs rounded-xl flex items-center gap-2 transition-all cursor-pointer"
             >
-              <RefreshCw className="w-4 h-4" />
-              Seed Sandbox Trial Data
+              <RefreshCw className={`w-4 h-4 ${dbBusy ? 'animate-spin' : ''}`} />
+              {dbBusy ? 'Syncing Firestore...' : 'Seed Sample School Data'}
             </button>
           </div>
         </div>
@@ -359,6 +370,42 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           </div>
         )}
       </div>
+
+      {confirmWipeOpen && (
+        <div className="fixed inset-0 z-50 bg-[#050817]/90 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-[#0A0F24] border border-rose-900/50 text-white rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 shrink-0">
+                <ShieldAlert className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="font-bold text-base text-white">Wipe School Firestore Registry?</h3>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  This permanently deletes all student profiles, faculty records, exam scores, timetables, and attendance logs from Cloud Firestore.
+                </p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2 border-t border-white/10">
+              <button
+                type="button"
+                disabled={dbBusy}
+                onClick={() => setConfirmWipeOpen(false)}
+                className="px-4 py-2 bg-[#080D24] border border-white/10 text-slate-300 hover:text-white font-bold text-xs rounded-xl cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={dbBusy}
+                onClick={handleClearDatabase}
+                className="px-4 py-2 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow cursor-pointer"
+              >
+                {dbBusy ? 'Wiping...' : 'Confirm Wipe'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

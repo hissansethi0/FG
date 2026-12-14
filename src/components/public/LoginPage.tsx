@@ -1,26 +1,45 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Shield, Lock, Mail, ArrowRight, UserCheck, AlertCircle, ChevronDown, Award } from 'lucide-react';
+import { Lock, Mail, ArrowRight, UserCheck, AlertCircle, Award, Chrome } from 'lucide-react';
 
 interface LoginPageProps {
   onSuccessNavigate: (tab: string) => void;
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
-  const { loginWithEmail, loginAsStudent, loginAsDemoAdmin, loginAsDemoTeacher, user } = useAuth();
+  const { loginWithGoogle, loginWithEmail, loginAsStudent } = useAuth();
   const [loginTab, setLoginTab] = useState<'staff' | 'student'>('staff');
-  
-  // Staff credentials
+
+  // Staff email/password credentials
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  
-  // Student credentials
+
+  // Student ID/password credentials
   const [studentId, setStudentId] = useState('');
   const [studentPassword, setStudentPassword] = useState('');
-  
+
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [showDemo, setShowDemo] = useState(false);
+
+  const navigateForRole = (role?: string) => {
+    if (role === 'ADMIN') onSuccessNavigate('admin-dashboard');
+    else if (role === 'TEACHER') onSuccessNavigate('teacher-dashboard');
+    else if (role === 'STUDENT') onSuccessNavigate('student-dashboard');
+    else if (role === 'PENDING') onSuccessNavigate('pending-verification');
+  };
+
+  const handleGoogleSignIn = async () => {
+    setErrorMsg(null);
+    setLoading(true);
+    try {
+      const profile = await loginWithGoogle();
+      navigateForRole(profile?.role);
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Google Sign-In failed.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,14 +48,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
 
     try {
       await loginWithEmail(email, password);
-      const lowerEmail = email.toLowerCase().trim();
-      if (lowerEmail.includes('admin') || lowerEmail === 'hissansethi0@gmail.com') {
-        onSuccessNavigate('admin-dashboard');
-      } else {
-        onSuccessNavigate('teacher-dashboard');
-      }
-    } catch (err: any) {
-      setErrorMsg(err.message || "Invalid credentials.");
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Invalid credentials.');
     } finally {
       setLoading(false);
     }
@@ -49,9 +62,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
 
     try {
       await loginAsStudent(studentId, studentPassword);
-      onSuccessNavigate('student-dashboard');
-    } catch (err: any) {
-      setErrorMsg(err.message || "Invalid Student ID or password.");
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Invalid Student ID or password.');
     } finally {
       setLoading(false);
     }
@@ -79,8 +91,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
               setErrorMsg(null);
             }}
             className={`py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
-              loginTab === 'staff' 
-                ? 'bg-amber-500 text-slate-950 shadow-xs font-black' 
+              loginTab === 'staff'
+                ? 'bg-amber-500 text-slate-950 shadow-xs font-black'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -93,8 +105,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
               setErrorMsg(null);
             }}
             className={`py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
-              loginTab === 'student' 
-                ? 'bg-amber-500 text-slate-950 shadow-xs font-black' 
+              loginTab === 'student'
+                ? 'bg-amber-500 text-slate-950 shadow-xs font-black'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -102,26 +114,24 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
           </button>
         </div>
 
-        {loginTab === 'staff' && (
+        {loginTab === 'staff' ? (
           <div className="bg-amber-950/20 border border-amber-900/40 rounded-2xl p-4 text-xs text-amber-300 space-y-2">
             <div className="font-bold flex items-center gap-1.5 text-amber-300">
               <UserCheck className="w-4 h-4 text-amber-400 shrink-0" />
-              Primary Admin Info
+              Admin &amp; Faculty Sign-In
             </div>
             <p className="leading-relaxed text-slate-300 font-normal">
-              Authorized staff such as Principal (Hissan Sethi) and Vice Principals log in here to manage student registers, timetables, and teacher allocations.
+              Sign in with Google using your authorized Principal (<span className="font-mono text-amber-300">hissansethi0@gmail.com</span>) or registered Teacher email to manage students, classes, attendance, and grades.
             </p>
           </div>
-        )}
-
-        {loginTab === 'student' && (
+        ) : (
           <div className="bg-amber-950/20 border border-amber-900/40 rounded-2xl p-4 text-xs text-amber-300 space-y-2">
             <div className="font-bold flex items-center gap-1.5 text-amber-300">
               <Award className="w-4 h-4 text-amber-400 shrink-0" />
               Student Academic Hub
             </div>
             <p className="leading-relaxed text-slate-300 font-normal">
-              Students, please enter your unique <strong>Student ID</strong> and custom password provided by school admin to check your grades, attendance records, and schedule.
+              Students whose Google email is registered by School Administration can sign in with Google below, or check results publicly without signing in.
             </p>
             <button
               type="button"
@@ -134,11 +144,30 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
         )}
 
         {errorMsg && (
-          <div className="bg-rose-950/20 border border-rose-900/50 text-rose-300 p-3 rounded-2xl text-xs flex items-center gap-2 backdrop-blur-md">
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+          <div className="bg-rose-950/20 border border-rose-900/50 text-rose-300 p-3 rounded-2xl text-xs flex items-start gap-2 backdrop-blur-md">
+            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
             <span>{errorMsg}</span>
           </div>
         )}
+
+        {/* Primary Google Sign-In CTA */}
+        <button
+          type="button"
+          onClick={handleGoogleSignIn}
+          disabled={loading}
+          className="w-full py-3.5 bg-white hover:bg-slate-100 text-slate-950 font-black text-xs rounded-full shadow-lg transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
+        >
+          <Chrome className="w-4 h-4 text-amber-600" />
+          {loading ? 'Connecting to Google...' : 'Continue with Google'}
+        </button>
+
+        <div className="relative flex items-center justify-center">
+          <div className="border-t border-white/10 w-full"></div>
+          <span className="bg-[#0A0F24] px-3 text-[10px] uppercase tracking-wider font-bold text-slate-400 whitespace-nowrap">
+            Or Password Credentials
+          </span>
+          <div className="border-t border-white/10 w-full"></div>
+        </div>
 
         {loginTab === 'staff' ? (
           <form onSubmit={handleLogin} className="space-y-4">
@@ -150,7 +179,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="abc1@gmail.com"
+                  placeholder="teacher@fgps.edu.pk"
                   className="w-full pl-9 pr-3 py-2.5 bg-[#080D24] border border-white/10 rounded-2xl text-xs text-white placeholder-slate-500 focus:bg-[#0B1028] focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all"
                 />
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -175,9 +204,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-full shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-full shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
-              {loading ? "Authenticating..." : "Sign In to Staff Portal"} <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+              {loading ? 'Authenticating...' : 'Sign In with Email & Password'} <ArrowRight className="w-4 h-4 stroke-[2.5]" />
             </button>
           </form>
         ) : (
@@ -190,7 +219,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
                   required
                   value={studentId}
                   onChange={(e) => setStudentId(e.target.value)}
-                  placeholder="e.g. FGPS-2025-001"
+                  placeholder="e.g. 950123"
                   className="w-full pl-9 pr-3 py-2.5 bg-[#080D24] border border-white/10 rounded-2xl text-xs text-white placeholder-slate-500 font-mono focus:bg-[#0B1028] focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all uppercase"
                 />
                 <UserCheck className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -215,9 +244,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-full shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-full shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
-              {loading ? "Authenticating..." : "Sign In to Student Dashboard"} <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+              {loading ? 'Authenticating...' : 'Sign In to Student Dashboard'} <ArrowRight className="w-4 h-4 stroke-[2.5]" />
             </button>
           </form>
         )}

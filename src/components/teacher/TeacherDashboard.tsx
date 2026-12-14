@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { store } from '../../lib/store';
+import { formatErrorMessage } from '../../lib/firebase';
 import { Student, Teacher, ClassSection, TeacherRemark, StudentAttendance } from '../../types';
 import {
   UserCheck, Shield, BookOpen, Users, Award, FileText, CheckCircle2, AlertCircle, Plus, Edit, X,
@@ -35,23 +36,31 @@ export const TeacherDashboard: React.FC = () => {
   const [remarkText, setRemarkText] = useState('');
   const [remarkSubject, setRemarkSubject] = useState('');
   const [progressStatus, setProgressStatus] = useState<'Outstanding' | 'Excellent' | 'Good' | 'Needs Improvement' | 'At Risk'>('Good');
+  const [savingRemark, setSavingRemark] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || user.role !== 'TEACHER') return;
     const refresh = () => {
-      // 1. Fetch teacher profile
+      // 1. Fetch teacher profile by teacherId or normalized email
       const teachers = store.getTeachers(user);
-      const profile = teachers.find((t) => t.email.toLowerCase() === user.email.toLowerCase());
+      const profile = teachers.find(
+        (t) =>
+          (user.teacherId && t.id === user.teacherId) ||
+          t.email.toLowerCase() === user.email.toLowerCase()
+      );
       setTeacherProfile(profile);
 
       // 2. Fetch assigned students
       const students = store.getStudents(user);
       setAssignedStudents(students);
 
-      if (profile && profile.assignedClasses.length > 0) {
-        if (!selectedSection) {
-          setSelectedSection(profile.assignedClasses[0]);
-        }
+      const effectiveClasses = profile?.assignedClasses?.length
+        ? profile.assignedClasses
+        : user.assignedClasses || [];
+      if (effectiveClasses.length > 0 && !selectedSection) {
+        setSelectedSection(effectiveClasses[0]);
       }
 
       // 3. Fetch all classes for general diary selection
@@ -64,7 +73,7 @@ export const TeacherDashboard: React.FC = () => {
 
     refresh();
     return store.subscribe(refresh);
-  }, [user]);
+  }, [user, selectedSection, selectedDiarySection]);
 
   // Load attendance records whenever section or date changes
   useEffect(() => {
@@ -103,12 +112,20 @@ export const TeacherDashboard: React.FC = () => {
     return store.subscribe(loadHistory);
   }, [viewingHistoryStudent]);
 
+  const effectiveAssignedClasses = teacherProfile?.assignedClasses?.length
+    ? teacherProfile.assignedClasses
+    : user?.assignedClasses || [];
+  const effectiveAssignedSubjects = teacherProfile?.assignedSubjects?.length
+    ? teacherProfile.assignedSubjects
+    : user?.assignedSubjects || [];
+
   const handleOpenRemark = (st: Student) => {
     setIsBulkWrite(false);
     setTargetStudent(st);
     setRemarkText(st.progressNotes || '');
-    setRemarkSubject(teacherProfile?.assignedSubjects[0] || 'Mathematics');
+    setRemarkSubject(effectiveAssignedSubjects[0] || 'Mathematics');
     setProgressStatus(st.academicProgress || 'Good');
+    setModalError(null);
     setIsRemarkModalOpen(true);
   };
 
@@ -116,49 +133,68 @@ export const TeacherDashboard: React.FC = () => {
     setIsBulkWrite(true);
     setTargetStudent(null);
     setRemarkText('');
-    setRemarkSubject(teacherProfile?.assignedSubjects[0] || 'Mathematics');
+    setRemarkSubject(effectiveAssignedSubjects[0] || 'Mathematics');
     setProgressStatus('Good');
+    setModalError(null);
     setIsRemarkModalOpen(true);
   };
 
-  const handleSaveRemark = (e: React.FormEvent) => {
+  const handleSaveRemark = async (e: React.FormEvent) => {
     e.preventDefault();
+    setModalError(null);
 
     if (isBulkWrite) {
       if (filteredDiaryStudents.length === 0) {
-        alert("No students in the selected class section to write a diary entry for.");
+        setModalError("No students in the selected class section to write a diary entry for.");
         return;
       }
+      setSavingRemark(true);
       try {
-        filteredDiaryStudents.forEach((st) => {
-          store.addRemark(user, st, remarkSubject, remarkText);
-          store.addProgress(user, st, remarkSubject, progressStatus, remarkText);
-        });
+        for (const st of filteredDiaryStudents) {
+          await store.addRemark(user, st, remarkSubject, remarkText);
+          await store.addProgress(user, st, remarkSubject, progressStatus, remarkText);
+        }
         setIsRemarkModalOpen(false);
         setRemarkText('');
-        alert(`Successfully published diary entry for all ${filteredDiaryStudents.length} students in Class ${selectedDiarySection}.`);
-      } catch (err: any) {
-        alert("Error saving bulk diary entries: " + err.message);
+        setFeedback({
+          type: 'success',
+          text: `Published diary entry to Cloud Firestore for all ${filteredDiaryStudents.length} students in Class ${selectedDiarySection}.`
+        });
+        setTimeout(() => setFeedback(null), 5000);
+      } catch (err: unknown) {
+        setModalError(formatErrorMessage(err, "Error saving bulk diary entries."));
+      } finally {
+        setSavingRemark(false);
       }
     } else {
       if (!targetStudent) return;
+      setSavingRemark(true);
       try {
-        store.addRemark(user, targetStudent, remarkSubject, remarkText);
-        store.addProgress(user, targetStudent, remarkSubject, progressStatus, remarkText);
+        await store.addRemark(user, targetStudent, remarkSubject, remarkText);
+        await store.addProgress(user, targetStudent, remarkSubject, progressStatus, remarkText);
         setIsRemarkModalOpen(false);
         setRemarkText('');
-      } catch (err: any) {
-        alert("Error saving diary entry: " + err.message);
+        setFeedback({
+          type: 'success',
+          text: `Diary remark saved for ${targetStudent.name}.`
+        });
+        setTimeout(() => setFeedback(null), 4000);
+      } catch (err: unknown) {
+        setModalError(formatErrorMessage(err, "Error saving diary entry."));
+      } finally {
+        setSavingRemark(false);
       }
     }
   };
 
-  const handleMarkAttendance = (studentId: string, status: 'Present' | 'Absent' | 'Late' | 'Leave') => {
+  const handleMarkAttendance = async (studentId: string, status: 'Present' | 'Absent' | 'Late' | 'Leave') => {
     if (!user) return;
     try {
-      store.markStudentAttendance(user, studentId, selectedDate, status, user.name);
-    } catch (err: any) {
-      alert("Error marking attendance: " + err.message);
+      await store.markStudentAttendance(user, studentId, selectedDate, status, user.name);
+      setFeedback({ type: 'success', text: `Attendance marked (${status}) for ${studentId}.` });
+      setTimeout(() => setFeedback(null), 3000);
+    } catch (err: unknown) {
+      setFeedback({ type: 'error', text: formatErrorMessage(err, "Error marking attendance.") });
     }
   };
 
@@ -209,7 +245,7 @@ export const TeacherDashboard: React.FC = () => {
           <div className="bg-[#080D24] border border-white/10 p-3.5 rounded-2xl text-xs space-y-1.5 min-w-[220px]">
             <span className="text-[10px] text-slate-400 uppercase font-black block tracking-wide">Your Assigned Classes:</span>
             <div className="flex flex-wrap gap-1.5 font-bold">
-              {teacherProfile?.assignedClasses.map((cls) => (
+              {effectiveAssignedClasses.map((cls) => (
                 <span key={cls} className="bg-amber-500/10 text-amber-300 px-2.5 py-0.5 rounded-full text-[10px] border border-amber-500/20">
                   {cls}
                 </span>
@@ -218,6 +254,21 @@ export const TeacherDashboard: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {feedback && (
+        <div
+          className={`px-4 py-3 rounded-xl border text-xs font-semibold flex items-center justify-between ${
+            feedback.type === 'success'
+              ? 'bg-emerald-950/20 border-emerald-800/50 text-emerald-300'
+              : 'bg-rose-950/20 border-rose-800/50 text-rose-300'
+          }`}
+        >
+          <span>{feedback.text}</span>
+          <button type="button" onClick={() => setFeedback(null)} className="text-slate-400 hover:text-white cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* Modern Dashboard Navigation Tabs */}
       <div className="flex border-b border-white/10">
@@ -262,7 +313,7 @@ export const TeacherDashboard: React.FC = () => {
               Your Authorized Class Sections:
             </div>
             <div className="flex flex-wrap gap-2">
-              {teacherProfile?.assignedClasses.map((cls) => (
+              {effectiveAssignedClasses.map((cls) => (
                 <button
                   key={cls}
                   onClick={() => setSelectedSection(cls)}
@@ -365,7 +416,7 @@ export const TeacherDashboard: React.FC = () => {
                     onChange={(e) => setSelectedSection(e.target.value)}
                     className="w-full px-3 py-2 bg-[#080D24] border border-white/10 text-white rounded-xl text-xs font-bold focus:outline-hidden"
                   >
-                    {teacherProfile?.assignedClasses.map((cls) => (
+                    {effectiveAssignedClasses.map((cls) => (
                       <option key={cls} value={cls}>Class Section {cls}</option>
                     ))}
                   </select>
@@ -755,6 +806,12 @@ export const TeacherDashboard: React.FC = () => {
               </button>
             </div>
 
+            {modalError && (
+              <div className="bg-rose-950/20 border border-rose-900/50 text-rose-300 p-3 rounded-xl text-xs">
+                {modalError}
+              </div>
+            )}
+
             <form onSubmit={handleSaveRemark} className="space-y-4">
               {isBulkWrite ? (
                 <div className="text-xs bg-[#080D24] text-slate-200 p-3.5 rounded-2xl space-y-1 border border-amber-500/20">
@@ -790,7 +847,7 @@ export const TeacherDashboard: React.FC = () => {
                   <option value="Social Studies">Social Studies</option>
                   <option value="Physics">Physics</option>
                   <option value="Chemistry">Chemistry</option>
-                  {teacherProfile?.assignedSubjects.filter(s => !["Mathematics", "English", "Science", "Physics", "Chemistry"].includes(s)).map((s) => (
+                  {effectiveAssignedSubjects.filter(s => !["Mathematics", "English", "Science", "Physics", "Chemistry"].includes(s)).map((s) => (
                     <option key={s} value={s}>{s}</option>
                   ))}
                 </select>
@@ -823,7 +880,7 @@ export const TeacherDashboard: React.FC = () => {
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 border-t border-white/10 pt-4">
+              <div className="flex justify-end gap-2 border-t border-white/10 pt-4">
                 <button
                   type="button"
                   onClick={() => setIsRemarkModalOpen(false)}
@@ -833,9 +890,10 @@ export const TeacherDashboard: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-full shadow cursor-pointer transition-colors"
+                  disabled={savingRemark}
+                  className="px-5 py-2 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-black text-xs rounded-full shadow cursor-pointer transition-colors"
                 >
-                  Publish Diary Entry
+                  {savingRemark ? 'Publishing...' : 'Publish Diary Entry'}
                 </button>
               </div>
             </form>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { store } from '../../lib/store';
+import { formatErrorMessage } from '../../lib/firebase';
 import { Student, AcademicProgressStatus } from '../../types';
 import { uploadToCloudinary } from '../../lib/cloudinary';
 import {
@@ -33,13 +34,14 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
     academicSession: '2025-2026',
     photoUrl: 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=400&auto=format&fit=crop&q=80',
     verifiedPin: '1234',
-    password: 'student123',
+    email: '',
     academicProgress: 'Good' as AcademicProgressStatus,
     status: 'active' as 'active' | 'deactivated',
     subjectsStr: 'Mathematics, English, Urdu, General Science, Computer Studies, Islamic Studies'
   });
 
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
@@ -67,7 +69,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
       academicSession: '2025-2026',
       photoUrl: 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=400&auto=format&fit=crop&q=80',
       verifiedPin: '1234',
-      password: 'student123',
+      email: '',
       academicProgress: 'Good',
       status: 'active',
       subjectsStr: 'Mathematics, English, Urdu, General Science, Computer Studies, Islamic Studies'
@@ -89,7 +91,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
       academicSession: st.academicSession,
       photoUrl: st.photoUrl,
       verifiedPin: st.verifiedPin || '1234',
-      password: st.password || 'student123',
+      email: st.email || '',
       academicProgress: st.academicProgress,
       status: st.status,
       subjectsStr: st.subjects.join(', ')
@@ -107,24 +109,26 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
       const photoUrl = await uploadToCloudinary(file);
       setFormData((prev) => ({ ...prev, photoUrl }));
       setSuccessMsg("Photo uploaded successfully!");
-    } catch (err: any) {
-      setErrorMsg("Photo upload failed: " + err.message);
+    } catch (err: unknown) {
+      setErrorMsg("Photo upload failed: " + formatErrorMessage(err));
     } finally {
       setUploadingPhoto(false);
     }
   };
 
-  const handleSaveStudent = (e: React.FormEvent) => {
+  const handleSaveStudent = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     setSuccessMsg(null);
 
     const [classId, section] = formData.classSection.split('-');
     const subjects = formData.subjectsStr.split(',').map((s) => s.trim()).filter(Boolean);
+    const cleanEmail = formData.email.trim().toLowerCase() || undefined;
 
+    setSaving(true);
     try {
       if (editingStudent) {
-        store.updateStudent(user, editingStudent.id, {
+        await store.updateStudent(user, editingStudent.id, {
           name: formData.name,
           guardianName: formData.guardianName,
           classId: classId || '6',
@@ -136,14 +140,14 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
           academicSession: formData.academicSession,
           photoUrl: formData.photoUrl,
           verifiedPin: formData.verifiedPin,
-          password: formData.password,
+          email: cleanEmail,
           academicProgress: formData.academicProgress,
           status: formData.status,
           subjects
         });
-        setSuccessMsg("Student profile updated successfully.");
+        setSuccessMsg("Student profile updated in Cloud Firestore.");
       } else {
-        const newSt = store.addStudent(user, {
+        const newSt = await store.addStudent(user, {
           name: formData.name,
           guardianName: formData.guardianName,
           classId: classId || '6',
@@ -155,16 +159,18 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
           academicSession: formData.academicSession,
           photoUrl: formData.photoUrl,
           verifiedPin: formData.verifiedPin,
-          password: formData.password,
+          email: cleanEmail,
           academicProgress: formData.academicProgress,
           status: formData.status,
           subjects
         });
-        setSuccessMsg(`Student created with unique ID ${newSt.studentId}`);
+        setSuccessMsg(`Student created in Cloud Firestore with unique ID ${newSt.studentId}`);
       }
       setIsModalOpen(false);
-    } catch (err: any) {
-      setErrorMsg(err.message || "Failed to save student record.");
+    } catch (err: unknown) {
+      setErrorMsg(formatErrorMessage(err, "Failed to save student record."));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -172,15 +178,18 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
     setDeleteTarget({ id, name });
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!deleteTarget) return;
+    setSaving(true);
     try {
-      store.deleteStudent(user, deleteTarget.id);
-      setSuccessMsg(`Student profile for "${deleteTarget.name}" has been successfully deleted.`);
+      await store.deleteStudent(user, deleteTarget.id);
+      setSuccessMsg(`Student profile for "${deleteTarget.name}" has been deleted from Cloud Firestore.`);
       setDeleteTarget(null);
-    } catch (err: any) {
-      setErrorMsg(err.message || "Failed to delete student.");
+    } catch (err: unknown) {
+      setErrorMsg(formatErrorMessage(err, "Failed to delete student."));
       setDeleteTarget(null);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -223,6 +232,23 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
         )}
       </div>
 
+      {successMsg && !isModalOpen && (
+        <div className="bg-emerald-950/20 border border-emerald-800/50 text-emerald-300 px-4 py-3 rounded-xl text-xs font-semibold flex items-center justify-between">
+          <span>{successMsg}</span>
+          <button type="button" onClick={() => setSuccessMsg(null)} className="text-emerald-400 hover:text-white cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+      {errorMsg && !isModalOpen && (
+        <div className="bg-rose-950/20 border border-rose-800/50 text-rose-300 px-4 py-3 rounded-xl text-xs font-semibold flex items-center justify-between">
+          <span>{errorMsg}</span>
+          <button type="button" onClick={() => setErrorMsg(null)} className="text-rose-400 hover:text-white cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       {/* Filters & Search */}
       <div className="bg-[#0A0F24] p-4 rounded-2xl border border-white/10 shadow-sm flex flex-col sm:flex-row gap-4">
         <div className="relative flex-1">
@@ -230,7 +256,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by Student Name, ID e.g. STU-2026-6A-001 or Guardian..."
+            placeholder="Search by Student Name, ID e.g. 950123 or Guardian..."
             className="w-full pl-9 pr-3 py-2 bg-[#080D24] border border-white/10 text-white rounded-xl text-xs placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20"
           />
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
@@ -309,10 +335,13 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
                     <span className="text-slate-200 font-medium inline-block mt-1">{st.guardianName}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[9px] uppercase font-bold tracking-wider">Credentials</span>
-                    <span className="text-slate-200 font-semibold block mt-0.5 font-mono text-[10px]">
-                      Pswd: <span className="bg-[#080D24] border border-white/10 px-1 py-0.5 rounded text-white font-bold">{st.password || 'student123'}</span>
+                    <span className="text-slate-400 block text-[9px] uppercase font-bold tracking-wider">Verification &amp; Login</span>
+                    <span className="text-slate-200 font-semibold block mt-0.5 font-mono text-[10px] truncate">
+                      PIN: <span className="bg-[#080D24] border border-white/10 px-1 py-0.5 rounded text-white font-bold">{st.verifiedPin || '1234'}</span>
                     </span>
+                    {st.email && (
+                      <span className="text-amber-300/90 block text-[10px] font-mono truncate mt-0.5">{st.email}</span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -328,7 +357,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
                 <th className="p-3">Student Info</th>
                 <th className="p-3">Student ID</th>
                 <th className="p-3">Class &amp; Section</th>
-                <th className="p-3">Credentials</th>
+                <th className="p-3">Portal Access &amp; PIN</th>
                 <th className="p-3">Guardian</th>
                 <th className="p-3">Academic Progress</th>
                 <th className="p-3">Status</th>
@@ -361,8 +390,8 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
                     Class {st.classSection}
                   </td>
                   <td className="p-3 font-mono text-[11px]">
-                    <div className="text-slate-200 font-bold">Pswd: <span className="bg-[#080D24] border border-white/10 px-1 py-0.25 rounded text-white font-bold">{st.password || 'student123'}</span></div>
-                    <div className="text-slate-400 text-[10px] mt-0.5">PIN: {st.verifiedPin || '1234'}</div>
+                    <div className="text-slate-200 font-bold">PIN: <span className="bg-[#080D24] border border-white/10 px-1.5 py-0.25 rounded text-white font-bold">{st.verifiedPin || '1234'}</span></div>
+                    <div className="text-slate-400 text-[10px] mt-0.5 truncate max-w-[160px]">{st.email || 'ID + DOB Verification'}</div>
                   </td>
                   <td className="p-3 text-slate-300">{st.guardianName}</td>
                   <td className="p-3">
@@ -571,21 +600,21 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Login Password *</label>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">Student Google Sign-In Email (Optional)</label>
                   <input
-                    type="text"
-                    required
-                    value={formData.password}
-                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    placeholder="e.g. student123"
-                    className="w-full px-3 py-2 bg-[#080D24] border border-white/10 rounded-xl text-xs font-mono text-white focus:outline-hidden focus:bg-[#0B1028]"
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    placeholder="e.g. ahmad.student@gmail.com"
+                    className="w-full px-3 py-2 bg-[#080D24] border border-white/10 rounded-xl text-xs font-mono text-white placeholder-slate-500 focus:outline-hidden focus:bg-[#0B1028]"
                   />
+                  <p className="text-[10px] text-slate-400 mt-1">Links Google Sign-In to this student&apos;s private dashboard.</p>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Security PIN / Roll No</label>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">Result Verification PIN</label>
                   <input
                     type="text"
                     value={formData.verifiedPin}
@@ -593,6 +622,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
                     placeholder="e.g. 1234"
                     className="w-full px-3 py-2 bg-[#080D24] border border-white/10 rounded-xl text-xs font-mono text-white focus:outline-hidden focus:bg-[#0B1028]"
                   />
+                  <p className="text-[10px] text-slate-400 mt-1">Used alongside Date of Birth on Check Results.</p>
                 </div>
               </div>
 
@@ -606,9 +636,10 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl shadow cursor-pointer transition-colors"
+                  disabled={saving || uploadingPhoto}
+                  className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold text-xs rounded-xl shadow cursor-pointer transition-colors"
                 >
-                  {editingStudent ? 'Save Profile Updates' : 'Create & Generate Student ID'}
+                  {saving ? 'Saving...' : editingStudent ? 'Save Profile Updates' : 'Create & Generate Student ID'}
                 </button>
               </div>
             </form>

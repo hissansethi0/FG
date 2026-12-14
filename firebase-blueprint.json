@@ -1,0 +1,304 @@
+{
+  "entities": {
+    "ConnectionTest": {
+      "title": "Connection Test",
+      "description": "Startup Firestore server connectivity probe document",
+      "type": "object",
+      "properties": {
+        "ok": { "type": "boolean" }
+      }
+    },
+    "User": {
+      "title": "User Profile",
+      "description": "User account and security role mapping linked directly to Firebase UID",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["ADMIN", "TEACHER", "STUDENT", "PENDING"] },
+        "assignedClasses": { "type": "array" },
+        "assignedSubjects": { "type": "array" },
+        "phone": { "type": "string", "maxLength": 32 },
+        "designation": { "type": "string", "maxLength": 120 },
+        "studentId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "classSection": { "type": "string", "maxLength": 16, "pattern": "^[a-zA-Z0-9\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "name", "role", "createdAt", "updatedAt"]
+    },
+    "Teacher": {
+      "title": "Teacher Record",
+      "description": "Faculty directory profile and assigned teaching scope",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "assignedClasses": { "type": "array" },
+        "assignedSubjects": { "type": "array" },
+        "phone": { "type": "string", "maxLength": 32 },
+        "qualification": { "type": "string", "maxLength": 200 },
+        "joinDate": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "email", "assignedClasses", "assignedSubjects", "createdAt", "updatedAt"]
+    },
+    "Student": {
+      "title": "Student Record",
+      "description": "Academic register profile of a student (PII isolated from public lookup)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "photoUrl": { "type": "string", "maxLength": 80000 },
+        "guardianName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "classId": { "type": "string", "maxLength": 16 },
+        "section": { "type": "string", "maxLength": 8 },
+        "classSection": { "type": "string", "maxLength": 16, "pattern": "^[a-zA-Z0-9\\-]+$" },
+        "rollNumber": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "dateOfBirth": { "type": "string", "maxLength": 32 },
+        "admissionDate": { "type": "string", "maxLength": 32 },
+        "academicSession": { "type": "string", "maxLength": 32 },
+        "subjects": { "type": "array" },
+        "academicProgress": { "type": "string", "enum": ["Outstanding", "Excellent", "Good", "Needs Improvement", "At Risk"] },
+        "progressNotes": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["active", "deactivated"] },
+        "address": { "type": "string", "maxLength": 300 },
+        "phoneNumber": { "type": "string", "maxLength": 32 },
+        "verifiedPin": { "type": "string", "maxLength": 32 },
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "studentId", "name", "guardianName", "classId", "section", "classSection", "rollNumber", "dateOfBirth", "admissionDate", "academicSession", "subjects", "academicProgress", "status", "createdAt", "updatedAt"]
+    },
+    "ClassSection": {
+      "title": "Class Section",
+      "description": "School class section metadata (6-A to 10-B)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 16, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "className": { "type": "string", "maxLength": 64 },
+        "section": { "type": "string", "maxLength": 8 },
+        "classTeacherId": { "type": "string", "maxLength": 64 },
+        "classTeacherName": { "type": "string", "maxLength": 120 },
+        "totalStudents": { "type": "number" },
+        "subjects": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "className", "section", "totalStudents", "subjects", "updatedAt"]
+    },
+    "ExamResult": {
+      "title": "Exam Result",
+      "description": "Student term examination marksheet",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "classSection": { "type": "string", "maxLength": 16, "pattern": "^[a-zA-Z0-9\\-]+$" },
+        "examName": { "type": "string", "maxLength": 80 },
+        "academicSession": { "type": "string", "maxLength": 32 },
+        "scores": { "type": "array" },
+        "totalObtained": { "type": "number" },
+        "totalMax": { "type": "number" },
+        "percentage": { "type": "number" },
+        "grade": { "type": "string", "maxLength": 16 },
+        "position": { "type": "string", "maxLength": 16 },
+        "status": { "type": "string", "enum": ["Pass", "Fail"] },
+        "enteredByTeacherId": { "type": "string", "maxLength": 128 },
+        "enteredByTeacherName": { "type": "string", "maxLength": 120 },
+        "remarks": { "type": "string", "maxLength": 500 },
+        "displayDate": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "studentId", "studentName", "classSection", "examName", "academicSession", "scores", "totalObtained", "totalMax", "percentage", "grade", "status", "enteredByTeacherId", "enteredByTeacherName", "createdAt", "updatedAt"]
+    },
+    "PublicResult": {
+      "title": "Public Result Verification Card",
+      "description": "PII-free public transcript indexed strictly by Student ID (direct get only, no list queries)",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "guardianName": { "type": "string", "maxLength": 120 },
+        "classSection": { "type": "string", "maxLength": 16, "pattern": "^[a-zA-Z0-9\\-]+$" },
+        "rollNumber": { "type": "string", "maxLength": 32 },
+        "academicSession": { "type": "string", "maxLength": 32 },
+        "photoUrl": { "type": "string", "maxLength": 80000 },
+        "progressNotes": { "type": "string", "maxLength": 1000 },
+        "dobHash": { "type": "string", "maxLength": 128 },
+        "pinHash": { "type": "string", "maxLength": 128 },
+        "exams": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "studentName", "guardianName", "classSection", "rollNumber", "academicSession", "exams", "updatedAt"]
+    },
+    "TeacherRemark": {
+      "title": "Teacher Remark",
+      "description": "School diary and behavioral remarks by faculty",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "classSection": { "type": "string", "maxLength": 16, "pattern": "^[a-zA-Z0-9\\-]+$" },
+        "teacherId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherName": { "type": "string", "maxLength": 120 },
+        "subject": { "type": "string", "maxLength": 80 },
+        "remark": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "displayDate": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "studentId", "studentName", "classSection", "teacherId", "teacherName", "subject", "remark", "createdAt"]
+    },
+    "StudentProgress": {
+      "title": "Student Progress Entry",
+      "description": "Subject-wise academic progress milestones",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "classSection": { "type": "string", "maxLength": 16, "pattern": "^[a-zA-Z0-9\\-]+$" },
+        "teacherId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherName": { "type": "string", "maxLength": 120 },
+        "subject": { "type": "string", "maxLength": 80 },
+        "progressStatus": { "type": "string", "enum": ["Outstanding", "Excellent", "Good", "Needs Improvement", "At Risk"] },
+        "note": { "type": "string", "maxLength": 1000 },
+        "date": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "studentId", "studentName", "classSection", "teacherId", "teacherName", "subject", "progressStatus", "note", "date", "createdAt"]
+    },
+    "TimetableEntry": {
+      "title": "Timetable Slot",
+      "description": "Weekly period slot for a class section",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "day": { "type": "string", "enum": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] },
+        "startTime": { "type": "string", "maxLength": 16 },
+        "endTime": { "type": "string", "maxLength": 16 },
+        "classSection": { "type": "string", "maxLength": 16, "pattern": "^[a-zA-Z0-9\\-]+$" },
+        "subject": { "type": "string", "maxLength": 80 },
+        "teacherId": { "type": "string", "maxLength": 128 },
+        "teacherName": { "type": "string", "maxLength": 120 },
+        "room": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "day", "startTime", "endTime", "classSection", "subject", "teacherId", "teacherName", "room", "createdAt"]
+    },
+    "Announcement": {
+      "title": "School Announcement",
+      "description": "Public notice board announcement",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "image": { "type": "string", "maxLength": 80000 },
+        "published": { "type": "boolean" },
+        "displayDate": { "type": "string", "maxLength": 32 },
+        "category": { "type": "string", "enum": ["Event", "Exam", "Holiday", "General", "Achievement"] },
+        "author": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "description", "published", "category", "author", "createdAt"]
+    },
+    "StudentAttendance": {
+      "title": "Student Attendance",
+      "description": "Daily student attendance log",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 96, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "classSection": { "type": "string", "maxLength": 16, "pattern": "^[a-zA-Z0-9\\-]+$" },
+        "date": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["Present", "Absent", "Late", "Leave"] },
+        "markedBy": { "type": "string", "maxLength": 120 },
+        "markedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "studentId", "classSection", "date", "status", "markedBy", "markedByUid", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "Audit Log",
+      "description": "Administrative and security audit trail",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "user": { "type": "string", "maxLength": 160 },
+        "userRole": { "type": "string", "enum": ["ADMIN", "TEACHER", "STUDENT"] },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "maxLength": 64 },
+        "target": { "type": "string", "maxLength": 160 },
+        "details": { "type": "string", "maxLength": 500 },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "user", "userRole", "userId", "action", "target", "timestamp", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/test/{docId}": {
+      "schema": "ConnectionTest",
+      "description": "Startup Firestore server connectivity check"
+    },
+    "/users/{uid}": {
+      "schema": "User",
+      "description": "Authenticated user role and profile mapping"
+    },
+    "/teachers/{teacherId}": {
+      "schema": "Teacher",
+      "description": "Faculty profiles and assigned sections/subjects"
+    },
+    "/students/{studentDocId}": {
+      "schema": "Student",
+      "description": "Protected student registry records"
+    },
+    "/classes/{classId}": {
+      "schema": "ClassSection",
+      "description": "10 class section metadata documents (6-A to 10-B)"
+    },
+    "/results/{resultId}": {
+      "schema": "ExamResult",
+      "description": "Authenticated term exam result sheets"
+    },
+    "/public_results/{studentId}": {
+      "schema": "PublicResult",
+      "description": "PII-free public exam result verification cards keyed by Student ID"
+    },
+    "/remarks/{remarkId}": {
+      "schema": "TeacherRemark",
+      "description": "Teacher diary remarks for students"
+    },
+    "/progress/{progressId}": {
+      "schema": "StudentProgress",
+      "description": "Subject progress log entries"
+    },
+    "/timetables/{timetableId}": {
+      "schema": "TimetableEntry",
+      "description": "Class timetable schedule entries"
+    },
+    "/news/{newsId}": {
+      "schema": "Announcement",
+      "description": "School news and announcements"
+    },
+    "/attendance/{attendanceId}": {
+      "schema": "StudentAttendance",
+      "description": "Daily student attendance records"
+    },
+    "/auditLogs/{logId}": {
+      "schema": "AuditLog",
+      "description": "Admin security audit logs"
+    }
+  }
+}

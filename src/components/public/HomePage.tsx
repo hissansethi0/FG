@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { store } from '../../lib/store';
 import { Announcement, ClassSection } from '../../types';
-import { useAuth } from '../../context/AuthContext';
 import {
-  Search, Award, BookOpen, Users, ShieldCheck, ArrowRight,
-  Bell, CheckCircle2, ChevronRight, School, Sparkles, MapPin, Calendar,
-  Shield, UserCheck, Lock
+  Search, BookOpen, ShieldCheck, ArrowRight,
+  Bell, CheckCircle2, ChevronRight, Sparkles, Calendar,
+  Shield, UserCheck
 } from 'lucide-react';
 
 interface HomePageProps {
@@ -13,7 +12,6 @@ interface HomePageProps {
 }
 
 export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
-  const { loginAsDemoAdmin, loginAsDemoTeacher, loginWithEmail } = useAuth();
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [classes, setClasses] = useState<ClassSection[]>([]);
 
