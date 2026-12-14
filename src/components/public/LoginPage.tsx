@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { auth } from '../../lib/firebase';
-import { Lock, Mail, ArrowRight, UserCheck, AlertCircle, Award, CheckCircle2, UserPlus, KeyRound, RefreshCw, LogOut } from 'lucide-react';
+import { Lock, Mail, ArrowRight, UserCheck, AlertCircle, Award, CheckCircle2, KeyRound, RefreshCw, LogOut, ShieldAlert } from 'lucide-react';
 
 interface LoginPageProps {
   onSuccessNavigate: (tab: string) => void;
@@ -11,7 +11,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
   const {
     user,
     loginWithEmail,
-    registerWithEmail,
     loginAsStudent,
     sendPasswordReset,
     retrySyncProfile,
@@ -19,13 +18,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
     accessError,
   } = useAuth();
   const [loginTab, setLoginTab] = useState<'staff' | 'student'>('staff');
-  const [authMode, setAuthMode] = useState<'signin' | 'register' | 'reset'>('signin');
+  const [authMode, setAuthMode] = useState<'signin' | 'reset'>('signin');
 
-  // Staff / Registration credentials
-  const [fullName, setFullName] = useState('');
+  // Staff / Reset credentials
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
 
   // Student credentials
   const [studentIdentifier, setStudentIdentifier] = useState('');
@@ -48,30 +45,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
       await loginWithEmail(email, password);
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : 'Invalid credentials.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    resetMessages();
-
-    if (password.length < 6) {
-      setErrorMsg('Password must be at least 6 characters long.');
-      return;
-    }
-    if (password !== confirmPassword) {
-      setErrorMsg('Passwords do not match.');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      await registerWithEmail(fullName, email, password);
-      setInfoMsg('Account created! Please verify your email address using the link sent to your inbox.');
-    } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Could not create account.');
     } finally {
       setLoading(false);
     }
@@ -158,7 +131,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
               Admin &amp; Faculty Sign-In
             </div>
             <p className="leading-relaxed text-slate-300 font-normal">
-              Sign in with Email &amp; Password using your Principal (<span className="font-mono text-amber-300">hissansethi0@gmail.com</span>) or registered Teacher email. First time logging in? Create your account below using your authorized email.
+              Sign in with the Email &amp; Password issued for your Principal (<span className="font-mono text-amber-300">hissansethi0@gmail.com</span>) or Teacher account. Self-registration is disabled — only the School Administrator can create accounts and grant access.
             </p>
           </div>
         ) : (
@@ -168,7 +141,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
               Student Academic Hub
             </div>
             <p className="leading-relaxed text-slate-300 font-normal">
-              Sign in with your registered Student Email &amp; Password to view your private dashboard. First time here? Use <span className="font-bold text-amber-300">Create Account</span> below with the email registered by School Administration, or check exam results publicly without signing in.
+              Sign in using the Student Email/ID and Password created for you by the School Administrator (<span className="font-mono text-amber-300">hissansethi0@gmail.com</span>), or check exam results publicly without signing in.
             </p>
             <button
               type="button"
@@ -180,13 +153,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
           </div>
         )}
 
-        {auth.currentUser && auth.currentUser.emailVerified && !user && (
+        {auth.currentUser && !user && (
           <div className="bg-amber-950/30 border border-amber-500/40 text-amber-200 p-4 rounded-2xl text-xs space-y-3">
             <div className="font-bold text-amber-300">
               Signed in as <span className="font-mono">{auth.currentUser.email}</span>
             </div>
             <p className="text-slate-300 leading-relaxed">
-              Authentication succeeded, waiting for Firebase Realtime Database connection to open your dashboard.
+              Authentication succeeded, waiting for Firebase Realtime Database access check to open your dashboard.
             </p>
             <div className="flex flex-wrap gap-2">
               <button
@@ -230,79 +203,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
           </div>
         )}
 
-        {authMode === 'register' ? (
-          <form onSubmit={handleRegister} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">Full Name</label>
-              <div className="relative">
-                <input
-                  type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g. Muhammad Ali"
-                  className="w-full pl-9 pr-3 py-2.5 bg-[#080D24] border border-white/10 rounded-2xl text-xs text-white placeholder-slate-500 focus:bg-[#0B1028] focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all"
-                />
-                <UserPlus className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">Registered Email Address</label>
-              <div className="relative">
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="your.email@domain.com"
-                  className="w-full pl-9 pr-3 py-2.5 bg-[#080D24] border border-white/10 rounded-2xl text-xs text-white placeholder-slate-500 focus:bg-[#0B1028] focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all"
-                />
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">Create Password (min 6 chars)</label>
-              <div className="relative">
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full pl-9 pr-3 py-2.5 bg-[#080D24] border border-white/10 rounded-2xl text-xs text-white placeholder-slate-500 focus:bg-[#0B1028] focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all"
-                />
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">Confirm Password</label>
-              <div className="relative">
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full pl-9 pr-3 py-2.5 bg-[#080D24] border border-white/10 rounded-2xl text-xs text-white placeholder-slate-500 focus:bg-[#0B1028] focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all"
-                />
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-full shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-            >
-              {loading ? 'Creating Account...' : 'Create Account & Send Verification'} <ArrowRight className="w-4 h-4 stroke-[2.5]" />
-            </button>
-          </form>
-        ) : authMode === 'reset' ? (
+        {authMode === 'reset' ? (
           <form onSubmit={handleResetPassword} className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-slate-300 mb-1">Account Email Address</label>
@@ -414,23 +315,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate }) => {
         <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
           {authMode === 'signin' ? (
             <>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('register');
-                  resetMessages();
-                }}
-                className="text-amber-400 hover:text-amber-300 font-bold transition-colors cursor-pointer"
-              >
-                Create Account
-              </button>
+              <span className="text-[11px] text-slate-400 inline-flex items-center gap-1">
+                <ShieldAlert className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                Admin-provisioned accounts only
+              </span>
               <button
                 type="button"
                 onClick={() => {
                   setAuthMode('reset');
                   resetMessages();
                 }}
-                className="text-slate-400 hover:text-white font-semibold transition-colors cursor-pointer"
+                className="text-amber-400 hover:text-amber-300 font-semibold transition-colors cursor-pointer"
               >
                 Forgot Password?
               </button>

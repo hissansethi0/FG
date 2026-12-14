@@ -3,7 +3,6 @@ import {
   getAuth,
   createUserWithEmailAndPassword,
   updateProfile,
-  sendEmailVerification,
   signOut as firebaseSignOut,
 } from 'firebase/auth';
 import { getDatabase, ref, get } from 'firebase/database';
@@ -39,11 +38,6 @@ export async function provisionUserAccount(
     const cred = await createUserWithEmailAndPassword(secondaryAuth, cleanEmail, password);
     if (name.trim()) {
       await updateProfile(cred.user, { displayName: name.trim() });
-    }
-    try {
-      await sendEmailVerification(cred.user);
-    } catch (verifyErr) {
-      console.warn('Could not send initial verification email:', verifyErr);
     }
     const uid = cred.user.uid;
     await firebaseSignOut(secondaryAuth);

@@ -110,7 +110,7 @@ export const UserAccessManagement: React.FC<UserAccessManagementProps> = ({ onBa
       });
       setIsCreateOpen(false);
       setSuccessMsg(
-        `Created ${created.role} login account for ${created.email}. A verification link has been sent to their email inbox.`
+        `Created ${created.role} login account for ${created.email}. They can now sign in with this email and password.`
       );
     } catch (err: unknown) {
       const msg = formatErrorMessage(err, 'Failed to create portal account.');
@@ -464,7 +464,7 @@ export const UserAccessManagement: React.FC<UserAccessManagementProps> = ({ onBa
                   <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                 </div>
                 <p className="text-[10px] text-slate-400 mt-1">
-                  Must be a real inbox so the user can click their verification link once before signing in.
+                  Only accounts created here by an Admin can access the portal. Share this email and password with the user.
                 </p>
               </div>
 

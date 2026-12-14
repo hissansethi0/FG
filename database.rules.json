@@ -19,35 +19,38 @@
       ".read": "auth != null && (auth.token.email === 'hissansethi0@gmail.com' || root.child('users').child(auth.uid).child('role').val() === 'ADMIN')",
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid || auth.token.email === 'hissansethi0@gmail.com' || root.child('users').child(auth.uid).child('role').val() === 'ADMIN')",
-        ".write": "auth != null && (auth.uid === $uid || auth.token.email === 'hissansethi0@gmail.com' || root.child('users').child(auth.uid).child('role').val() === 'ADMIN')"
+        ".write": "auth != null && (auth.token.email === 'hissansethi0@gmail.com' || root.child('users').child(auth.uid).child('role').val() === 'ADMIN')"
       }
     },
     "teachers": {
-      ".read": "auth != null",
+      ".read": "auth != null && (auth.token.email === 'hissansethi0@gmail.com' || root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || root.child('users').child(auth.uid).child('role').val() === 'TEACHER')",
       ".write": "auth != null && (auth.token.email === 'hissansethi0@gmail.com' || root.child('users').child(auth.uid).child('role').val() === 'ADMIN')"
     },
     "students": {
-      ".read": "auth != null",
+      ".read": "auth != null && (auth.token.email === 'hissansethi0@gmail.com' || root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || root.child('users').child(auth.uid).child('role').val() === 'TEACHER')",
+      "$studentId": {
+        ".read": "auth != null && (auth.token.email === 'hissansethi0@gmail.com' || root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || root.child('users').child(auth.uid).child('role').val() === 'TEACHER' || (root.child('users').child(auth.uid).child('role').val() === 'STUDENT' && root.child('users').child(auth.uid).child('studentId').val() === $studentId))"
+      },
       ".write": "auth != null && (auth.token.email === 'hissansethi0@gmail.com' || root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || root.child('users').child(auth.uid).child('role').val() === 'TEACHER')"
     },
     "results": {
-      ".read": "auth != null",
+      ".read": "auth != null && (auth.token.email === 'hissansethi0@gmail.com' || root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || root.child('users').child(auth.uid).child('role').val() === 'TEACHER' || root.child('users').child(auth.uid).child('role').val() === 'STUDENT')",
       ".write": "auth != null && (auth.token.email === 'hissansethi0@gmail.com' || root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || root.child('users').child(auth.uid).child('role').val() === 'TEACHER')"
     },
     "remarks": {
-      ".read": "auth != null",
+      ".read": "auth != null && (auth.token.email === 'hissansethi0@gmail.com' || root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || root.child('users').child(auth.uid).child('role').val() === 'TEACHER' || root.child('users').child(auth.uid).child('role').val() === 'STUDENT')",
       ".write": "auth != null && (auth.token.email === 'hissansethi0@gmail.com' || root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || root.child('users').child(auth.uid).child('role').val() === 'TEACHER')"
     },
     "progress": {
-      ".read": "auth != null",
+      ".read": "auth != null && (auth.token.email === 'hissansethi0@gmail.com' || root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || root.child('users').child(auth.uid).child('role').val() === 'TEACHER' || root.child('users').child(auth.uid).child('role').val() === 'STUDENT')",
       ".write": "auth != null && (auth.token.email === 'hissansethi0@gmail.com' || root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || root.child('users').child(auth.uid).child('role').val() === 'TEACHER')"
     },
     "timetables": {
-      ".read": "auth != null",
+      ".read": "auth != null && (auth.token.email === 'hissansethi0@gmail.com' || root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || root.child('users').child(auth.uid).child('role').val() === 'TEACHER' || root.child('users').child(auth.uid).child('role').val() === 'STUDENT')",
       ".write": "auth != null && (auth.token.email === 'hissansethi0@gmail.com' || root.child('users').child(auth.uid).child('role').val() === 'ADMIN')"
     },
     "attendance": {
-      ".read": "auth != null",
+      ".read": "auth != null && (auth.token.email === 'hissansethi0@gmail.com' || root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || root.child('users').child(auth.uid).child('role').val() === 'TEACHER' || root.child('users').child(auth.uid).child('role').val() === 'STUDENT')",
       ".write": "auth != null && (auth.token.email === 'hissansethi0@gmail.com' || root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || root.child('users').child(auth.uid).child('role').val() === 'TEACHER')"
     },
     "auditLogs": {
