@@ -69,7 +69,7 @@ export const CheckResultPage: React.FC = () => {
       }
     } catch (err: unknown) {
       setErrorMsg(
-        err instanceof Error ? err.message : 'Unable to fetch result card from Cloud Firestore.'
+        err instanceof Error ? err.message : 'Unable to fetch result card from Firebase Realtime Database.'
       );
     } finally {
       setLoading(false);
@@ -324,7 +324,7 @@ export const CheckResultPage: React.FC = () => {
         </div>
         <h1 className="text-3xl font-black text-white tracking-tight">Check Student Academic Results</h1>
         <p className="text-sm text-slate-300">
-          Enter your unique Student ID (e.g. <span className="font-mono font-bold text-amber-400">950123</span>) to retrieve your verified Cloud Firestore transcript.
+          Enter your unique Student ID (e.g. <span className="font-mono font-bold text-amber-400">950123</span>) to retrieve your verified Firebase Realtime Database transcript.
         </p>
       </div>
 

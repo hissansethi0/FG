@@ -145,7 +145,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
           status: formData.status,
           subjects
         });
-        setSuccessMsg("Student profile updated in Cloud Firestore.");
+        setSuccessMsg("Student profile updated in Firebase Realtime Database.");
       } else {
         const newSt = await store.addStudent(user, {
           name: formData.name,
@@ -164,7 +164,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
           status: formData.status,
           subjects
         });
-        setSuccessMsg(`Student created in Cloud Firestore with unique ID ${newSt.studentId}`);
+        setSuccessMsg(`Student created in Firebase Realtime Database with unique ID ${newSt.studentId}`);
       }
       setIsModalOpen(false);
     } catch (err: unknown) {
@@ -183,7 +183,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
     setSaving(true);
     try {
       await store.deleteStudent(user, deleteTarget.id);
-      setSuccessMsg(`Student profile for "${deleteTarget.name}" has been deleted from Cloud Firestore.`);
+      setSuccessMsg(`Student profile for "${deleteTarget.name}" has been deleted from Firebase Realtime Database.`);
       setDeleteTarget(null);
     } catch (err: unknown) {
       setErrorMsg(formatErrorMessage(err, "Failed to delete student."));
@@ -602,7 +602,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Student Google Sign-In Email (Optional)</label>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">Student Portal Login Email (Optional)</label>
                   <input
                     type="email"
                     value={formData.email}
@@ -610,7 +610,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
                     placeholder="e.g. ahmad.student@gmail.com"
                     className="w-full px-3 py-2 bg-[#080D24] border border-white/10 rounded-xl text-xs font-mono text-white placeholder-slate-500 focus:outline-hidden focus:bg-[#0B1028]"
                   />
-                  <p className="text-[10px] text-slate-400 mt-1">Links Google Sign-In to this student&apos;s private dashboard.</p>
+                  <p className="text-[10px] text-slate-400 mt-1">Links Email &amp; Password sign-in to this student&apos;s private dashboard.</p>
                 </div>
 
                 <div>

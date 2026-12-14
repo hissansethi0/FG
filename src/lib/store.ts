@@ -23,23 +23,22 @@ import {
   enforceDiaryAccess,
 } from './security';
 import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  onSnapshot,
-  query,
-  where,
-  orderBy,
-  limit,
+  ref,
+  get,
+  set,
+  update,
+  remove,
+  onValue,
   serverTimestamp,
-  writeBatch,
   Unsubscribe,
-} from 'firebase/firestore';
-import { auth, db, OperationType, handleFirestoreError } from './firebase';
+} from 'firebase/database';
+import {
+  auth,
+  rtdb,
+  OperationType,
+  handleDatabaseError,
+  provisionUserAccount,
+} from './firebase';
 
 function sanitizeId(raw: string, fallbackPrefix = 'id'): string {
   const cleaned = raw.trim().replace(/[^a-zA-Z0-9_-]/g, '-');
@@ -50,30 +49,115 @@ function clampStr(val: string | undefined, maxLen: number): string {
   return (val || '').trim().slice(0, maxLen);
 }
 
-function stripUndefined<T extends Record<string, unknown>>(obj: T): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(obj)) {
-    if (v !== undefined) {
-      out[k] = v;
-    }
+function stripUndefined<T>(obj: T): T {
+  if (Array.isArray(obj)) {
+    return obj.map((item) => stripUndefined(item)) as unknown as T;
   }
-  return out;
+  if (obj && typeof obj === 'object') {
+    const proto = Object.getPrototypeOf(obj);
+    // Preserve RTDB serverTimestamp() sentinel objects untouched
+    if (proto !== Object.prototype && proto !== null) {
+      return obj;
+    }
+    if ('.sv' in (obj as Record<string, unknown>)) {
+      return obj;
+    }
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
+      if (v !== undefined) {
+        out[k] = stripUndefined(v);
+      }
+    }
+    return out as T;
+  }
+  return obj;
 }
 
 function formatDateValue(val: unknown, fallback?: string): string {
   if (typeof val === 'string' && val.trim()) return val;
-  if (val && typeof val === 'object' && 'toDate' in val && typeof (val as { toDate: () => Date }).toDate === 'function') {
-    return (val as { toDate: () => Date }).toDate().toISOString().split('T')[0];
+  if (typeof val === 'number' && Number.isFinite(val)) {
+    return new Date(val).toISOString().split('T')[0];
   }
   return fallback || new Date().toISOString().split('T')[0];
 }
 
 function formatDateTimeValue(val: unknown, fallback?: string): string {
   if (typeof val === 'string' && val.trim()) return val;
-  if (val && typeof val === 'object' && 'toDate' in val && typeof (val as { toDate: () => Date }).toDate === 'function') {
-    return (val as { toDate: () => Date }).toDate().toLocaleString('en-US', { timeZone: 'Asia/Karachi' });
+  if (typeof val === 'number' && Number.isFinite(val)) {
+    return new Date(val).toLocaleString('en-US', { timeZone: 'Asia/Karachi' });
   }
   return fallback || new Date().toLocaleString('en-US', { timeZone: 'Asia/Karachi' });
+}
+
+function mapSnapshotValues<T>(val: unknown): Array<[string, T]> {
+  if (!val || typeof val !== 'object') return [];
+  return Object.entries(val as Record<string, T>).filter(([, item]) => item !== null && item !== undefined);
+}
+
+function normalizeStudent(raw: Record<string, unknown>, keyId: string): Student {
+  return {
+    ...(raw as unknown as Student),
+    id: String(raw.id || keyId),
+    studentId: String(raw.studentId || keyId),
+    subjects: Array.isArray(raw.subjects) ? (raw.subjects as string[]) : [],
+    academicProgress: (raw.academicProgress as AcademicProgressStatus) || 'Good',
+    status: (raw.status as 'active' | 'deactivated') || 'active',
+  };
+}
+
+function normalizeTeacher(raw: Record<string, unknown>, keyId: string): Teacher {
+  return {
+    ...(raw as unknown as Teacher),
+    id: String(raw.id || keyId),
+    assignedClasses: Array.isArray(raw.assignedClasses) ? (raw.assignedClasses as string[]) : [],
+    assignedSubjects: Array.isArray(raw.assignedSubjects) ? (raw.assignedSubjects as string[]) : [],
+  };
+}
+
+function normalizeClassSection(raw: Record<string, unknown>, keyId: string): ClassSection {
+  return {
+    ...(raw as unknown as ClassSection),
+    id: String(raw.id || keyId),
+    totalStudents: Number(raw.totalStudents) || 0,
+    subjects: Array.isArray(raw.subjects) ? (raw.subjects as string[]) : [],
+  };
+}
+
+function normalizeExamResult(raw: Record<string, unknown>, keyId: string): ExamResult {
+  return {
+    ...(raw as unknown as ExamResult),
+    id: String(raw.id || keyId),
+    scores: Array.isArray(raw.scores) ? (raw.scores as ExamResult['scores']) : [],
+    createdAt: String(raw.displayDate || formatDateValue(raw.createdAt)),
+  };
+}
+
+function normalizePublicResult(raw: Record<string, unknown>, keyId: string): PublicResultCard {
+  const rawExams = Array.isArray(raw.exams) ? (raw.exams as PublicResultCard['exams']) : [];
+  return {
+    ...(raw as unknown as PublicResultCard),
+    studentId: String(raw.studentId || keyId),
+    exams: rawExams.map((ex) => ({
+      ...ex,
+      scores: Array.isArray(ex.scores) ? ex.scores : [],
+    })),
+  };
+}
+
+function normalizeUserProfile(raw: Record<string, unknown>, keyId: string): UserProfile {
+  return {
+    uid: String(raw.uid || keyId),
+    email: String(raw.email || ''),
+    name: String(raw.name || 'User'),
+    role: (raw.role as UserProfile['role']) || 'PENDING',
+    assignedClasses: Array.isArray(raw.assignedClasses) ? (raw.assignedClasses as string[]) : undefined,
+    assignedSubjects: Array.isArray(raw.assignedSubjects) ? (raw.assignedSubjects as string[]) : undefined,
+    phone: raw.phone ? String(raw.phone) : undefined,
+    designation: raw.designation ? String(raw.designation) : undefined,
+    studentId: raw.studentId ? String(raw.studentId) : undefined,
+    teacherId: raw.teacherId ? String(raw.teacherId) : undefined,
+    classSection: raw.classSection ? String(raw.classSection) : undefined,
+  };
 }
 
 export async function hashVerificationValue(value: string): Promise<string> {
@@ -100,6 +184,7 @@ class SchoolDataStore {
   private news: Announcement[] = INITIAL_ANNOUNCEMENTS;
   private auditLogs: AuditLog[] = [];
   private attendance: StudentAttendance[] = [];
+  private portalUsers: UserProfile[] = [];
 
   private listeners: Set<() => void> = new Set();
   private publicUnsubs: Unsubscribe[] = [];
@@ -117,19 +202,22 @@ class SchoolDataStore {
     this.publicUnsubs.forEach((u) => u());
     this.publicUnsubs = [];
 
-    const classesQuery = query(collection(db, 'classes'), limit(20));
-    const unsubClasses = onSnapshot(
-      classesQuery,
+    const unsubClasses = onValue(
+      ref(rtdb, 'classes'),
       (snapshot) => {
-        if (!snapshot.empty) {
-          this.classes = snapshot.docs.map((d) => d.data() as ClassSection);
+        if (snapshot.exists()) {
+          const list = mapSnapshotValues<Record<string, unknown>>(snapshot.val()).map(([id, raw]) =>
+            normalizeClassSection(raw, id)
+          );
+          list.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
+          this.classes = list.length > 0 ? list : ALL_CLASS_SECTIONS;
         } else {
           this.classes = ALL_CLASS_SECTIONS;
         }
         this.notify();
       },
       (error) => {
-        console.error('Classes listener error:', error);
+        console.warn('Classes listener notice:', error.message);
       }
     );
     this.publicUnsubs.push(unsubClasses);
@@ -141,28 +229,22 @@ class SchoolDataStore {
       this.newsUnsub = null;
     }
 
-    const newsQuery = includeDrafts
-      ? query(collection(db, 'news'), limit(50))
-      : query(collection(db, 'news'), where('published', '==', true), limit(50));
-
-    this.newsUnsub = onSnapshot(
-      newsQuery,
+    this.newsUnsub = onValue(
+      ref(rtdb, 'news'),
       (snapshot) => {
-        if (!snapshot.empty) {
-          this.news = snapshot.docs.map((d) => {
-            const raw = d.data();
-            return {
-              id: raw.id || d.id,
-              title: raw.title,
-              description: raw.description,
-              image: raw.image,
-              published: Boolean(raw.published),
-              createdAt: raw.displayDate || formatDateValue(raw.createdAt),
-              displayDate: raw.displayDate,
-              category: raw.category,
-              author: raw.author,
-            } as Announcement;
-          });
+        if (snapshot.exists()) {
+          const allNews = mapSnapshotValues<Record<string, unknown>>(snapshot.val()).map(([id, raw]) => ({
+            id: String(raw.id || id),
+            title: String(raw.title || ''),
+            description: String(raw.description || ''),
+            image: raw.image ? String(raw.image) : undefined,
+            published: Boolean(raw.published),
+            createdAt: String(raw.displayDate || formatDateValue(raw.createdAt)),
+            displayDate: raw.displayDate ? String(raw.displayDate) : undefined,
+            category: (raw.category as Announcement['category']) || 'General',
+            author: String(raw.author || 'School Administration'),
+          }));
+          this.news = includeDrafts ? allNews : allNews.filter((n) => n.published);
         } else if (!includeDrafts) {
           this.news = INITIAL_ANNOUNCEMENTS;
         } else {
@@ -172,13 +254,14 @@ class SchoolDataStore {
       },
       (error) => {
         if (includeDrafts && !auth.currentUser) return;
-        console.error('News listener error:', error);
+        console.warn('News listener notice:', error.message);
       }
     );
   }
 
   public setAuthContext(user: UserProfile | null, authReady: boolean): void {
-    const nextKey = authReady && user ? `${user.uid}:${user.role}:${user.studentId || ''}:${user.classSection || ''}` : 'ANON';
+    const nextKey =
+      authReady && user ? `${user.uid}:${user.role}:${user.studentId || ''}:${user.classSection || ''}` : 'ANON';
     if (nextKey === this.activeAuthKey) return;
     this.activeAuthKey = nextKey;
 
@@ -194,6 +277,7 @@ class SchoolDataStore {
       this.timetable = [];
       this.attendance = [];
       this.auditLogs = [];
+      this.portalUsers = [];
       this.setupNewsListener(false);
       this.notify();
       return;
@@ -203,7 +287,7 @@ class SchoolDataStore {
 
     if (user.role === 'ADMIN') {
       void this.ensureDefaultClasses(user);
-      this.attachAdminOrTeacherListeners(user.role === 'ADMIN');
+      this.attachAdminOrTeacherListeners(true);
     } else if (user.role === 'TEACHER') {
       this.attachAdminOrTeacherListeners(false);
     } else if (user.role === 'STUDENT') {
@@ -215,17 +299,22 @@ class SchoolDataStore {
     if (this.classesBootstrapped) return;
     this.classesBootstrapped = true;
     try {
-      const existing = await getDocs(query(collection(db, 'classes'), limit(1)));
-      if (existing.empty) {
-        const batch = writeBatch(db);
+      const existing = await get(ref(rtdb, 'classes'));
+      if (!existing.exists()) {
+        const updates: Record<string, unknown> = {};
         ALL_CLASS_SECTIONS.forEach((cls) => {
-          batch.set(doc(db, 'classes', cls.id), {
+          updates[`classes/${cls.id}`] = stripUndefined({
             ...cls,
             updatedAt: serverTimestamp(),
           });
         });
-        await batch.commit();
-        await this.logAction(adminUser, 'INIT_CLASSES', 'CLASSES_6A_TO_10B', 'Initialized 10 default class sections');
+        await update(ref(rtdb), updates);
+        await this.logAction(
+          adminUser,
+          'INIT_CLASSES',
+          'CLASSES_6A_TO_10B',
+          'Initialized 10 default class sections in Realtime Database'
+        );
       }
     } catch (error) {
       console.warn('Could not initialize default classes:', error);
@@ -235,74 +324,81 @@ class SchoolDataStore {
   private attachAdminOrTeacherListeners(isAdminUser: boolean): void {
     const onErr = (col: string) => (error: unknown) => {
       if (!auth.currentUser) return;
-      handleFirestoreError(error, OperationType.LIST, col);
+      console.warn(`Listener error on ${col}:`, error);
     };
 
     this.roleUnsubs.push(
-      onSnapshot(
-        query(collection(db, 'students'), limit(150)),
+      onValue(
+        ref(rtdb, 'students'),
         (snap) => {
-          this.students = snap.docs.map((d) => d.data() as Student);
+          this.students = mapSnapshotValues<Record<string, unknown>>(snap.val()).map(([id, raw]) =>
+            normalizeStudent(raw, id)
+          );
           this.notify();
         },
         onErr('students')
       ),
-      onSnapshot(
-        query(collection(db, 'teachers'), limit(50)),
+      onValue(
+        ref(rtdb, 'teachers'),
         (snap) => {
-          this.teachers = snap.docs.map((d) => d.data() as Teacher);
+          this.teachers = mapSnapshotValues<Record<string, unknown>>(snap.val()).map(([id, raw]) =>
+            normalizeTeacher(raw, id)
+          );
           this.notify();
         },
         onErr('teachers')
       ),
-      onSnapshot(
-        query(collection(db, 'results'), limit(200)),
+      onValue(
+        ref(rtdb, 'results'),
         (snap) => {
-          this.results = snap.docs.map((d) => {
-            const r = d.data();
-            return {
-              ...r,
-              createdAt: r.displayDate || formatDateValue(r.createdAt),
-            } as ExamResult;
-          });
+          this.results = mapSnapshotValues<Record<string, unknown>>(snap.val()).map(([id, raw]) =>
+            normalizeExamResult(raw, id)
+          );
           this.notify();
         },
         onErr('results')
       ),
-      onSnapshot(
-        query(collection(db, 'remarks'), limit(200)),
+      onValue(
+        ref(rtdb, 'remarks'),
         (snap) => {
-          this.remarks = snap.docs.map((d) => {
-            const r = d.data();
-            return {
-              ...r,
-              createdAt: r.displayDate || formatDateTimeValue(r.createdAt),
-            } as TeacherRemark;
-          });
+          this.remarks = mapSnapshotValues<Record<string, unknown>>(snap.val()).map(([id, raw]) => ({
+            ...(raw as unknown as TeacherRemark),
+            id: String(raw.id || id),
+            createdAt: String(raw.displayDate || formatDateTimeValue(raw.createdAt)),
+          }));
           this.notify();
         },
         onErr('remarks')
       ),
-      onSnapshot(
-        query(collection(db, 'progress'), limit(200)),
+      onValue(
+        ref(rtdb, 'progress'),
         (snap) => {
-          this.progress = snap.docs.map((d) => d.data() as StudentProgressEntry);
+          this.progress = mapSnapshotValues<Record<string, unknown>>(snap.val()).map(([id, raw]) => ({
+            ...(raw as unknown as StudentProgressEntry),
+            id: String(raw.id || id),
+          }));
           this.notify();
         },
         onErr('progress')
       ),
-      onSnapshot(
-        query(collection(db, 'timetables'), limit(200)),
+      onValue(
+        ref(rtdb, 'timetables'),
         (snap) => {
-          this.timetable = snap.docs.map((d) => d.data() as TimetableEntry);
+          this.timetable = mapSnapshotValues<Record<string, unknown>>(snap.val()).map(([id, raw]) => ({
+            ...(raw as unknown as TimetableEntry),
+            id: String(raw.id || id),
+          }));
           this.notify();
         },
         onErr('timetables')
       ),
-      onSnapshot(
-        query(collection(db, 'attendance'), limit(300)),
+      onValue(
+        ref(rtdb, 'attendance'),
         (snap) => {
-          this.attendance = snap.docs.map((d) => d.data() as StudentAttendance);
+          this.attendance = mapSnapshotValues<Record<string, unknown>>(snap.val()).map(([id, raw]) => ({
+            ...(raw as unknown as StudentAttendance),
+            id: String(raw.id || id),
+          }));
           this.notify();
         },
         onErr('attendance')
@@ -311,13 +407,29 @@ class SchoolDataStore {
 
     if (isAdminUser) {
       this.roleUnsubs.push(
-        onSnapshot(
-          query(collection(db, 'auditLogs'), orderBy('createdAt', 'desc'), limit(100)),
+        onValue(
+          ref(rtdb, 'auditLogs'),
           (snap) => {
-            this.auditLogs = snap.docs.map((d) => d.data() as AuditLog);
+            const logs = mapSnapshotValues<Record<string, unknown>>(snap.val()).map(([id, raw]) => ({
+              ...(raw as unknown as AuditLog),
+              id: String(raw.id || id),
+              rawCreatedAt: typeof raw.createdAt === 'number' ? raw.createdAt : 0,
+            }));
+            logs.sort((a, b) => b.rawCreatedAt - a.rawCreatedAt);
+            this.auditLogs = logs.slice(0, 100);
             this.notify();
           },
           onErr('auditLogs')
+        ),
+        onValue(
+          ref(rtdb, 'users'),
+          (snap) => {
+            this.portalUsers = mapSnapshotValues<Record<string, unknown>>(snap.val()).map(([id, raw]) =>
+              normalizeUserProfile(raw, id)
+            );
+            this.notify();
+          },
+          onErr('users')
         )
       );
     }
@@ -326,60 +438,70 @@ class SchoolDataStore {
   private attachStudentListeners(user: UserProfile): void {
     const onErr = (col: string) => (error: unknown) => {
       if (!auth.currentUser) return;
-      handleFirestoreError(error, OperationType.LIST, col);
+      console.warn(`Student listener error on ${col}:`, error);
     };
 
     if (user.studentId) {
       const stId = user.studentId;
       this.roleUnsubs.push(
-        onSnapshot(
-          query(collection(db, 'students'), where('studentId', '==', stId), limit(5)),
+        onValue(
+          ref(rtdb, `students/${stId}`),
           (snap) => {
-            this.students = snap.docs.map((d) => d.data() as Student);
+            if (snap.exists()) {
+              this.students = [normalizeStudent(snap.val() as Record<string, unknown>, stId)];
+            } else {
+              this.students = [];
+            }
             this.notify();
           },
           onErr('students')
         ),
-        onSnapshot(
-          query(collection(db, 'results'), where('studentId', '==', stId), limit(50)),
+        onValue(
+          ref(rtdb, 'results'),
           (snap) => {
-            this.results = snap.docs.map((d) => {
-              const r = d.data();
-              return {
-                ...r,
-                createdAt: r.displayDate || formatDateValue(r.createdAt),
-              } as ExamResult;
-            });
+            this.results = mapSnapshotValues<Record<string, unknown>>(snap.val())
+              .map(([id, raw]) => normalizeExamResult(raw, id))
+              .filter((r) => r.studentId === stId);
             this.notify();
           },
           onErr('results')
         ),
-        onSnapshot(
-          query(collection(db, 'remarks'), where('studentId', '==', stId), limit(50)),
+        onValue(
+          ref(rtdb, 'remarks'),
           (snap) => {
-            this.remarks = snap.docs.map((d) => {
-              const r = d.data();
-              return {
-                ...r,
-                createdAt: r.displayDate || formatDateTimeValue(r.createdAt),
-              } as TeacherRemark;
-            });
+            this.remarks = mapSnapshotValues<Record<string, unknown>>(snap.val())
+              .map(([id, raw]) => ({
+                ...(raw as unknown as TeacherRemark),
+                id: String(raw.id || id),
+                createdAt: String(raw.displayDate || formatDateTimeValue(raw.createdAt)),
+              }))
+              .filter((r) => r.studentId === stId);
             this.notify();
           },
           onErr('remarks')
         ),
-        onSnapshot(
-          query(collection(db, 'progress'), where('studentId', '==', stId), limit(50)),
+        onValue(
+          ref(rtdb, 'progress'),
           (snap) => {
-            this.progress = snap.docs.map((d) => d.data() as StudentProgressEntry);
+            this.progress = mapSnapshotValues<Record<string, unknown>>(snap.val())
+              .map(([id, raw]) => ({
+                ...(raw as unknown as StudentProgressEntry),
+                id: String(raw.id || id),
+              }))
+              .filter((p) => p.studentId === stId);
             this.notify();
           },
           onErr('progress')
         ),
-        onSnapshot(
-          query(collection(db, 'attendance'), where('studentId', '==', stId), limit(100)),
+        onValue(
+          ref(rtdb, 'attendance'),
           (snap) => {
-            this.attendance = snap.docs.map((d) => d.data() as StudentAttendance);
+            this.attendance = mapSnapshotValues<Record<string, unknown>>(snap.val())
+              .map(([id, raw]) => ({
+                ...(raw as unknown as StudentAttendance),
+                id: String(raw.id || id),
+              }))
+              .filter((a) => a.studentId === stId);
             this.notify();
           },
           onErr('attendance')
@@ -388,11 +510,17 @@ class SchoolDataStore {
     }
 
     if (user.classSection) {
+      const clsSec = user.classSection;
       this.roleUnsubs.push(
-        onSnapshot(
-          query(collection(db, 'timetables'), where('classSection', '==', user.classSection), limit(60)),
+        onValue(
+          ref(rtdb, 'timetables'),
           (snap) => {
-            this.timetable = snap.docs.map((d) => d.data() as TimetableEntry);
+            this.timetable = mapSnapshotValues<Record<string, unknown>>(snap.val())
+              .map(([id, raw]) => ({
+                ...(raw as unknown as TimetableEntry),
+                id: String(raw.id || id),
+              }))
+              .filter((tt) => tt.classSection === clsSec);
             this.notify();
           },
           onErr('timetables')
@@ -436,7 +564,7 @@ class SchoolDataStore {
     });
 
     try {
-      await setDoc(doc(db, 'auditLogs', logId), logPayload);
+      await set(ref(rtdb, `auditLogs/${logId}`), logPayload);
     } catch (error) {
       console.warn('Audit log write skipped/failed:', error);
     }
@@ -447,11 +575,233 @@ class SchoolDataStore {
     const cleanId = sanitizeId(studentId.trim().toUpperCase(), 'stu');
     if (!cleanId) return null;
     try {
-      const snap = await getDoc(doc(db, 'public_results', cleanId));
+      const snap = await get(ref(rtdb, `public_results/${cleanId}`));
       if (!snap.exists()) return null;
-      return snap.data() as PublicResultCard;
+      return normalizePublicResult(snap.val() as Record<string, unknown>, cleanId);
     } catch (error) {
-      handleFirestoreError(error, OperationType.GET, `public_results/${cleanId}`);
+      handleDatabaseError(error, OperationType.GET, `public_results/${cleanId}`);
+    }
+  }
+
+  // --- ADMIN PORTAL USER ACCESS MANAGEMENT ---
+  public getPortalUsers(currentUser: UserProfile | null): UserProfile[] {
+    if (!currentUser || currentUser.role !== 'ADMIN') return [];
+    return this.portalUsers;
+  }
+
+  public async provisionUserAccess(
+    currentUser: UserProfile | null,
+    input: {
+      name: string;
+      email: string;
+      password: string;
+      role: 'ADMIN' | 'TEACHER' | 'STUDENT';
+      teacherId?: string;
+      studentId?: string;
+      designation?: string;
+    }
+  ): Promise<UserProfile> {
+    enforceAdmin(currentUser, 'create a portal account and assign role access');
+
+    const cleanEmail = clampStr(input.email.toLowerCase(), 120);
+    let cleanName = clampStr(input.name, 120);
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      throw new Error('Please provide a valid email address.');
+    }
+    if (!input.password || input.password.length < 6) {
+      throw new Error('Password must be at least 6 characters long.');
+    }
+
+    let teacherRecord: Teacher | undefined;
+    let studentRecord: Student | undefined;
+
+    if (input.role === 'TEACHER') {
+      if (!input.teacherId) {
+        throw new Error('Please select a Teacher profile to link to this Teacher account.');
+      }
+      teacherRecord = this.teachers.find((t) => t.id === input.teacherId);
+      if (!teacherRecord) {
+        throw new Error('Selected teacher profile not found.');
+      }
+      if (!cleanName) cleanName = teacherRecord.name;
+    }
+
+    if (input.role === 'STUDENT') {
+      if (!input.studentId) {
+        throw new Error('Please select a Student profile to link to this Student account.');
+      }
+      studentRecord = this.students.find((s) => s.studentId === input.studentId || s.id === input.studentId);
+      if (!studentRecord) {
+        throw new Error('Selected student profile not found.');
+      }
+      if (!cleanName) cleanName = studentRecord.name;
+    }
+
+    if (!cleanName) {
+      cleanName = cleanEmail.split('@')[0] || 'Portal User';
+    }
+
+    const { uid } = await provisionUserAccount(cleanName, cleanEmail, input.password);
+
+    const newProfile: UserProfile = {
+      uid,
+      email: cleanEmail,
+      name: cleanName,
+      role: input.role,
+      designation: clampStr(
+        input.designation ||
+          (input.role === 'ADMIN'
+            ? 'School Administrator'
+            : input.role === 'TEACHER'
+            ? teacherRecord?.qualification || 'Faculty Member'
+            : `Student (Roll No: ${studentRecord?.rollNumber || 'N/A'})`),
+        120
+      ),
+    };
+
+    if (teacherRecord) {
+      newProfile.teacherId = teacherRecord.id;
+      newProfile.assignedClasses = (teacherRecord.assignedClasses || []).slice(0, 10);
+      newProfile.assignedSubjects = (teacherRecord.assignedSubjects || []).slice(0, 20);
+      if (teacherRecord.phone) newProfile.phone = clampStr(teacherRecord.phone, 32);
+    }
+
+    if (studentRecord) {
+      newProfile.studentId = studentRecord.studentId;
+      newProfile.classSection = studentRecord.classSection;
+    }
+
+    try {
+      await set(
+        ref(rtdb, `users/${uid}`),
+        stripUndefined({
+          ...newProfile,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        })
+      );
+
+      if (teacherRecord && teacherRecord.email.toLowerCase() !== cleanEmail) {
+        await update(ref(rtdb, `teachers/${teacherRecord.id}`), {
+          email: cleanEmail,
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      if (studentRecord && (studentRecord.email || '').toLowerCase() !== cleanEmail) {
+        await update(ref(rtdb, `students/${studentRecord.id}`), {
+          email: cleanEmail,
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      await this.logAction(
+        currentUser,
+        'PROVISION_USER_ACCESS',
+        cleanEmail,
+        `Created ${input.role} account (${uid})`
+      );
+      return newProfile;
+    } catch (error) {
+      handleDatabaseError(error, OperationType.CREATE, `users/${uid}`);
+    }
+  }
+
+  public async updatePortalUserRole(
+    currentUser: UserProfile | null,
+    targetUid: string,
+    updates: {
+      role: 'ADMIN' | 'TEACHER' | 'STUDENT' | 'PENDING';
+      teacherId?: string;
+      studentId?: string;
+      designation?: string;
+    }
+  ): Promise<void> {
+    enforceAdmin(currentUser, 'update portal user role access');
+
+    const cleanUid = sanitizeId(targetUid);
+    const existingUser = this.portalUsers.find((u) => u.uid === cleanUid);
+    if (!existingUser) {
+      throw new Error('Target user profile not found.');
+    }
+    if (existingUser.email.toLowerCase() === 'hissansethi0@gmail.com' && updates.role !== 'ADMIN') {
+      throw new Error('The primary bootstrapped administrator account must retain ADMIN access.');
+    }
+
+    const payload: Record<string, unknown> = {
+      role: updates.role,
+      updatedAt: serverTimestamp(),
+    };
+
+    if (updates.role === 'ADMIN') {
+      payload.designation = clampStr(updates.designation || 'School Administrator', 120);
+      payload.teacherId = null;
+      payload.assignedClasses = null;
+      payload.assignedSubjects = null;
+      payload.studentId = null;
+      payload.classSection = null;
+    } else if (updates.role === 'TEACHER') {
+      const tch = this.teachers.find((t) => t.id === updates.teacherId);
+      if (!tch) {
+        throw new Error('Select a Teacher profile to assign TEACHER access.');
+      }
+      payload.teacherId = tch.id;
+      payload.assignedClasses = (tch.assignedClasses || []).slice(0, 10);
+      payload.assignedSubjects = (tch.assignedSubjects || []).slice(0, 20);
+      payload.designation = clampStr(tch.qualification || 'Faculty Member', 120);
+      if (tch.phone) payload.phone = clampStr(tch.phone, 32);
+      payload.studentId = null;
+      payload.classSection = null;
+    } else if (updates.role === 'STUDENT') {
+      const st = this.students.find((s) => s.studentId === updates.studentId || s.id === updates.studentId);
+      if (!st) {
+        throw new Error('Select a Student profile to assign STUDENT access.');
+      }
+      payload.studentId = st.studentId;
+      payload.classSection = st.classSection;
+      payload.designation = clampStr(`Student (Roll No: ${st.rollNumber || 'N/A'})`, 120);
+      payload.teacherId = null;
+      payload.assignedClasses = null;
+      payload.assignedSubjects = null;
+    } else {
+      payload.designation = 'Pending Role Assignment';
+      payload.teacherId = null;
+      payload.assignedClasses = null;
+      payload.assignedSubjects = null;
+      payload.studentId = null;
+      payload.classSection = null;
+    }
+
+    try {
+      await update(ref(rtdb, `users/${cleanUid}`), payload);
+      await this.logAction(
+        currentUser,
+        'UPDATE_USER_ROLE',
+        existingUser.email,
+        `Updated access role from ${existingUser.role} to ${updates.role}`
+      );
+    } catch (error) {
+      handleDatabaseError(error, OperationType.UPDATE, `users/${cleanUid}`);
+    }
+  }
+
+  public async deletePortalUser(currentUser: UserProfile | null, targetUid: string): Promise<void> {
+    enforceAdmin(currentUser, 'revoke portal user access record');
+    const cleanUid = sanitizeId(targetUid);
+    const existingUser = this.portalUsers.find((u) => u.uid === cleanUid);
+    if (existingUser && existingUser.email.toLowerCase() === 'hissansethi0@gmail.com') {
+      throw new Error('Cannot remove primary bootstrapped administrator profile.');
+    }
+    try {
+      await remove(ref(rtdb, `users/${cleanUid}`));
+      await this.logAction(
+        currentUser,
+        'REVOKE_USER_ACCESS',
+        existingUser?.email || cleanUid,
+        'Removed user access profile from Realtime Database'
+      );
+    } catch (error) {
+      handleDatabaseError(error, OperationType.DELETE, `users/${cleanUid}`);
     }
   }
 
@@ -540,18 +890,13 @@ class SchoolDataStore {
     const dobHash = newStudent.dateOfBirth ? await hashVerificationValue(newStudent.dateOfBirth) : undefined;
     const pinHash = newStudent.verifiedPin ? await hashVerificationValue(newStudent.verifiedPin) : undefined;
 
-    const batch = writeBatch(db);
-    batch.set(
-      doc(db, 'students', generatedId),
-      stripUndefined({
+    const multiUpdate: Record<string, unknown> = {
+      [`students/${generatedId}`]: stripUndefined({
         ...newStudent,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-      })
-    );
-    batch.set(
-      doc(db, 'public_results', generatedId),
-      stripUndefined({
+      }),
+      [`public_results/${generatedId}`]: stripUndefined({
         studentId: newStudent.studentId,
         studentName: newStudent.name,
         guardianName: newStudent.guardianName,
@@ -564,11 +909,11 @@ class SchoolDataStore {
         pinHash: pinHash || undefined,
         exams: [],
         updatedAt: serverTimestamp(),
-      })
-    );
+      }),
+    };
 
     try {
-      await batch.commit();
+      await update(ref(rtdb), multiUpdate);
       await this.logAction(
         currentUser,
         'CREATE_STUDENT',
@@ -577,7 +922,7 @@ class SchoolDataStore {
       );
       return newStudent;
     } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `students/${generatedId}`);
+      handleDatabaseError(error, OperationType.WRITE, `students/${generatedId}`);
     }
   }
 
@@ -602,13 +947,13 @@ class SchoolDataStore {
         updatedAt: serverTimestamp(),
       });
       try {
-        await updateDoc(doc(db, 'students', existingStudent.id), teacherPayload);
+        await update(ref(rtdb, `students/${existingStudent.id}`), teacherPayload);
         await this.syncPublicResultStudentFields(existingStudent, {
           progressNotes: teacherPayload.progressNotes as string | undefined,
         });
         return { ...existingStudent, ...updates };
       } catch (error) {
-        handleFirestoreError(error, OperationType.UPDATE, `students/${existingStudent.id}`);
+        handleDatabaseError(error, OperationType.UPDATE, `students/${existingStudent.id}`);
       }
     }
 
@@ -668,12 +1013,12 @@ class SchoolDataStore {
       address: merged.address,
       phoneNumber: merged.phoneNumber,
       verifiedPin: merged.verifiedPin,
-      email: merged.email,
+      email: merged.email ?? null,
       updatedAt: serverTimestamp(),
     });
 
     try {
-      await updateDoc(doc(db, 'students', existingStudent.id), adminUpdate);
+      await update(ref(rtdb, `students/${existingStudent.id}`), adminUpdate);
       await this.syncPublicResultStudentFields(merged);
       await this.logAction(
         currentUser,
@@ -683,7 +1028,7 @@ class SchoolDataStore {
       );
       return merged;
     } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `students/${existingStudent.id}`);
+      handleDatabaseError(error, OperationType.UPDATE, `students/${existingStudent.id}`);
     }
   }
 
@@ -691,13 +1036,13 @@ class SchoolDataStore {
     student: Student,
     extra?: { progressNotes?: string }
   ): Promise<void> {
-    const pubRef = doc(db, 'public_results', student.studentId);
-    const snap = await getDoc(pubRef);
+    const pubRef = ref(rtdb, `public_results/${student.studentId}`);
+    const snap = await get(pubRef);
     const dobHash = student.dateOfBirth ? await hashVerificationValue(student.dateOfBirth) : undefined;
     const pinHash = student.verifiedPin ? await hashVerificationValue(student.verifiedPin) : undefined;
 
     if (snap.exists()) {
-      await updateDoc(
+      await update(
         pubRef,
         stripUndefined({
           studentName: student.name,
@@ -713,7 +1058,7 @@ class SchoolDataStore {
         })
       );
     } else {
-      await setDoc(
+      await set(
         pubRef,
         stripUndefined({
           studentId: student.studentId,
@@ -738,19 +1083,19 @@ class SchoolDataStore {
     const target = this.getStudentByUniqueId(studentId);
     if (!target) return;
 
-    const batch = writeBatch(db);
-    batch.delete(doc(db, 'students', target.id));
-    batch.delete(doc(db, 'public_results', target.studentId));
     try {
-      await batch.commit();
+      await update(ref(rtdb), {
+        [`students/${target.id}`]: null,
+        [`public_results/${target.studentId}`]: null,
+      });
       await this.logAction(
         currentUser,
         'DELETE_STUDENT',
         `${target.studentId} (${target.name})`,
-        'Removed profile from Firestore registry'
+        'Removed profile from Realtime Database registry'
       );
     } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `students/${target.id}`);
+      handleDatabaseError(error, OperationType.DELETE, `students/${target.id}`);
     }
   }
 
@@ -783,8 +1128,8 @@ class SchoolDataStore {
     };
 
     try {
-      await setDoc(
-        doc(db, 'teachers', teacherId),
+      await set(
+        ref(rtdb, `teachers/${teacherId}`),
         stripUndefined({
           ...newTeacher,
           createdAt: serverTimestamp(),
@@ -799,7 +1144,7 @@ class SchoolDataStore {
       );
       return newTeacher;
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, `teachers/${teacherId}`);
+      handleDatabaseError(error, OperationType.CREATE, `teachers/${teacherId}`);
     }
   }
 
@@ -826,8 +1171,8 @@ class SchoolDataStore {
     };
 
     try {
-      await updateDoc(
-        doc(db, 'teachers', teacherId),
+      await update(
+        ref(rtdb, `teachers/${teacherId}`),
         stripUndefined({
           email: updated.email,
           assignedClasses: updated.assignedClasses,
@@ -838,20 +1183,17 @@ class SchoolDataStore {
         })
       );
 
-      // Sync linked user profile doc if the teacher has already signed in
-      const linkedUsers = await getDocs(
-        query(collection(db, 'users'), where('teacherId', '==', teacherId), limit(5))
-      );
-      if (!linkedUsers.empty) {
-        const batch = writeBatch(db);
-        linkedUsers.docs.forEach((uDoc) => {
-          batch.update(uDoc.ref, {
-            assignedClasses: updated.assignedClasses,
-            assignedSubjects: updated.assignedSubjects,
-            updatedAt: serverTimestamp(),
-          });
+      // Sync any linked user accounts in /users
+      const userUpdates: Record<string, unknown> = {};
+      this.portalUsers
+        .filter((u) => u.teacherId === teacherId)
+        .forEach((u) => {
+          userUpdates[`users/${u.uid}/assignedClasses`] = updated.assignedClasses;
+          userUpdates[`users/${u.uid}/assignedSubjects`] = updated.assignedSubjects;
+          userUpdates[`users/${u.uid}/updatedAt`] = serverTimestamp();
         });
-        await batch.commit();
+      if (Object.keys(userUpdates).length > 0) {
+        await update(ref(rtdb), userUpdates);
       }
 
       await this.logAction(
@@ -862,7 +1204,7 @@ class SchoolDataStore {
       );
       return updated;
     } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `teachers/${teacherId}`);
+      handleDatabaseError(error, OperationType.UPDATE, `teachers/${teacherId}`);
     }
   }
 
@@ -872,15 +1214,15 @@ class SchoolDataStore {
     if (!target) return;
 
     try {
-      await deleteDoc(doc(db, 'teachers', teacherId));
+      await remove(ref(rtdb, `teachers/${teacherId}`));
       await this.logAction(
         currentUser,
         'DELETE_TEACHER',
         `${target.name} (${target.email})`,
-        'Removed teacher profile from Firestore'
+        'Removed teacher profile from Realtime Database'
       );
     } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `teachers/${teacherId}`);
+      handleDatabaseError(error, OperationType.DELETE, `teachers/${teacherId}`);
     }
   }
 
@@ -904,17 +1246,22 @@ class SchoolDataStore {
 
     const cleanName = clampStr(teacherName, 120);
     try {
-      await setDoc(
-        doc(db, 'classes', classSectionId),
+      await set(
+        ref(rtdb, `classes/${classSectionId}`),
         stripUndefined({
           ...existing,
           classTeacherName: cleanName,
           updatedAt: serverTimestamp(),
         })
       );
-      await this.logAction(currentUser, 'UPDATE_CLASS_TEACHER', classSectionId, `Assigned Class Teacher: ${cleanName}`);
+      await this.logAction(
+        currentUser,
+        'UPDATE_CLASS_TEACHER',
+        classSectionId,
+        `Assigned Class Teacher: ${cleanName}`
+      );
     } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `classes/${classSectionId}`);
+      handleDatabaseError(error, OperationType.UPDATE, `classes/${classSectionId}`);
     }
   }
 
@@ -987,15 +1334,15 @@ class SchoolDataStore {
 
     try {
       if (existing) {
-        await updateDoc(doc(db, 'results', resultId), resultDocPayload);
+        await update(ref(rtdb, `results/${resultId}`), resultDocPayload);
       } else {
-        await setDoc(doc(db, 'results', resultId), resultDocPayload);
+        await set(ref(rtdb, `results/${resultId}`), resultDocPayload);
       }
 
       // Sync PII-free public verification card
       const student = this.getStudentByUniqueId(newResult.studentId);
-      const pubRef = doc(db, 'public_results', newResult.studentId);
-      const pubSnap = await getDoc(pubRef);
+      const pubRef = ref(rtdb, `public_results/${newResult.studentId}`);
+      const pubSnap = await get(pubRef);
       const examSummary = stripUndefined({
         id: newResult.id,
         examName: newResult.examName,
@@ -1012,21 +1359,22 @@ class SchoolDataStore {
       });
 
       const currentExams = pubSnap.exists()
-        ? ((pubSnap.data().exams as Array<Record<string, unknown>>) || []).filter(
-            (e) => e.id !== newResult.id && e.examName !== newResult.examName
-          )
+        ? (Array.isArray((pubSnap.val() as Record<string, unknown>).exams)
+            ? ((pubSnap.val() as Record<string, unknown>).exams as Array<Record<string, unknown>>)
+            : []
+          ).filter((e) => e.id !== newResult.id && e.examName !== newResult.examName)
         : [];
       const nextExams = [examSummary, ...currentExams].slice(0, 20);
 
       if (pubSnap.exists()) {
-        await updateDoc(pubRef, {
+        await update(pubRef, {
           exams: nextExams,
           updatedAt: serverTimestamp(),
         });
       } else if (student) {
         const dobHash = student.dateOfBirth ? await hashVerificationValue(student.dateOfBirth) : undefined;
         const pinHash = student.verifiedPin ? await hashVerificationValue(student.verifiedPin) : undefined;
-        await setDoc(
+        await set(
           pubRef,
           stripUndefined({
             studentId: student.studentId,
@@ -1053,7 +1401,7 @@ class SchoolDataStore {
       );
       return newResult;
     } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `results/${resultId}`);
+      handleDatabaseError(error, OperationType.WRITE, `results/${resultId}`);
     }
   }
 
@@ -1089,7 +1437,7 @@ class SchoolDataStore {
     };
 
     try {
-      await setDoc(doc(db, 'remarks', remarkId), {
+      await set(ref(rtdb, `remarks/${remarkId}`), {
         id: newRemark.id,
         studentId: newRemark.studentId,
         studentName: newRemark.studentName,
@@ -1104,7 +1452,7 @@ class SchoolDataStore {
       await this.logAction(currentUser, 'ADD_REMARK', `${student.studentId} (${student.name})`, `Subject: ${subject}`);
       return newRemark;
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, `remarks/${remarkId}`);
+      handleDatabaseError(error, OperationType.CREATE, `remarks/${remarkId}`);
     }
   }
 
@@ -1115,10 +1463,10 @@ class SchoolDataStore {
     enforceRemarkEdit(currentUser, remark);
 
     try {
-      await deleteDoc(doc(db, 'remarks', remarkId));
+      await remove(ref(rtdb, `remarks/${remarkId}`));
       await this.logAction(currentUser, 'DELETE_REMARK', remark.studentId, 'Removed remark');
     } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `remarks/${remarkId}`);
+      handleDatabaseError(error, OperationType.DELETE, `remarks/${remarkId}`);
     }
   }
 
@@ -1155,20 +1503,20 @@ class SchoolDataStore {
     };
 
     try {
-      await setDoc(doc(db, 'progress', progressId), {
+      await set(ref(rtdb, `progress/${progressId}`), {
         ...newPrg,
         createdAt: serverTimestamp(),
       });
 
       if (currentUser && (currentUser.role === 'ADMIN' || canTeacherAccessStudent(currentUser, student))) {
-        await updateDoc(doc(db, 'students', student.id), {
+        await update(ref(rtdb, `students/${student.id}`), {
           academicProgress: status,
           progressNotes: newPrg.note,
           updatedAt: serverTimestamp(),
         });
-        const pubSnap = await getDoc(doc(db, 'public_results', student.studentId));
+        const pubSnap = await get(ref(rtdb, `public_results/${student.studentId}`));
         if (pubSnap.exists()) {
-          await updateDoc(doc(db, 'public_results', student.studentId), {
+          await update(ref(rtdb, `public_results/${student.studentId}`), {
             progressNotes: newPrg.note,
             updatedAt: serverTimestamp(),
           });
@@ -1178,7 +1526,7 @@ class SchoolDataStore {
       await this.logAction(currentUser, 'UPDATE_PROGRESS', `${student.studentId} (${student.name})`, `Status: ${status}`);
       return newPrg;
     } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `progress/${progressId}`);
+      handleDatabaseError(error, OperationType.WRITE, `progress/${progressId}`);
     }
   }
 
@@ -1210,7 +1558,7 @@ class SchoolDataStore {
     };
 
     try {
-      await setDoc(doc(db, 'timetables', entryId), {
+      await set(ref(rtdb, `timetables/${entryId}`), {
         ...newEntry,
         createdAt: serverTimestamp(),
       });
@@ -1222,7 +1570,7 @@ class SchoolDataStore {
       );
       return newEntry;
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, `timetables/${entryId}`);
+      handleDatabaseError(error, OperationType.CREATE, `timetables/${entryId}`);
     }
   }
 
@@ -1254,8 +1602,8 @@ class SchoolDataStore {
     };
 
     try {
-      await setDoc(
-        doc(db, 'news', newsId),
+      await set(
+        ref(rtdb, `news/${newsId}`),
         stripUndefined({
           id: newNews.id,
           title: newNews.title,
@@ -1271,17 +1619,17 @@ class SchoolDataStore {
       await this.logAction(currentUser, 'ADD_ANNOUNCEMENT', newNews.title, `Published: ${newNews.published}`);
       return newNews;
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, `news/${newsId}`);
+      handleDatabaseError(error, OperationType.CREATE, `news/${newsId}`);
     }
   }
 
   public async deleteAnnouncement(currentUser: UserProfile | null, newsId: string): Promise<void> {
     enforceAdmin(currentUser, 'delete school announcements');
     try {
-      await deleteDoc(doc(db, 'news', newsId));
+      await remove(ref(rtdb, `news/${newsId}`));
       await this.logAction(currentUser, 'DELETE_ANNOUNCEMENT', newsId, 'Deleted announcement');
     } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `news/${newsId}`);
+      handleDatabaseError(error, OperationType.DELETE, `news/${newsId}`);
     }
   }
 
@@ -1292,7 +1640,7 @@ class SchoolDataStore {
 
     const nextPublished = !target.published;
     try {
-      await updateDoc(doc(db, 'news', newsId), { published: nextPublished });
+      await update(ref(rtdb, `news/${newsId}`), { published: nextPublished });
       await this.logAction(
         currentUser,
         'TOGGLE_NEWS',
@@ -1300,7 +1648,7 @@ class SchoolDataStore {
         `Status: ${nextPublished ? 'Published' : 'Draft'}`
       );
     } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `news/${newsId}`);
+      handleDatabaseError(error, OperationType.UPDATE, `news/${newsId}`);
     }
   }
 
@@ -1353,14 +1701,14 @@ class SchoolDataStore {
 
     try {
       if (existing) {
-        await updateDoc(doc(db, 'attendance', entry.id), {
+        await update(ref(rtdb, `attendance/${entry.id}`), {
           status: entry.status,
           markedBy: entry.markedBy,
           markedByUid: markerUid,
           updatedAt: serverTimestamp(),
         });
       } else {
-        await setDoc(doc(db, 'attendance', entry.id), {
+        await set(ref(rtdb, `attendance/${entry.id}`), {
           ...entry,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
@@ -1369,7 +1717,7 @@ class SchoolDataStore {
       await this.logAction(currentUser, 'MARK_ATTENDANCE', student.studentId, `Status: ${status} (${date})`);
       return entry;
     } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `attendance/${entry.id}`);
+      handleDatabaseError(error, OperationType.WRITE, `attendance/${entry.id}`);
     }
   }
 
@@ -1383,34 +1731,25 @@ class SchoolDataStore {
   public async clearAllData(currentUser: UserProfile | null): Promise<void> {
     enforceAdmin(currentUser, 'reset the school database');
 
-    const collectionsToClear = [
-      'students',
-      'public_results',
-      'teachers',
-      'results',
-      'remarks',
-      'progress',
-      'timetables',
-      'attendance',
-    ];
-
     try {
-      for (const colName of collectionsToClear) {
-        const snap = await getDocs(query(collection(db, colName), limit(250)));
-        if (!snap.empty) {
-          const batch = writeBatch(db);
-          snap.docs.forEach((d) => batch.delete(d.ref));
-          await batch.commit();
-        }
-      }
+      await update(ref(rtdb), {
+        students: null,
+        public_results: null,
+        teachers: null,
+        results: null,
+        remarks: null,
+        progress: null,
+        timetables: null,
+        attendance: null,
+      });
       await this.logAction(
         currentUser,
         'RESET_DATABASE',
         'SCHOOL_REGISTRY',
-        'Cleared student, teacher, exam, timetable, and attendance records from Firestore'
+        'Cleared student, teacher, exam, timetable, and attendance records from Realtime Database'
       );
     } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, 'school_registry');
+      handleDatabaseError(error, OperationType.DELETE, 'school_registry');
     }
   }
 
@@ -1446,64 +1785,58 @@ class SchoolDataStore {
         id: '950123',
         studentId: '950123',
         name: 'Ahmad Khan',
+        photoUrl: 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=400&auto=format&fit=crop&q=80',
         guardianName: 'Tariq Khan',
         classId: '6',
         section: 'A',
         classSection: '6-A',
         rollNumber: '01',
         dateOfBirth: '2014-05-12',
-        admissionDate: '2020-04-01',
+        admissionDate: '2022-04-01',
         academicSession: '2025-2026',
-        photoUrl: 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=400&auto=format&fit=crop&q=80',
         subjects: ['Mathematics', 'English', 'Urdu', 'General Science', 'Computer Studies', 'Islamic Studies'],
         academicProgress: 'Outstanding',
-        progressNotes: 'Consistently leads Class 6-A in Mathematics and Computer Studies.',
+        progressNotes: 'Consistently leads the class in Mathematics and Computer Studies.',
         status: 'active',
         verifiedPin: '1234',
-        address: 'Saddar, Peshawar Cantt',
-        phoneNumber: '+92 333 9876543',
       },
       {
         id: '950124',
         studentId: '950124',
         name: 'Bilal Ahmed',
-        guardianName: 'Kamran Ahmed',
+        photoUrl: 'https://images.unsplash.com/photo-1503919545889-aef636e10ad4?w=400&auto=format&fit=crop&q=80',
+        guardianName: 'Saeed Ahmed',
         classId: '6',
         section: 'A',
         classSection: '6-A',
         rollNumber: '02',
-        dateOfBirth: '2014-08-22',
-        admissionDate: '2020-04-01',
+        dateOfBirth: '2014-08-21',
+        admissionDate: '2022-04-01',
         academicSession: '2025-2026',
-        photoUrl: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=400&auto=format&fit=crop&q=80',
         subjects: ['Mathematics', 'English', 'Urdu', 'General Science', 'Computer Studies', 'Islamic Studies'],
-        academicProgress: 'Good',
-        progressNotes: 'Steady improvement across all science subjects.',
+        academicProgress: 'Excellent',
+        progressNotes: 'Shows remarkable communication skills and science discipline.',
         status: 'active',
-        verifiedPin: '1234',
-        address: 'Khyber Road, Peshawar Cantt',
-        phoneNumber: '+92 345 1122334',
+        verifiedPin: '5678',
       },
       {
         id: '950125',
         studentId: '950125',
         name: 'Zubair Khattak',
-        guardianName: 'Shaukat Khattak',
+        photoUrl: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=400&auto=format&fit=crop&q=80',
+        guardianName: 'Farooq Khattak',
         classId: '9',
         section: 'A',
         classSection: '9-A',
-        rollNumber: '01',
-        dateOfBirth: '2011-11-04',
-        admissionDate: '2021-04-01',
+        rollNumber: '12',
+        dateOfBirth: '2011-02-14',
+        admissionDate: '2020-04-01',
         academicSession: '2025-2026',
-        photoUrl: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400&auto=format&fit=crop&q=80',
         subjects: ['Mathematics', 'English', 'Urdu', 'Physics', 'Chemistry', 'Biology', 'Computer Science', 'Islamic Studies'],
-        academicProgress: 'Excellent',
-        progressNotes: 'Exemplary Physics practical skills and federal board preparation.',
+        academicProgress: 'Outstanding',
+        progressNotes: 'FBISE Top Position Contender for 2026 Board Examinations.',
         status: 'active',
-        verifiedPin: '1234',
-        address: 'Defense Colony, Peshawar',
-        phoneNumber: '+92 312 9988776',
+        verifiedPin: '9999',
       },
     ];
 
@@ -1516,22 +1849,22 @@ class SchoolDataStore {
         examName: 'First Term',
         academicSession: '2025-2026',
         scores: [
-          { subjectName: 'Mathematics', obtainedMarks: 95, totalMarks: 100, grade: 'A+', remarks: 'Outstanding performance!' },
-          { subjectName: 'English', obtainedMarks: 88, totalMarks: 100, grade: 'A', remarks: 'Very active in class' },
-          { subjectName: 'Urdu', obtainedMarks: 82, totalMarks: 100, grade: 'A', remarks: 'Good written skills' },
-          { subjectName: 'General Science', obtainedMarks: 91, totalMarks: 100, grade: 'A+', remarks: 'Excellent science concept' },
-          { subjectName: 'Computer Studies', obtainedMarks: 96, totalMarks: 100, grade: 'A+', remarks: 'Excellent coding skills' },
-          { subjectName: 'Islamic Studies', obtainedMarks: 90, totalMarks: 100, grade: 'A+', remarks: 'Keep it up' },
+          { subjectName: 'Mathematics', obtainedMarks: 95, totalMarks: 100, grade: 'A+', remarks: 'Exceptional problem solving' },
+          { subjectName: 'English', obtainedMarks: 88, totalMarks: 100, grade: 'A', remarks: 'Great essay writing' },
+          { subjectName: 'Urdu', obtainedMarks: 82, totalMarks: 100, grade: 'A', remarks: 'Neat handwriting' },
+          { subjectName: 'General Science', obtainedMarks: 91, totalMarks: 100, grade: 'A+', remarks: 'Curiosity and active participation' },
+          { subjectName: 'Computer Studies', obtainedMarks: 98, totalMarks: 100, grade: 'A+', remarks: 'Outstanding coding grasp' },
+          { subjectName: 'Islamic Studies', obtainedMarks: 90, totalMarks: 100, grade: 'A+', remarks: 'Excellent memorization' },
         ],
-        totalObtained: 542,
+        totalObtained: 544,
         totalMax: 600,
-        percentage: 90.3,
+        percentage: 90.7,
         grade: 'A+',
         position: '1st',
         status: 'Pass',
         enteredByTeacherId: adminUid,
         enteredByTeacherName: 'Sir Muhammad Ali',
-        remarks: 'Ahmad has displayed immense dedication this term. First in class!',
+        remarks: 'Ahmad has performed extraordinarily well across all subjects. Keep up the dedication!',
         createdAt: '2026-06-15',
       },
       {
@@ -1542,11 +1875,11 @@ class SchoolDataStore {
         examName: 'First Term',
         academicSession: '2025-2026',
         scores: [
-          { subjectName: 'Mathematics', obtainedMarks: 74, totalMarks: 100, grade: 'B', remarks: 'Needs more practice' },
-          { subjectName: 'English', obtainedMarks: 80, totalMarks: 100, grade: 'A', remarks: 'Good progress' },
-          { subjectName: 'Urdu', obtainedMarks: 78, totalMarks: 100, grade: 'B+', remarks: 'Participates well' },
-          { subjectName: 'General Science', obtainedMarks: 82, totalMarks: 100, grade: 'A', remarks: 'Good science understanding' },
-          { subjectName: 'Computer Studies', obtainedMarks: 85, totalMarks: 100, grade: 'A', remarks: 'Very attentive' },
+          { subjectName: 'Mathematics', obtainedMarks: 78, totalMarks: 100, grade: 'B+', remarks: 'Needs practice in fractions' },
+          { subjectName: 'English', obtainedMarks: 85, totalMarks: 100, grade: 'A', remarks: 'Fluent speaking' },
+          { subjectName: 'Urdu', obtainedMarks: 76, totalMarks: 100, grade: 'B+', remarks: 'Improve vocabulary' },
+          { subjectName: 'General Science', obtainedMarks: 80, totalMarks: 100, grade: 'A', remarks: 'Very good' },
+          { subjectName: 'Computer Studies', obtainedMarks: 80, totalMarks: 100, grade: 'A', remarks: 'Good practicals' },
           { subjectName: 'Islamic Studies', obtainedMarks: 88, totalMarks: 100, grade: 'A', remarks: 'Good performance' },
         ],
         totalObtained: 487,
@@ -1639,14 +1972,14 @@ class SchoolDataStore {
     ];
 
     try {
-      const batch = writeBatch(db);
+      const updates: Record<string, unknown> = {};
 
       ALL_CLASS_SECTIONS.forEach((cls) => {
-        batch.set(doc(db, 'classes', cls.id), { ...cls, updatedAt: serverTimestamp() });
+        updates[`classes/${cls.id}`] = stripUndefined({ ...cls, updatedAt: serverTimestamp() });
       });
 
       demoTeachers.forEach((tch) => {
-        batch.set(doc(db, 'teachers', tch.id), {
+        updates[`teachers/${tch.id}`] = stripUndefined({
           ...tch,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
@@ -1654,14 +1987,11 @@ class SchoolDataStore {
       });
 
       for (const st of demoStudents) {
-        batch.set(
-          doc(db, 'students', st.id),
-          stripUndefined({
-            ...st,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          })
-        );
+        updates[`students/${st.id}`] = stripUndefined({
+          ...st,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
         const dobHash = await hashVerificationValue(st.dateOfBirth);
         const pinHash = st.verifiedPin ? await hashVerificationValue(st.verifiedPin) : undefined;
         const matchingExams = demoResults
@@ -1683,39 +2013,33 @@ class SchoolDataStore {
             })
           );
 
-        batch.set(
-          doc(db, 'public_results', st.studentId),
-          stripUndefined({
-            studentId: st.studentId,
-            studentName: st.name,
-            guardianName: st.guardianName,
-            classSection: st.classSection,
-            rollNumber: st.rollNumber,
-            academicSession: st.academicSession,
-            photoUrl: st.photoUrl,
-            progressNotes: st.progressNotes,
-            dobHash,
-            pinHash,
-            exams: matchingExams,
-            updatedAt: serverTimestamp(),
-          })
-        );
+        updates[`public_results/${st.studentId}`] = stripUndefined({
+          studentId: st.studentId,
+          studentName: st.name,
+          guardianName: st.guardianName,
+          classSection: st.classSection,
+          rollNumber: st.rollNumber,
+          academicSession: st.academicSession,
+          photoUrl: st.photoUrl,
+          progressNotes: st.progressNotes,
+          dobHash,
+          pinHash,
+          exams: matchingExams,
+          updatedAt: serverTimestamp(),
+        });
       }
 
       demoResults.forEach((r) => {
-        batch.set(
-          doc(db, 'results', r.id),
-          stripUndefined({
-            ...r,
-            displayDate: r.createdAt,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          })
-        );
+        updates[`results/${r.id}`] = stripUndefined({
+          ...r,
+          displayDate: r.createdAt,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
       });
 
       demoRemarks.forEach((rm) => {
-        batch.set(doc(db, 'remarks', rm.id), {
+        updates[`remarks/${rm.id}`] = stripUndefined({
           ...rm,
           displayDate: rm.createdAt,
           createdAt: serverTimestamp(),
@@ -1723,37 +2047,33 @@ class SchoolDataStore {
       });
 
       demoProgress.forEach((pr) => {
-        batch.set(doc(db, 'progress', pr.id), {
+        updates[`progress/${pr.id}`] = stripUndefined({
           ...pr,
           createdAt: serverTimestamp(),
         });
       });
 
       demoTimetable.forEach((tt) => {
-        batch.set(doc(db, 'timetables', tt.id), {
+        updates[`timetables/${tt.id}`] = stripUndefined({
           ...tt,
           createdAt: serverTimestamp(),
         });
       });
 
       INITIAL_ANNOUNCEMENTS.forEach((ann) => {
-        batch.set(
-          doc(db, 'news', ann.id),
-          stripUndefined({
-            id: ann.id,
-            title: ann.title,
-            description: ann.description,
-            image: ann.image,
-            published: ann.published,
-            displayDate: ann.createdAt,
-            category: ann.category,
-            author: ann.author,
-            createdAt: serverTimestamp(),
-          })
-        );
+        updates[`news/${ann.id}`] = stripUndefined({
+          id: ann.id,
+          title: ann.title,
+          description: ann.description,
+          image: ann.image,
+          published: ann.published,
+          displayDate: ann.createdAt,
+          category: ann.category,
+          author: ann.author,
+          createdAt: serverTimestamp(),
+        });
       });
 
-      // Seed compact recent attendance (5 recent weekdays * 3 students = 15 docs)
       const statuses: Array<'Present' | 'Late' | 'Present'> = ['Present', 'Present', 'Late'];
       let seededDays = 0;
       for (let i = 0; i < 10 && seededDays < 5; i++) {
@@ -1764,7 +2084,7 @@ class SchoolDataStore {
         const dateStr = d.toISOString().split('T')[0];
         demoStudents.forEach((st, idx) => {
           const attId = `att-${st.studentId}-${dateStr}`;
-          batch.set(doc(db, 'attendance', attId), {
+          updates[`attendance/${attId}`] = {
             id: attId,
             studentId: st.studentId,
             classSection: st.classSection,
@@ -1774,19 +2094,19 @@ class SchoolDataStore {
             markedByUid: adminUid,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
-          });
+          };
         });
       }
 
-      await batch.commit();
+      await update(ref(rtdb), updates);
       await this.logAction(
         currentUser,
         'SEED_DATABASE',
         'SCHOOL_REGISTRY',
-        'Seeded Cloud Firestore with sample students, teachers, results, public_results, and attendance'
+        'Seeded Firebase Realtime Database with sample students, teachers, results, public_results, and attendance'
       );
     } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, 'school_registry_seed');
+      handleDatabaseError(error, OperationType.WRITE, 'school_registry_seed');
     }
   }
 }

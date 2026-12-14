@@ -120,7 +120,7 @@ export const TeacherManagement: React.FC<TeacherManagementProps> = ({ onBack }) 
           formData.qualification,
           formData.email
         );
-        setSuccessMsg("Teacher assignments updated in Cloud Firestore.");
+        setSuccessMsg("Teacher assignments updated in Firebase Realtime Database.");
       } else {
         await store.addTeacher(user, {
           name: formData.name,
@@ -131,7 +131,7 @@ export const TeacherManagement: React.FC<TeacherManagementProps> = ({ onBack }) 
           assignedSubjects: formData.assignedSubjects,
           joinDate: new Date().toISOString().split('T')[0]
         });
-        setSuccessMsg("New teacher registered in Cloud Firestore.");
+        setSuccessMsg("New teacher registered in Firebase Realtime Database.");
       }
       setIsModalOpen(false);
     } catch (err: unknown) {
@@ -150,7 +150,7 @@ export const TeacherManagement: React.FC<TeacherManagementProps> = ({ onBack }) 
     setSaving(true);
     try {
       await store.deleteTeacher(user, deleteTarget.id);
-      setSuccessMsg(`Teacher profile "${deleteTarget.name}" has been deleted from Cloud Firestore.`);
+      setSuccessMsg(`Teacher profile "${deleteTarget.name}" has been deleted from Firebase Realtime Database.`);
       setDeleteTarget(null);
     } catch (err: unknown) {
       setErrorMsg(formatErrorMessage(err, "Deletion failed."));
@@ -279,7 +279,7 @@ export const TeacherManagement: React.FC<TeacherManagementProps> = ({ onBack }) 
                     Portal Auth Mode:
                   </span>
                   <span className="bg-[#080D24] text-emerald-300 border border-emerald-500/20 px-2.5 py-0.5 rounded font-mono font-bold text-[11px]">
-                    Google Sign-In Verified
+                    Email &amp; Password Auth
                   </span>
                 </div>
               </div>
@@ -324,16 +324,16 @@ export const TeacherManagement: React.FC<TeacherManagementProps> = ({ onBack }) 
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Teacher Google Login Email *</label>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">Teacher Login Email *</label>
                   <input
                     type="email"
                     required
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="e.g. teacher@gmail.com"
+                    placeholder="e.g. teacher@fgps.edu.pk"
                     className="w-full px-3 py-2 bg-[#080D24] border border-white/10 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-hidden focus:bg-[#0B1028] focus:border-amber-500 transition-all"
                   />
-                  <p className="text-[10px] text-slate-400 mt-1">Teachers sign in with Google using this exact registered email address.</p>
+                  <p className="text-[10px] text-slate-400 mt-1">Teachers sign in with Email &amp; Password using this exact registered email address.</p>
                 </div>
 
                 <div>

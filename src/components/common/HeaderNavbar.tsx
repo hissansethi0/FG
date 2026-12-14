@@ -13,7 +13,7 @@ interface HeaderNavbarProps {
 }
 
 export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({ activeTab, setActiveTab, onNavigate }) => {
-  const { user, logout } = useAuth();
+  const { user, needsEmailVerification, pendingEmail, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navigate = (tab: string, param?: string) => {
@@ -128,7 +128,7 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({ activeTab, setActive
             </button>
  
             {/* Prominent Login Button inside Nav Links */}
-            {!user && (
+            {!user && !needsEmailVerification && (
               <button
                 onClick={() => navigate('login')}
                 className={`ml-2 px-4 py-2 rounded-full text-sm font-bold border transition-all flex items-center gap-1.5 ${
@@ -141,7 +141,21 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({ activeTab, setActive
                 Staff Portal Login 🔐
               </button>
             )}
- 
+
+            {!user && needsEmailVerification && (
+              <button
+                onClick={() => navigate('verify-email')}
+                className={`ml-2 px-4 py-2 rounded-full text-sm font-bold border transition-all flex items-center gap-1.5 ${
+                  activeTab === 'verify-email'
+                    ? 'bg-gradient-to-r from-amber-400 to-amber-600 text-slate-950 border-amber-400 shadow-md shadow-amber-500/20'
+                    : 'bg-amber-500/15 text-amber-300 border-amber-500/40 hover:bg-amber-500/25'
+                }`}
+              >
+                <Shield className="w-4 h-4" />
+                Verify Email
+              </button>
+            )}
+
             {/* Portal Tab if Logged In */}
             {user && (
               <button
@@ -173,6 +187,20 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({ activeTab, setActive
                 <div className="text-right">
                   <div className="text-xs font-bold text-white">{user.name}</div>
                   <div className="text-[10px] text-amber-400 font-semibold">{user.role}</div>
+                </div>
+                <button
+                  onClick={() => { logout(); navigate('home'); }}
+                  className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-950/30 rounded-full transition-colors"
+                  title="Sign Out"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </div>
+            ) : needsEmailVerification ? (
+              <div className="flex items-center gap-2">
+                <div className="text-right">
+                  <div className="text-xs font-bold text-white truncate max-w-[140px]">{pendingEmail || 'Pending User'}</div>
+                  <div className="text-[10px] text-amber-400 font-semibold">VERIFY EMAIL</div>
                 </div>
                 <button
                   onClick={() => { logout(); navigate('home'); }}

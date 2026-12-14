@@ -1,34 +1,32 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { UserProfile, Teacher, Student } from '../types';
-import { auth, db, googleProvider, OperationType, handleFirestoreError } from '../lib/firebase';
+import { auth, rtdb, OperationType, handleDatabaseError, formatErrorMessage } from '../lib/firebase';
 import { store } from '../lib/store';
 import {
-  signInWithPopup,
   signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  updateProfile,
   signOut as firebaseSignOut,
   onAuthStateChanged,
   User as FirebaseUser,
 } from 'firebase/auth';
-import {
-  doc,
-  getDoc,
-  setDoc,
-  updateDoc,
-  getDocs,
-  collection,
-  query,
-  where,
-  limit,
-  serverTimestamp,
-} from 'firebase/firestore';
+import { ref, get, set, update, serverTimestamp } from 'firebase/database';
 
 interface AuthContextType {
   user: UserProfile | null;
   authReady: boolean;
   loading: boolean;
-  loginWithGoogle: () => Promise<UserProfile | null>;
+  needsEmailVerification: boolean;
+  pendingEmail: string | null;
   loginWithEmail: (email: string, pass: string) => Promise<void>;
-  loginAsStudent: (studentId: string, pass: string) => Promise<void>;
+  registerWithEmail: (name: string, email: string, pass: string) => Promise<void>;
+  loginAsStudent: (identifier: string, pass: string) => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<void>;
+  resendVerificationEmail: () => Promise<void>;
+  refreshVerificationStatus: () => Promise<boolean>;
+  retrySyncProfile: () => Promise<void>;
   logout: () => Promise<void>;
   accessError: string | null;
   setAccessError: (err: string | null) => void;
@@ -53,6 +51,22 @@ function cleanProfilePayload(profile: UserProfile): Record<string, unknown> {
   return payload;
 }
 
+function normalizeUserProfile(raw: Record<string, unknown>, uid: string): UserProfile {
+  return {
+    uid: String(raw.uid || uid),
+    email: String(raw.email || ''),
+    name: String(raw.name || 'User'),
+    role: (raw.role as UserProfile['role']) || 'PENDING',
+    assignedClasses: Array.isArray(raw.assignedClasses) ? (raw.assignedClasses as string[]) : undefined,
+    assignedSubjects: Array.isArray(raw.assignedSubjects) ? (raw.assignedSubjects as string[]) : undefined,
+    phone: raw.phone ? String(raw.phone) : undefined,
+    designation: raw.designation ? String(raw.designation) : undefined,
+    studentId: raw.studentId ? String(raw.studentId) : undefined,
+    teacherId: raw.teacherId ? String(raw.teacherId) : undefined,
+    classSection: raw.classSection ? String(raw.classSection) : undefined,
+  };
+}
+
 async function resolveProfileFromRegistry(firebaseUser: FirebaseUser): Promise<UserProfile> {
   const lowerEmail = (firebaseUser.email || '').toLowerCase().trim();
   const displayName = (firebaseUser.displayName || '').trim();
@@ -67,45 +81,51 @@ async function resolveProfileFromRegistry(firebaseUser: FirebaseUser): Promise<U
     };
   }
 
-  // Check if email matches an existing Teacher document
+  // Check if email matches an existing Teacher record in Realtime Database
   try {
-    const teacherSnap = await getDocs(
-      query(collection(db, 'teachers'), where('email', '==', lowerEmail), limit(1))
-    );
-    if (!teacherSnap.empty) {
-      const tch = teacherSnap.docs[0].data() as Teacher;
-      return {
-        uid: firebaseUser.uid,
-        email: lowerEmail,
-        name: tch.name || displayName || 'Faculty Member',
-        role: 'TEACHER',
-        teacherId: tch.id,
-        assignedClasses: tch.assignedClasses || [],
-        assignedSubjects: tch.assignedSubjects || [],
-        phone: tch.phone,
-        designation: tch.qualification || 'Faculty Member',
-      };
+    const teachersSnap = await get(ref(rtdb, 'teachers'));
+    if (teachersSnap.exists()) {
+      const teachersMap = teachersSnap.val() as Record<string, Teacher>;
+      const tch = Object.values(teachersMap).find(
+        (t) => t && typeof t.email === 'string' && t.email.toLowerCase().trim() === lowerEmail
+      );
+      if (tch) {
+        return {
+          uid: firebaseUser.uid,
+          email: lowerEmail,
+          name: tch.name || displayName || 'Faculty Member',
+          role: 'TEACHER',
+          teacherId: tch.id,
+          assignedClasses: Array.isArray(tch.assignedClasses) ? tch.assignedClasses : [],
+          assignedSubjects: Array.isArray(tch.assignedSubjects) ? tch.assignedSubjects : [],
+          phone: tch.phone,
+          designation: tch.qualification || 'Faculty Member',
+        };
+      }
     }
   } catch (err) {
     console.warn('Teacher email lookup skipped:', err);
   }
 
-  // Check if email matches an existing Student document
+  // Check if email matches an existing Student record in Realtime Database
   try {
-    const studentSnap = await getDocs(
-      query(collection(db, 'students'), where('email', '==', lowerEmail), limit(1))
-    );
-    if (!studentSnap.empty) {
-      const st = studentSnap.docs[0].data() as Student;
-      return {
-        uid: firebaseUser.uid,
-        email: lowerEmail,
-        name: st.name || displayName || 'Student',
-        role: 'STUDENT',
-        studentId: st.studentId,
-        classSection: st.classSection,
-        designation: `Student (Roll No: ${st.rollNumber || 'N/A'})`,
-      };
+    const studentsSnap = await get(ref(rtdb, 'students'));
+    if (studentsSnap.exists()) {
+      const studentsMap = studentsSnap.val() as Record<string, Student>;
+      const st = Object.values(studentsMap).find(
+        (s) => s && typeof s.email === 'string' && s.email.toLowerCase().trim() === lowerEmail
+      );
+      if (st) {
+        return {
+          uid: firebaseUser.uid,
+          email: lowerEmail,
+          name: st.name || displayName || 'Student',
+          role: 'STUDENT',
+          studentId: st.studentId,
+          classSection: st.classSection,
+          designation: `Student (Roll No: ${st.rollNumber || 'N/A'})`,
+        };
+      }
     }
   } catch (err) {
     console.warn('Student email lookup skipped:', err);
@@ -120,30 +140,57 @@ async function resolveProfileFromRegistry(firebaseUser: FirebaseUser): Promise<U
   };
 }
 
+function mapFirebaseAuthError(err: unknown, fallback: string): string {
+  const firebaseErr = err as { code?: string; message?: string };
+  switch (firebaseErr.code) {
+    case 'auth/operation-not-allowed':
+      return 'Email/Password sign-in is currently disabled in Firebase Authentication. Enable it in Firebase Console -> Authentication -> Sign-in method -> Email/Password.';
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'Invalid email or password. Double-check your credentials or use Create Account / Forgot Password.';
+    case 'auth/email-already-in-use':
+      return 'An account with this email already exists in Firebase Authentication. Sign in with your password, or click "Forgot Password?" below to set a password via email.';
+    case 'auth/weak-password':
+      return 'Password is too weak. Please choose a password with at least 6 characters.';
+    case 'auth/invalid-email':
+      return 'Please enter a valid email address.';
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Please wait a few minutes before trying again.';
+    default:
+      return firebaseErr.message || fallback;
+  }
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [needsEmailVerification, setNeedsEmailVerification] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   const [accessError, setAccessError] = useState<string | null>(null);
 
   const syncSignedInUser = async (firebaseUser: FirebaseUser): Promise<UserProfile> => {
-    const userRef = doc(db, 'users', firebaseUser.uid);
+    const userRef = ref(rtdb, `users/${firebaseUser.uid}`);
     let userSnap;
     try {
-      userSnap = await getDoc(userRef);
+      userSnap = await get(userRef);
     } catch (error) {
-      handleFirestoreError(error, OperationType.GET, `users/${firebaseUser.uid}`);
+      handleDatabaseError(error, OperationType.GET, `users/${firebaseUser.uid}`);
     }
 
     if (userSnap.exists()) {
-      const existingProfile = userSnap.data() as UserProfile;
+      const existingProfile = normalizeUserProfile(
+        userSnap.val() as Record<string, unknown>,
+        firebaseUser.uid
+      );
 
       // Upgrade PENDING accounts automatically once Admin registers their email in teachers/students
       if (existingProfile.role === 'PENDING') {
         const resolved = await resolveProfileFromRegistry(firebaseUser);
         if (resolved.role !== 'PENDING') {
           try {
-            await updateDoc(userRef, {
+            await update(userRef, {
               ...cleanProfilePayload(resolved),
               updatedAt: serverTimestamp(),
             });
@@ -159,20 +206,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const resolvedProfile = await resolveProfileFromRegistry(firebaseUser);
     try {
-      await setDoc(userRef, {
+      await set(userRef, {
         ...cleanProfilePayload(resolvedProfile),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, `users/${firebaseUser.uid}`);
+      handleDatabaseError(error, OperationType.CREATE, `users/${firebaseUser.uid}`);
     }
 
     return resolvedProfile;
   };
 
   useEffect(() => {
-    // Clean up any legacy local auth key from earlier sessions
     try {
       localStorage.removeItem('fgps_auth_user');
     } catch {
@@ -182,6 +228,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
       setLoading(true);
       if (firebaseUser) {
+        if (!firebaseUser.emailVerified) {
+          setNeedsEmailVerification(true);
+          setPendingEmail(firebaseUser.email || null);
+          setUser(null);
+          setAuthReady(true);
+          store.setAuthContext(null, true);
+          setLoading(false);
+          return;
+        }
+
+        setNeedsEmailVerification(false);
+        setPendingEmail(null);
+        setAccessError(null);
         try {
           const profile = await syncSignedInUser(firebaseUser);
           setUser(profile);
@@ -189,12 +248,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           store.setAuthContext(profile, true);
         } catch (err) {
           console.error('Auth state synchronization error:', err);
-          setAccessError(err instanceof Error ? err.message : 'Failed to synchronize user profile.');
+          setAccessError(
+            formatErrorMessage(err, 'Failed to synchronize user profile with Firebase Realtime Database.')
+          );
           setUser(null);
           setAuthReady(true);
           store.setAuthContext(null, true);
         }
       } else {
+        setNeedsEmailVerification(false);
+        setPendingEmail(null);
         setUser(null);
         setAuthReady(true);
         store.setAuthContext(null, true);
@@ -205,56 +268,120 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => unsubscribe();
   }, []);
 
-  const loginWithGoogle = async (): Promise<UserProfile | null> => {
-    setLoading(true);
-    setAccessError(null);
-    try {
-      const cred = await signInWithPopup(auth, googleProvider);
-      const profile = await syncSignedInUser(cred.user);
-      setUser(profile);
-      setAuthReady(true);
-      store.setAuthContext(profile, true);
-      return profile;
-    } catch (err: unknown) {
-      const firebaseErr = err as { code?: string; message?: string };
-      if (firebaseErr.code === 'auth/popup-closed-by-user') {
-        throw new Error('Google sign-in popup was closed before completing authentication.');
-      }
-      if (firebaseErr.code === 'auth/popup-blocked') {
-        throw new Error('Sign-in popup was blocked by your browser. Please allow popups for this site and try again.');
-      }
-      throw new Error(firebaseErr.message || 'Google sign-in failed.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const loginWithEmail = async (email: string, pass: string): Promise<void> => {
     setLoading(true);
     setAccessError(null);
     const lowerEmail = email.toLowerCase().trim();
     try {
-      await signInWithEmailAndPassword(auth, lowerEmail, pass);
-    } catch (err: unknown) {
-      const firebaseErr = err as { code?: string; message?: string };
-      if (firebaseErr.code === 'auth/operation-not-allowed') {
-        throw new Error(
-          'Email/Password sign-in is disabled in Firebase Authentication. Please click "Continue with Google" above, or enable Email/Password in Firebase Console -> Authentication -> Sign-in method.'
+      const cred = await signInWithEmailAndPassword(auth, lowerEmail, pass);
+      if (!cred.user.emailVerified) {
+        setNeedsEmailVerification(true);
+        setPendingEmail(cred.user.email || lowerEmail);
+        setUser(null);
+        setAuthReady(true);
+        store.setAuthContext(null, true);
+        return;
+      }
+
+      setNeedsEmailVerification(false);
+      setPendingEmail(null);
+      try {
+        const profile = await syncSignedInUser(cred.user);
+        setUser(profile);
+        setAuthReady(true);
+        store.setAuthContext(profile, true);
+      } catch (syncErr: unknown) {
+        const readable = formatErrorMessage(
+          syncErr,
+          'Signed in, but could not load your profile from Realtime Database.'
         );
+        setAccessError(readable);
+        throw new Error(readable);
       }
-      if (firebaseErr.code === 'auth/invalid-credential' || firebaseErr.code === 'auth/wrong-password' || firebaseErr.code === 'auth/user-not-found') {
-        throw new Error('Invalid email or password. If you sign in with Google, please use the "Continue with Google" button.');
+    } catch (err: unknown) {
+      if (
+        err instanceof Error &&
+        (err.message.includes('Realtime Database') || err.message.includes('Permission denied'))
+      ) {
+        throw err;
       }
-      throw new Error(firebaseErr.message || 'Failed to sign in.');
+      throw new Error(mapFirebaseAuthError(err, 'Failed to sign in.'));
     } finally {
       setLoading(false);
     }
   };
 
-  const loginAsStudent = async (studentId: string, pass: string): Promise<void> => {
-    const cleanId = studentId.trim().toLowerCase();
-    const studentEmail = `${cleanId}@student.fgps.edu.pk`;
+  const registerWithEmail = async (name: string, email: string, pass: string): Promise<void> => {
+    setLoading(true);
+    setAccessError(null);
+    const lowerEmail = email.toLowerCase().trim();
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, lowerEmail, pass);
+      if (name.trim()) {
+        await updateProfile(cred.user, { displayName: name.trim() });
+      }
+      await sendEmailVerification(cred.user);
+      setNeedsEmailVerification(true);
+      setPendingEmail(cred.user.email || lowerEmail);
+    } catch (err: unknown) {
+      throw new Error(mapFirebaseAuthError(err, 'Account registration failed.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loginAsStudent = async (identifier: string, pass: string): Promise<void> => {
+    const cleanInput = identifier.trim().toLowerCase();
+    const studentEmail = cleanInput.includes('@') ? cleanInput : `${cleanInput}@student.fgps.edu.pk`;
     await loginWithEmail(studentEmail, pass);
+  };
+
+  const sendPasswordReset = async (email: string): Promise<void> => {
+    setAccessError(null);
+    const lowerEmail = email.toLowerCase().trim();
+    try {
+      await sendPasswordResetEmail(auth, lowerEmail);
+    } catch (err: unknown) {
+      throw new Error(mapFirebaseAuthError(err, 'Could not send password reset email.'));
+    }
+  };
+
+  const resendVerificationEmail = async (): Promise<void> => {
+    const current = auth.currentUser;
+    if (!current) {
+      throw new Error('No active sign-in session found. Please sign in again.');
+    }
+    try {
+      await sendEmailVerification(current);
+    } catch (err: unknown) {
+      throw new Error(mapFirebaseAuthError(err, 'Could not send verification email.'));
+    }
+  };
+
+  const refreshVerificationStatus = async (): Promise<boolean> => {
+    const current = auth.currentUser;
+    if (!current) return false;
+    setLoading(true);
+    try {
+      await current.reload();
+      if (!current.emailVerified) {
+        return false;
+      }
+      await current.getIdToken(true);
+      setNeedsEmailVerification(false);
+      setPendingEmail(null);
+      const profile = await syncSignedInUser(current);
+      setUser(profile);
+      setAuthReady(true);
+      store.setAuthContext(profile, true);
+      return true;
+    } catch (err: unknown) {
+      throw new Error(
+        formatErrorMessage(err, mapFirebaseAuthError(err, 'Could not refresh verification status.'))
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   const logout = async (): Promise<void> => {
@@ -263,8 +390,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       store.setAuthContext(null, true);
       await firebaseSignOut(auth);
       setUser(null);
+      setNeedsEmailVerification(false);
+      setPendingEmail(null);
     } catch (e) {
       console.warn('Sign out warning:', e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const retrySyncProfile = async (): Promise<void> => {
+    const current = auth.currentUser;
+    if (!current) return;
+    setLoading(true);
+    setAccessError(null);
+    try {
+      const profile = await syncSignedInUser(current);
+      setUser(profile);
+      setAuthReady(true);
+      store.setAuthContext(profile, true);
+    } catch (err) {
+      setAccessError(formatErrorMessage(err, 'Still unable to reach Firebase Realtime Database.'));
     } finally {
       setLoading(false);
     }
@@ -276,9 +422,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         authReady,
         loading,
-        loginWithGoogle,
+        needsEmailVerification,
+        pendingEmail,
         loginWithEmail,
+        registerWithEmail,
         loginAsStudent,
+        sendPasswordReset,
+        resendVerificationEmail,
+        refreshVerificationStatus,
+        retrySyncProfile,
         logout,
         accessError,
         setAccessError,

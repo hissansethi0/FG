@@ -4,7 +4,7 @@ import { HeaderNavbar } from './components/common/HeaderNavbar';
 import { Footer } from './components/common/Footer';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { motion, AnimatePresence } from 'motion/react';
-import { ShieldAlert, LogOut, Search } from 'lucide-react';
+import { ShieldAlert, LogOut, Search, MailCheck, RefreshCw, Send } from 'lucide-react';
 
 // Public Pages
 import { HomePage } from './components/public/HomePage';
@@ -25,6 +25,7 @@ import { TimetableManagement } from './components/admin/TimetableManagement';
 import { ResultManagement } from './components/admin/ResultManagement';
 import { NewsManagement } from './components/admin/NewsManagement';
 import { AuditLogPage } from './components/admin/AuditLogPage';
+import { UserAccessManagement } from './components/admin/UserAccessManagement';
 
 // Teacher Components
 import { TeacherDashboard } from './components/teacher/TeacherDashboard';
@@ -36,17 +37,37 @@ import { StudentDashboard } from './components/student/StudentDashboard';
 import { SecurityTestPage } from './components/security/SecurityTestPage';
 
 const MainContent: React.FC = () => {
-  const { user, logout } = useAuth();
+  const {
+    user,
+    needsEmailVerification,
+    pendingEmail,
+    resendVerificationEmail,
+    refreshVerificationStatus,
+    retrySyncProfile,
+    accessError,
+    setAccessError,
+    logout,
+  } = useAuth();
   const [activeTab, setActiveTab] = useState<string>('home');
   const [selectedSectionParam, setSelectedSectionParam] = useState<string>('6-A');
+  const [verificationNotice, setVerificationNotice] = useState<string | null>(null);
+  const [verificationError, setVerificationError] = useState<string | null>(null);
+  const [verifyingAction, setVerifyingAction] = useState(false);
 
   React.useEffect(() => {
     document.documentElement.classList.add('dark');
   }, []);
 
   React.useEffect(() => {
+    if (needsEmailVerification) {
+      if (activeTab === 'login' || activeTab.startsWith('admin-') || activeTab === 'teacher-dashboard' || activeTab === 'student-dashboard') {
+        setActiveTab('verify-email');
+      }
+      return;
+    }
+
     if (user) {
-      if (activeTab === 'login') {
+      if (activeTab === 'login' || activeTab === 'verify-email') {
         if (user.role === 'ADMIN') {
           setActiveTab('admin-dashboard');
         } else if (user.role === 'TEACHER') {
@@ -62,13 +83,14 @@ const MainContent: React.FC = () => {
         activeTab.startsWith('admin-') ||
         activeTab === 'teacher-dashboard' ||
         activeTab === 'student-dashboard' ||
-        activeTab === 'pending-verification';
+        activeTab === 'pending-verification' ||
+        activeTab === 'verify-email';
 
       if (isProtectedRoute) {
         setActiveTab('home');
       }
     }
-  }, [user, activeTab]);
+  }, [user, needsEmailVerification, activeTab]);
 
   const handleNavigateTab = (tab: string, param?: string) => {
     if (param) {
@@ -83,6 +105,35 @@ const MainContent: React.FC = () => {
       <HeaderNavbar activeTab={activeTab} onNavigate={handleNavigateTab} />
 
       <main className="flex-grow overflow-hidden">
+        {accessError && (
+          <div className="max-w-3xl mx-auto px-4 pt-6">
+            <div className="bg-rose-950/30 border border-rose-500/40 text-rose-200 rounded-2xl p-4 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg">
+              <div className="flex items-start gap-2.5">
+                <ShieldAlert className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <div className="font-bold text-rose-300">Database Connection Notice</div>
+                  <p className="leading-relaxed">{accessError}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => void retrySyncProfile()}
+                  className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl cursor-pointer inline-flex items-center gap-1"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" /> Retry
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAccessError(null)}
+                  className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
         <AnimatePresence mode="wait">
           {activeTab === 'home' && (
             <motion.div
@@ -168,6 +219,102 @@ const MainContent: React.FC = () => {
             </motion.div>
           )}
 
+          {activeTab === 'verify-email' && needsEmailVerification && (
+            <motion.div
+              key="verify-email"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.25, ease: 'easeOut' }}
+              className="max-w-lg mx-auto px-4 py-14"
+            >
+              <div className="bg-[#0A0F24] border border-amber-500/30 rounded-3xl p-8 text-center space-y-5 shadow-2xl">
+                <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto">
+                  <MailCheck className="w-7 h-7" />
+                </div>
+                <div className="space-y-2">
+                  <h2 className="text-xl font-black text-white">Verify Your Email Address</h2>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    A verification link has been sent to{' '}
+                    <span className="font-mono text-amber-300 font-bold">{pendingEmail}</span>.
+                    Click the verification link in your inbox (or spam folder), then click below to continue.
+                  </p>
+                </div>
+
+                {verificationNotice && (
+                  <div className="bg-emerald-950/20 border border-emerald-800/50 text-emerald-300 p-3 rounded-2xl text-xs">
+                    {verificationNotice}
+                  </div>
+                )}
+                {verificationError && (
+                  <div className="bg-rose-950/20 border border-rose-900/50 text-rose-300 p-3 rounded-2xl text-xs">
+                    {verificationError}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap justify-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    disabled={verifyingAction}
+                    onClick={async () => {
+                      setVerificationNotice(null);
+                      setVerificationError(null);
+                      setVerifyingAction(true);
+                      try {
+                        const verified = await refreshVerificationStatus();
+                        if (!verified) {
+                          setVerificationError('Your email is not verified yet. Please open the verification link sent to your email and try again.');
+                        }
+                      } catch (err) {
+                        setVerificationError(err instanceof Error ? err.message : 'Verification check failed.');
+                      } finally {
+                        setVerifyingAction(false);
+                      }
+                    }}
+                    className="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 font-bold text-xs rounded-full inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <RefreshCw className="w-4 h-4" />
+                    {verifyingAction ? 'Checking...' : 'I Have Verified — Continue'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={verifyingAction}
+                    onClick={async () => {
+                      setVerificationNotice(null);
+                      setVerificationError(null);
+                      setVerifyingAction(true);
+                      try {
+                        await resendVerificationEmail();
+                        setVerificationNotice('Verification email sent! Please check your inbox and spam folder.');
+                      } catch (err) {
+                        setVerificationError(err instanceof Error ? err.message : 'Could not resend verification email.');
+                      } finally {
+                        setVerifyingAction(false);
+                      }
+                    }}
+                    className="px-4 py-2.5 bg-[#080D24] hover:bg-slate-800 disabled:opacity-60 text-amber-300 font-bold text-xs rounded-full inline-flex items-center gap-1.5 cursor-pointer border border-amber-500/30"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    Resend Email
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVerificationNotice(null);
+                      setVerificationError(null);
+                      void logout();
+                      handleNavigateTab('login');
+                    }}
+                    className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-full inline-flex items-center gap-1.5 cursor-pointer border border-white/10"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Sign Out
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
           {activeTab === 'pending-verification' && user && (
             <motion.div
               key="pending-verification"
@@ -187,7 +334,7 @@ const MainContent: React.FC = () => {
                     You are signed in as <span className="font-mono text-amber-300 font-bold">{user.email}</span>, which is not yet linked to a Faculty Teacher or Student profile in the school registry.
                   </p>
                   <p className="text-xs text-slate-400 leading-relaxed">
-                    Please ask the School Administrator (<span className="font-mono text-amber-400">hissansethi0@gmail.com</span>) to add your Google email to your Teacher or Student profile, then sign in again.
+                    Please ask the School Administrator (<span className="font-mono text-amber-400">hissansethi0@gmail.com</span>) to add your registered email to your Teacher or Student profile, then sign in again.
                   </p>
                 </div>
                 <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -348,6 +495,19 @@ const MainContent: React.FC = () => {
               className="max-w-7xl mx-auto px-4 py-8"
             >
               <AuditLogPage onBack={() => handleNavigateTab('admin-dashboard')} />
+            </motion.div>
+          )}
+
+          {activeTab === 'admin-users' && (
+            <motion.div
+              key="admin-users"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.25, ease: 'easeOut' }}
+              className="max-w-7xl mx-auto px-4 py-8"
+            >
+              <UserAccessManagement onBack={() => handleNavigateTab('admin-dashboard')} />
             </motion.div>
           )}
 

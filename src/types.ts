@@ -41,7 +41,7 @@ export interface Student {
   address?: string;
   phoneNumber?: string;
   verifiedPin?: string;
-  email?: string; // Optional Google login email for student dashboard access
+  email?: string; // Optional login email for student dashboard access
 }
 
 export interface StudentAttendance {

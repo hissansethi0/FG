@@ -45,7 +45,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
     try {
       await store.clearAllData(user);
       setConfirmWipeOpen(false);
-      setDbMsg({ type: 'success', text: 'Cloud Firestore student, teacher, result, timetable, and attendance collections cleared.' });
+      setDbMsg({ type: 'success', text: 'Realtime Database student, teacher, result, timetable, and attendance records cleared.' });
       setTimeout(() => setDbMsg(null), 5000);
     } catch (err: unknown) {
       setConfirmWipeOpen(false);
@@ -59,7 +59,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
     setDbBusy(true);
     try {
       await store.loadDemoData(user);
-      setDbMsg({ type: 'success', text: 'Sample students, faculty teachers, exam results, and attendance synced to Cloud Firestore!' });
+      setDbMsg({ type: 'success', text: 'Sample students, faculty teachers, exam results, and attendance synced to Firebase Realtime Database!' });
       setTimeout(() => setDbMsg(null), 5000);
     } catch (err: unknown) {
       setDbMsg({ type: 'error', text: formatErrorMessage(err, 'Database seeding failed.') });
@@ -115,6 +115,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
             className="px-5 py-2.5 bg-[#080D24] hover:bg-[#0B1028] text-amber-400 hover:text-amber-300 border border-amber-500/30 hover:border-amber-500/50 font-bold text-xs rounded-full transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <Calendar className="w-4 h-4" /> Timetables Planner
+          </button>
+
+          <button
+            onClick={() => onNavigateTab('admin-users')}
+            className="px-5 py-2.5 bg-[#080D24] hover:bg-[#0B1028] text-emerald-300 hover:text-emerald-200 border border-emerald-500/30 hover:border-emerald-500/50 font-bold text-xs rounded-full transition-all flex items-center gap-1.5 cursor-pointer"
+          >
+            <Shield className="w-4 h-4" /> User Access Control
           </button>
         </div>
       </div>
@@ -289,6 +296,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
             Create, edit, and publish class-wise schedules, classrooms, timelines, and teacher assignments.
           </p>
         </div>
+
+        <div
+          onClick={() => onNavigateTab('admin-users')}
+          className="bg-[#0A0F24] border border-white/10 p-6 rounded-3xl hover:border-emerald-500/30 transition-all cursor-pointer group shadow-sm hover:shadow-md space-y-3"
+        >
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 font-bold flex items-center justify-center">
+            <Shield className="w-5 h-5" />
+          </div>
+          <h3 className="font-bold text-white text-base group-hover:text-emerald-300">
+            User Accounts &amp; Role Access
+          </h3>
+          <p className="text-xs text-slate-300 leading-relaxed font-normal">
+            Create portal accounts and grant or update Admin, Teacher, and Student login permissions.
+          </p>
+        </div>
       </div>
 
       {/* Recent Audit Log */}
@@ -355,7 +377,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
               className="px-4 py-2 bg-emerald-600/10 hover:bg-emerald-600/25 disabled:opacity-50 border border-emerald-500/20 text-emerald-300 hover:text-white font-bold text-xs rounded-xl flex items-center gap-2 transition-all cursor-pointer"
             >
               <RefreshCw className={`w-4 h-4 ${dbBusy ? 'animate-spin' : ''}`} />
-              {dbBusy ? 'Syncing Firestore...' : 'Seed Sample School Data'}
+              {dbBusy ? 'Syncing Database...' : 'Seed Sample School Data'}
             </button>
           </div>
         </div>
@@ -379,9 +401,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
                 <ShieldAlert className="w-5 h-5" />
               </div>
               <div className="space-y-1">
-                <h3 className="font-bold text-base text-white">Wipe School Firestore Registry?</h3>
+                <h3 className="font-bold text-base text-white">Wipe School Database Registry?</h3>
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  This permanently deletes all student profiles, faculty records, exam scores, timetables, and attendance logs from Cloud Firestore.
+                  This permanently deletes all student profiles, faculty records, exam scores, timetables, and attendance logs from Firebase Realtime Database.
                 </p>
               </div>
             </div>

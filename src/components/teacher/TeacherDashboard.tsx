@@ -158,7 +158,7 @@ export const TeacherDashboard: React.FC = () => {
         setRemarkText('');
         setFeedback({
           type: 'success',
-          text: `Published diary entry to Cloud Firestore for all ${filteredDiaryStudents.length} students in Class ${selectedDiarySection}.`
+          text: `Published diary entry to Firebase Realtime Database for all ${filteredDiaryStudents.length} students in Class ${selectedDiarySection}.`
         });
         setTimeout(() => setFeedback(null), 5000);
       } catch (err: unknown) {
