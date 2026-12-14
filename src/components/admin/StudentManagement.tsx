@@ -5,8 +5,8 @@ import { formatErrorMessage } from '../../lib/firebase';
 import { Student, AcademicProgressStatus } from '../../types';
 import { uploadToCloudinary } from '../../lib/cloudinary';
 import {
-  Users, UserPlus, Search, Filter, Edit, Trash2, Camera, Upload,
-  CheckCircle2, AlertCircle, ShieldAlert, FileText, Award, X, ArrowLeft
+  UserPlus, Search, Filter, Edit, Trash2, Upload,
+  ShieldAlert, X, ArrowLeft
 } from 'lucide-react';
 
 interface StudentManagementProps {
@@ -203,21 +203,21 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-slate-900">
       {onBack && (
         <button
           onClick={onBack}
-          className="group inline-flex items-center gap-1.5 text-xs font-bold text-slate-200 hover:text-white transition-colors bg-[#0A0F24] px-3 py-1.5 rounded-lg border border-white/10 shadow-xs cursor-pointer"
+          className="group inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-[#0A5C36] transition-colors bg-white px-3.5 py-2 rounded-lg border border-slate-200 shadow-xs cursor-pointer"
         >
-          <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5 text-amber-400" />
+          <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5 text-[#0A5C36]" />
           Back to Admin Dashboard
         </button>
       )}
 
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-[#0A0F24] p-6 rounded-2xl border border-white/10 shadow-sm">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-[#0B2E22] text-white p-6 rounded-2xl border border-[#174A38] shadow-md">
         <div>
-          <h1 className="text-2xl font-black text-white tracking-tight">Student Profile Directory</h1>
-          <p className="text-xs text-slate-300 mt-0.5">
+          <h1 className="font-display text-2xl font-extrabold text-white tracking-tight">Student Profile Directory</h1>
+          <p className="text-xs text-emerald-100/80 mt-0.5">
             Manage student records, secure profile photo uploads, unique Student IDs, and class section assignments.
           </p>
         </div>
@@ -225,7 +225,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
         {user?.role === 'ADMIN' && (
           <button
             onClick={handleOpenAddModal}
-            className="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl shadow transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="px-4 py-2.5 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-bold text-xs rounded-lg shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <UserPlus className="w-4 h-4 stroke-[2.5]" /> Add New Student
           </button>
@@ -233,41 +233,41 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
       </div>
 
       {successMsg && !isModalOpen && (
-        <div className="bg-emerald-950/20 border border-emerald-800/50 text-emerald-300 px-4 py-3 rounded-xl text-xs font-semibold flex items-center justify-between">
+        <div className="bg-emerald-50 border border-emerald-200 text-[#0A5C36] px-4 py-3 rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs">
           <span>{successMsg}</span>
-          <button type="button" onClick={() => setSuccessMsg(null)} className="text-emerald-400 hover:text-white cursor-pointer">
+          <button type="button" onClick={() => setSuccessMsg(null)} className="text-[#0A5C36] hover:text-emerald-950 cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
       {errorMsg && !isModalOpen && (
-        <div className="bg-rose-950/20 border border-rose-800/50 text-rose-300 px-4 py-3 rounded-xl text-xs font-semibold flex items-center justify-between">
+        <div className="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs">
           <span>{errorMsg}</span>
-          <button type="button" onClick={() => setErrorMsg(null)} className="text-rose-400 hover:text-white cursor-pointer">
+          <button type="button" onClick={() => setErrorMsg(null)} className="text-rose-700 hover:text-rose-950 cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
       {/* Filters & Search */}
-      <div className="bg-[#0A0F24] p-4 rounded-2xl border border-white/10 shadow-sm flex flex-col sm:flex-row gap-4">
+      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row gap-4">
         <div className="relative flex-1">
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by Student Name, ID e.g. 950123 or Guardian..."
-            className="w-full pl-9 pr-3 py-2 bg-[#080D24] border border-white/10 text-white rounded-xl text-xs placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20"
+            className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 text-slate-900 rounded-xl text-xs placeholder-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-[#0A5C36]/20 focus:border-[#0A5C36]"
           />
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
         </div>
 
         <div className="flex items-center gap-2">
-          <Filter className="w-4 h-4 text-slate-400" />
+          <Filter className="w-4 h-4 text-[#0A5C36]" />
           <select
             value={filterSection}
             onChange={(e) => setFilterSection(e.target.value)}
-            className="px-3 py-2 bg-[#080D24] border border-white/10 text-white rounded-xl text-xs font-semibold focus:outline-hidden"
+            className="px-3 py-2.5 bg-slate-50 border border-slate-200 text-slate-900 rounded-xl text-xs font-semibold focus:outline-hidden focus:border-[#0A5C36]"
           >
             <option value="ALL">All 10 Sections</option>
             {['6-A', '6-B', '7-A', '7-B', '8-A', '8-B', '9-A', '9-B', '10-A', '10-B'].map((sec) => (
@@ -278,11 +278,11 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
       </div>
 
       {/* Student Cards Table / Grid */}
-      <div className="bg-[#0A0F24] border border-white/10 rounded-2xl overflow-hidden shadow-sm">
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
         {/* Mobile Grid Layout */}
-        <div className="block md:hidden divide-y divide-white/10">
+        <div className="block md:hidden divide-y divide-slate-200">
           {filteredStudents.length === 0 ? (
-            <div className="p-6 text-center text-slate-400 text-xs italic font-normal">No student records found.</div>
+            <div className="p-6 text-center text-slate-500 text-xs italic font-normal">No student records found.</div>
           ) : (
             filteredStudents.map((st) => (
               <div key={st.id} className="p-4 space-y-3">
@@ -291,18 +291,18 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
                     <img
                       src={st.photoUrl}
                       alt={st.name}
-                      className="w-12 h-12 rounded-xl object-cover border border-white/10 shadow-sm"
+                      className="w-12 h-12 rounded-xl object-cover border border-slate-200 shadow-xs"
                       referrerPolicy="no-referrer"
                     />
                     <div>
-                      <h4 className="font-bold text-white text-sm">{st.name}</h4>
-                      <p className="text-[11px] text-slate-400 font-mono">Roll: {st.rollNumber}</p>
+                      <h4 className="font-bold text-slate-900 text-sm">{st.name}</h4>
+                      <p className="text-[11px] text-slate-500 font-mono">Roll: {st.rollNumber}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => handleOpenEditModal(st)}
-                      className="p-2 text-amber-400 hover:bg-[#080D24] rounded-xl cursor-pointer transition-colors"
+                      className="p-2 text-[#0A5C36] hover:bg-emerald-50 rounded-xl cursor-pointer transition-colors"
                       title="Edit Student Profile"
                     >
                       <Edit className="w-4 h-4" />
@@ -310,7 +310,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
                     {user?.role === 'ADMIN' && (
                       <button
                         onClick={() => handleDelete(st.id, st.name)}
-                        className="p-2 text-rose-400 hover:bg-rose-500/10 rounded-xl cursor-pointer transition-colors"
+                        className="p-2 text-rose-600 hover:bg-rose-50 rounded-xl cursor-pointer transition-colors"
                         title="Delete Student Record"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -319,28 +319,28 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 text-xs pt-2 border-t border-white/10">
+                <div className="grid grid-cols-2 gap-3 text-xs pt-2 border-t border-slate-100">
                   <div>
                     <span className="text-slate-400 block text-[9px] uppercase font-bold tracking-wider">Student ID</span>
-                    <span className="font-mono font-bold text-amber-300 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20 inline-block mt-0.5">
+                    <span className="font-mono font-bold text-[#0A5C36] bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 inline-block mt-0.5">
                       {st.studentId}
                     </span>
                   </div>
                   <div>
                     <span className="text-slate-400 block text-[9px] uppercase font-bold tracking-wider">Class &amp; Section</span>
-                    <span className="font-bold text-slate-200 inline-block mt-1">Class {st.classSection}</span>
+                    <span className="font-bold text-slate-800 inline-block mt-1">Class {st.classSection}</span>
                   </div>
                   <div>
                     <span className="text-slate-400 block text-[9px] uppercase font-bold tracking-wider">Guardian</span>
-                    <span className="text-slate-200 font-medium inline-block mt-1">{st.guardianName}</span>
+                    <span className="text-slate-700 font-medium inline-block mt-1">{st.guardianName}</span>
                   </div>
                   <div>
                     <span className="text-slate-400 block text-[9px] uppercase font-bold tracking-wider">Verification &amp; Login</span>
-                    <span className="text-slate-200 font-semibold block mt-0.5 font-mono text-[10px] truncate">
-                      PIN: <span className="bg-[#080D24] border border-white/10 px-1 py-0.5 rounded text-white font-bold">{st.verifiedPin || '1234'}</span>
+                    <span className="text-slate-700 font-semibold block mt-0.5 font-mono text-[10px] truncate">
+                      PIN: <span className="bg-slate-100 border border-slate-200 px-1 py-0.5 rounded text-slate-900 font-bold">{st.verifiedPin || '1234'}</span>
                     </span>
                     {st.email && (
-                      <span className="text-amber-300/90 block text-[10px] font-mono truncate mt-0.5">{st.email}</span>
+                      <span className="text-[#0A5C36] block text-[10px] font-mono truncate mt-0.5">{st.email}</span>
                     )}
                   </div>
                 </div>
@@ -352,69 +352,73 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
         {/* Desktop Table Layout */}
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#080D24] text-amber-400 uppercase text-[10px] tracking-wider border-b border-white/10">
+            <thead className="bg-[#0A5C36] text-white uppercase text-[10px] tracking-wider border-b border-[#074227]">
               <tr>
-                <th className="p-3">Student Info</th>
-                <th className="p-3">Student ID</th>
-                <th className="p-3">Class &amp; Section</th>
-                <th className="p-3">Portal Access &amp; PIN</th>
-                <th className="p-3">Guardian</th>
-                <th className="p-3">Academic Progress</th>
-                <th className="p-3">Status</th>
-                <th className="p-3 text-right">Actions</th>
+                <th className="p-3.5">Student Info</th>
+                <th className="p-3.5">Student ID</th>
+                <th className="p-3.5">Class &amp; Section</th>
+                <th className="p-3.5">Portal Access &amp; PIN</th>
+                <th className="p-3.5">Guardian</th>
+                <th className="p-3.5">Academic Progress</th>
+                <th className="p-3.5">Status</th>
+                <th className="p-3.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/10">
+            <tbody className="divide-y divide-slate-200">
               {filteredStudents.map((st) => (
-                <tr key={st.id} className="hover:bg-[#080D24] transition-colors">
-                  <td className="p-3">
+                <tr key={st.id} className="hover:bg-slate-50 transition-colors">
+                  <td className="p-3.5">
                     <div className="flex items-center gap-3">
                       <img
                         src={st.photoUrl}
                         alt={st.name}
-                        className="w-10 h-10 rounded-lg object-cover border border-white/10"
+                        className="w-10 h-10 rounded-lg object-cover border border-slate-200"
                         referrerPolicy="no-referrer"
                       />
                       <div>
-                        <div className="font-bold text-white text-sm">{st.name}</div>
-                        <div className="text-[11px] text-slate-400 font-mono">Roll: {st.rollNumber}</div>
+                        <div className="font-bold text-slate-900 text-sm">{st.name}</div>
+                        <div className="text-[11px] text-slate-500 font-mono">Roll: {st.rollNumber}</div>
                       </div>
                     </div>
                   </td>
-                  <td className="p-3">
-                    <span className="font-mono font-bold text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                  <td className="p-3.5">
+                    <span className="font-mono font-bold text-[#0A5C36] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                       {st.studentId}
                     </span>
                   </td>
-                  <td className="p-3 font-semibold text-slate-200">
+                  <td className="p-3.5 font-semibold text-slate-800">
                     Class {st.classSection}
                   </td>
-                  <td className="p-3 font-mono text-[11px]">
-                    <div className="text-slate-200 font-bold">PIN: <span className="bg-[#080D24] border border-white/10 px-1.5 py-0.25 rounded text-white font-bold">{st.verifiedPin || '1234'}</span></div>
-                    <div className="text-slate-400 text-[10px] mt-0.5 truncate max-w-[160px]">{st.email || 'ID + DOB Verification'}</div>
+                  <td className="p-3.5 font-mono text-[11px]">
+                    <div className="text-slate-700 font-bold">
+                      PIN: <span className="bg-slate-100 border border-slate-200 px-1.5 py-0.25 rounded text-slate-900 font-bold">{st.verifiedPin || '1234'}</span>
+                    </div>
+                    <div className="text-slate-500 text-[10px] mt-0.5 truncate max-w-[160px]">{st.email || 'ID + DOB Verification'}</div>
                   </td>
-                  <td className="p-3 text-slate-300">{st.guardianName}</td>
-                  <td className="p-3">
+                  <td className="p-3.5 text-slate-700">{st.guardianName}</td>
+                  <td className="p-3.5">
                     <span className={`inline-block px-2.5 py-0.5 rounded font-bold text-[10px] border ${
-                      st.academicProgress === 'Outstanding' ? 'bg-purple-950/20 text-purple-300 border-purple-900/50' :
-                      st.academicProgress === 'Excellent' ? 'bg-amber-500/10 text-amber-300 border-amber-500/20' :
-                      st.academicProgress === 'Good' ? 'bg-amber-500/10 text-amber-300 border-amber-500/20' :
-                      'bg-rose-950/20 text-rose-300 border-rose-900/50'
+                      st.academicProgress === 'Outstanding' ? 'bg-amber-50 text-amber-800 border-amber-200' :
+                      st.academicProgress === 'Excellent' ? 'bg-emerald-50 text-[#0A5C36] border-emerald-200' :
+                      st.academicProgress === 'Good' ? 'bg-slate-100 text-slate-700 border-slate-200' :
+                      'bg-rose-50 text-rose-700 border-rose-200'
                     }`}>
                       {st.academicProgress}
                     </span>
                   </td>
-                  <td className="p-3">
-                    <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
-                      st.status === 'active' ? 'bg-amber-500/10 text-amber-300 border border-amber-500/20' : 'bg-slate-800 text-slate-400 border border-white/5'
+                  <td className="p-3.5">
+                    <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${
+                      st.status === 'active'
+                        ? 'bg-emerald-50 text-[#0A5C36] border-emerald-200'
+                        : 'bg-slate-100 text-slate-500 border-slate-200'
                     }`}>
                       {st.status.toUpperCase()}
                     </span>
                   </td>
-                  <td className="p-3 text-right space-x-1 shrink-0">
+                  <td className="p-3.5 text-right space-x-1 shrink-0">
                     <button
                       onClick={() => handleOpenEditModal(st)}
-                      className="p-1.5 text-amber-400 hover:bg-[#080D24] rounded cursor-pointer transition-colors inline-block"
+                      className="p-1.5 text-[#0A5C36] hover:bg-emerald-50 rounded cursor-pointer transition-colors inline-block"
                       title="Edit Student Profile"
                     >
                       <Edit className="w-4 h-4" />
@@ -422,7 +426,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
                     {user?.role === 'ADMIN' && (
                       <button
                         onClick={() => handleDelete(st.id, st.name)}
-                        className="p-1.5 text-rose-400 hover:bg-rose-500/10 rounded cursor-pointer transition-colors inline-block"
+                        className="p-1.5 text-rose-600 hover:bg-rose-50 rounded cursor-pointer transition-colors inline-block"
                         title="Delete Student Record"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -438,43 +442,43 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
 
       {/* Add / Edit Student Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-[#050817]/85 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0A0F24] border border-white/12 text-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-6 shadow-2xl">
-            <div className="flex justify-between items-center border-b border-white/10 pb-3">
-              <h2 className="text-lg font-bold text-white">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-6 shadow-2xl">
+            <div className="flex justify-between items-center border-b border-slate-200 pb-3">
+              <h2 className="font-display text-lg font-extrabold text-slate-900">
                 {editingStudent ? `Edit Student Profile (${editingStudent.studentId})` : 'Register New Student'}
               </h2>
-              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white cursor-pointer transition-colors">
+              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-700 cursor-pointer transition-colors">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {errorMsg && (
-              <div className="bg-rose-950/20 border border-rose-900/50 text-rose-300 p-3 rounded-xl text-xs">
+              <div className="bg-rose-50 border border-rose-200 text-rose-800 p-3 rounded-xl text-xs font-medium">
                 {errorMsg}
               </div>
             )}
             {successMsg && (
-              <div className="bg-amber-500/10 border border-amber-500/20 text-amber-300 p-3 rounded-xl text-xs">
+              <div className="bg-emerald-50 border border-emerald-200 text-[#0A5C36] p-3 rounded-xl text-xs font-medium">
                 {successMsg}
               </div>
             )}
 
             <form onSubmit={handleSaveStudent} className="space-y-4">
               {/* Photo Upload Section */}
-              <div className="flex items-center gap-4 bg-[#080D24] p-4 rounded-xl border border-white/10">
+              <div className="flex items-center gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
                 <img
                   src={formData.photoUrl}
                   alt="Preview"
-                  className="w-16 h-16 rounded-xl object-cover border-2 border-white/10"
+                  className="w-16 h-16 rounded-xl object-cover border border-slate-200 bg-white"
                   referrerPolicy="no-referrer"
                 />
                 <div className="space-y-1">
-                  <label className="block text-xs font-bold text-slate-300">
+                  <label className="block text-xs font-bold text-slate-700">
                     Student Profile Photo
                   </label>
-                  <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0A0F24] border border-white/10 hover:border-amber-500/30 text-slate-200 hover:text-white font-bold text-xs rounded-lg transition-colors shadow-xs">
-                    <Upload className="w-3.5 h-3.5 text-amber-400" />
+                  <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:border-[#0A5C36] text-slate-700 hover:text-[#0A5C36] font-bold text-xs rounded-lg transition-colors shadow-xs">
+                    <Upload className="w-3.5 h-3.5 text-[#0A5C36]" />
                     {uploadingPhoto ? "Uploading..." : "Upload New Photo"}
                     <input
                       type="file"
@@ -483,41 +487,41 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
                       className="hidden"
                     />
                   </label>
-                  <p className="text-[10px] text-slate-400">Supports standard JPEG, PNG, or WEBP images.</p>
+                  <p className="text-[10px] text-slate-500">Supports standard JPEG, PNG, or WEBP images.</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Student Full Name *</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Student Full Name *</label>
                   <input
                     type="text"
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     placeholder="e.g. Ahmad Khan"
-                    className="w-full px-3 py-2 bg-[#080D24] border border-white/10 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-hidden focus:bg-[#0B1028] focus:border-amber-500 transition-all"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-hidden focus:bg-white focus:border-[#0A5C36] transition-all"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Father / Guardian Name *</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Father / Guardian Name *</label>
                   <input
                     type="text"
                     required
                     value={formData.guardianName}
                     onChange={(e) => setFormData({ ...formData, guardianName: e.target.value })}
                     placeholder="e.g. Tariq Khan"
-                    className="w-full px-3 py-2 bg-[#080D24] border border-white/10 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-hidden focus:bg-[#0B1028] focus:border-amber-500 transition-all"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-hidden focus:bg-white focus:border-[#0A5C36] transition-all"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Class Section *</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Class Section *</label>
                   <select
                     value={formData.classSection}
                     onChange={(e) => setFormData({ ...formData, classSection: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#080D24] border border-white/10 rounded-xl text-xs font-bold text-white focus:outline-hidden"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:outline-hidden focus:bg-white focus:border-[#0A5C36]"
                   >
                     {['6-A', '6-B', '7-A', '7-B', '8-A', '8-B', '9-A', '9-B', '10-A', '10-B'].map((sec) => (
                       <option key={sec} value={sec}>Class {sec}</option>
@@ -526,58 +530,58 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Roll Number *</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Roll Number *</label>
                   <input
                     type="text"
                     required
                     value={formData.rollNumber}
                     onChange={(e) => setFormData({ ...formData, rollNumber: e.target.value })}
                     placeholder="e.g. 01"
-                    className="w-full px-3 py-2 bg-[#080D24] border border-white/10 rounded-xl text-xs font-mono text-white placeholder-slate-500 focus:outline-hidden"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono text-slate-900 placeholder-slate-400 focus:outline-hidden focus:bg-white focus:border-[#0A5C36]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Date of Birth *</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Date of Birth *</label>
                   <input
                     type="date"
                     required
                     value={formData.dateOfBirth}
                     onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#080D24] border border-white/10 rounded-xl text-xs text-white focus:outline-hidden"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-hidden focus:bg-white focus:border-[#0A5C36]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Academic Session *</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Academic Session *</label>
                   <input
                     type="text"
                     required
                     value={formData.academicSession}
                     onChange={(e) => setFormData({ ...formData, academicSession: e.target.value })}
                     placeholder="2025-2026"
-                    className="w-full px-3 py-2 bg-[#080D24] border border-white/10 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-hidden focus:bg-[#0B1028]"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-hidden focus:bg-white focus:border-[#0A5C36]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Enrolled Subjects (Comma separated)</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Enrolled Subjects (Comma separated)</label>
                 <input
                   type="text"
                   value={formData.subjectsStr}
                   onChange={(e) => setFormData({ ...formData, subjectsStr: e.target.value })}
-                  className="w-full px-3 py-2 bg-[#080D24] border border-white/10 rounded-xl text-xs text-white focus:outline-hidden focus:bg-[#0B1028]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-hidden focus:bg-white focus:border-[#0A5C36]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Academic Progress</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Academic Progress</label>
                   <select
                     value={formData.academicProgress}
-                    onChange={(e) => setFormData({ ...formData, academicProgress: e.target.value as any })}
-                    className="w-full px-3 py-2 bg-[#080D24] border border-white/10 rounded-xl text-xs text-white font-bold focus:outline-hidden"
+                    onChange={(e) => setFormData({ ...formData, academicProgress: e.target.value as AcademicProgressStatus })}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 font-bold focus:outline-hidden focus:bg-white focus:border-[#0A5C36]"
                   >
                     <option value="Outstanding">Outstanding</option>
                     <option value="Excellent">Excellent</option>
@@ -588,11 +592,11 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Profile Status</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Profile Status</label>
                   <select
                     value={formData.status}
-                    onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
-                    className="w-full px-3 py-2 bg-[#080D24] border border-white/10 rounded-xl text-xs text-white font-bold focus:outline-hidden"
+                    onChange={(e) => setFormData({ ...formData, status: e.target.value as 'active' | 'deactivated' })}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 font-bold focus:outline-hidden focus:bg-white focus:border-[#0A5C36]"
                   >
                     <option value="active">Active</option>
                     <option value="deactivated">Deactivated</option>
@@ -602,42 +606,42 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Student Portal Login Email (Optional)</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Student Portal Login Email (Optional)</label>
                   <input
                     type="email"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="e.g. ahmad.student@gmail.com"
-                    className="w-full px-3 py-2 bg-[#080D24] border border-white/10 rounded-xl text-xs font-mono text-white placeholder-slate-500 focus:outline-hidden focus:bg-[#0B1028]"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono text-slate-900 placeholder-slate-400 focus:outline-hidden focus:bg-white focus:border-[#0A5C36]"
                   />
-                  <p className="text-[10px] text-slate-400 mt-1">Links Email &amp; Password sign-in to this student&apos;s private dashboard.</p>
+                  <p className="text-[10px] text-slate-500 mt-1">Links Email &amp; Password sign-in to this student&apos;s private dashboard.</p>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Result Verification PIN</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Result Verification PIN</label>
                   <input
                     type="text"
                     value={formData.verifiedPin}
                     onChange={(e) => setFormData({ ...formData, verifiedPin: e.target.value })}
                     placeholder="e.g. 1234"
-                    className="w-full px-3 py-2 bg-[#080D24] border border-white/10 rounded-xl text-xs font-mono text-white focus:outline-hidden focus:bg-[#0B1028]"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:outline-hidden focus:bg-white focus:border-[#0A5C36]"
                   />
-                  <p className="text-[10px] text-slate-400 mt-1">Used alongside Date of Birth on Check Results.</p>
+                  <p className="text-[10px] text-slate-500 mt-1">Used alongside Date of Birth on Check Results.</p>
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-white/10 flex justify-end gap-2">
+              <div className="pt-4 border-t border-slate-200 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 bg-[#080D24] border border-white/5 text-slate-300 hover:text-white font-bold text-xs rounded-xl cursor-pointer"
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-lg cursor-pointer transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving || uploadingPhoto}
-                  className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold text-xs rounded-xl shadow cursor-pointer transition-colors"
+                  className="px-5 py-2.5 bg-[#0A5C36] hover:bg-[#074227] disabled:opacity-50 text-white font-bold text-xs rounded-lg shadow-sm cursor-pointer transition-colors"
                 >
                   {saving ? 'Saving...' : editingStudent ? 'Save Profile Updates' : 'Create & Generate Student ID'}
                 </button>
@@ -649,35 +653,35 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
 
       {/* Custom Delete Confirmation Modal */}
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 bg-[#050817]/90 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-[#0A0F24] border border-rose-900/50 text-white rounded-2xl max-w-md w-full p-6 space-y-6 shadow-2xl relative">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-white border border-rose-200 text-slate-900 rounded-2xl max-w-md w-full p-6 space-y-6 shadow-2xl relative">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">
                 <ShieldAlert className="w-5 h-5" />
               </div>
               <div className="space-y-1">
-                <h3 className="font-bold text-base text-white">Delete Student Profile?</h3>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Are you absolutely sure you want to permanently delete <strong className="text-rose-400">{deleteTarget.name}</strong> from the school registry?
+                <h3 className="font-bold text-base text-slate-900">Delete Student Profile?</h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Are you absolutely sure you want to permanently delete <strong className="text-rose-700">{deleteTarget.name}</strong> from the school registry?
                 </p>
-                <p className="text-[10px] text-rose-300 font-semibold italic">
+                <p className="text-[10px] text-rose-600 font-semibold italic">
                   This action is irreversible and will purge all related grades, scores, and timetables.
                 </p>
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-white/10">
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}
-                className="px-4 py-2 bg-[#080D24] border border-white/5 text-slate-300 hover:text-white font-bold text-xs rounded-xl cursor-pointer transition-all"
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-lg cursor-pointer transition-all"
               >
                 Cancel, Keep Record
               </button>
               <button
                 type="button"
                 onClick={confirmDelete}
-                className="px-5 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer"
+                className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-lg shadow-sm transition-all cursor-pointer"
               >
                 Permanently Delete
               </button>

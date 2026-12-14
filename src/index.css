@@ -1,145 +1,91 @@
 @import "tailwindcss";
 
 :root {
-  --bg-primary: #050817;
-  --bg-secondary: #080D24;
-  --bg-section: #0B1028;
-  --bg-card: #0A0F24;
+  --bg-primary: #F6F8F7;
+  --bg-secondary: #FFFFFF;
+  --bg-section: #EFF4F1;
+  --bg-card: #FFFFFF;
 
-  --gold-primary: #FFD21F;
-  --gold-hover: #FFC400;
-  --gold-soft: #E8B923;
+  --emerald-primary: #0A5C36;
+  --emerald-hover: #074227;
+  --emerald-deep: #0B2E22;
+  --gold-primary: #D4AF37;
+  --gold-hover: #C29B27;
 
-  --text-primary: #FFFFFF;
-  --text-secondary: #CBD3E6;
-  --text-muted: #8F9AB3;
+  --text-primary: #0F172A;
+  --text-secondary: #334155;
+  --text-muted: #64748B;
 
-  --border: rgba(255, 255, 255, 0.12);
-  --border-gold: rgba(255, 210, 31, 0.45);
+  --border: #E2E8F0;
+  --border-emerald: rgba(10, 92, 54, 0.25);
 
-  --success: #22C55E;
-  --error: #EF4444;
+  --success: #16A34A;
+  --error: #DC2626;
 }
 
 @layer base {
   body {
     background-color: var(--bg-primary);
-    background-image: radial-gradient(at 0% 0%, rgba(255, 210, 31, 0.03) 0px, transparent 50%),
-                      radial-gradient(at 100% 100%, rgba(255, 210, 31, 0.03) 0px, transparent 50%),
-                      radial-gradient(at 50% 0%, rgba(8, 13, 36, 0.9) 0px, transparent 75%);
-    background-attachment: fixed;
     color: var(--text-primary);
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+    font-family: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
   }
 }
 
-.dark body {
-  background-color: var(--bg-primary);
-  background-image: radial-gradient(at 0% 0%, rgba(255, 210, 31, 0.03) 0px, transparent 50%),
-                    radial-gradient(at 100% 100%, rgba(255, 210, 31, 0.03) 0px, transparent 50%),
-                    radial-gradient(at 50% 0%, rgba(8, 13, 36, 0.9) 0px, transparent 75%);
-  color: var(--text-primary);
-}
-
-/* Custom Frosted Glass Theme Utilities */
+/* Academic Surface Utilities */
 .glass-panel {
-  background: var(--bg-card);
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border);
-  box-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.6), 0 0 15px 0px rgba(255, 210, 31, 0.02);
-}
-
-.dark .glass-panel {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  box-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.6), 0 0 15px 0px rgba(255, 210, 31, 0.02);
+  box-shadow: 0 10px 30px -10px rgba(10, 92, 54, 0.08);
 }
 
 .glass-panel-hover {
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .glass-panel-hover:hover {
-  background: var(--bg-secondary);
-  border-color: var(--border-gold);
-  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.7), 0 0 20px 2px rgba(255, 210, 31, 0.04);
+  border-color: var(--border-emerald);
+  box-shadow: 0 18px 36px -12px rgba(10, 92, 54, 0.14);
   transform: translateY(-2px);
 }
 
-.dark .glass-panel-hover:hover {
-  background: var(--bg-secondary);
-  border-color: var(--border-gold);
-  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.7), 0 0 20px 2px rgba(255, 210, 31, 0.04);
-}
-
-.glass-dark {
-  background: var(--bg-card);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid var(--border);
-  box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.7);
-}
-
-.glass-header {
-  background: var(--bg-primary);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid var(--border);
-}
-
 .glass-input {
-  background: var(--bg-secondary);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid var(--border);
+  background: #F8FAFC;
+  border: 1px solid #CBD5E1;
   transition: all 0.2s ease;
   color: var(--text-primary);
 }
 .glass-input:focus {
-  background: var(--bg-card);
-  border-color: var(--gold-primary);
-  box-shadow: 0 0 0 3px rgba(255, 210, 31, 0.12);
-}
-
-.dark .glass-input {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border);
-  color: var(--text-primary);
-}
-.dark .glass-input:focus {
-  background: var(--bg-card);
-  border-color: var(--gold-primary);
-  box-shadow: 0 0 0 3px rgba(255, 210, 31, 0.12);
-}
-
-.glass-modal {
-  background: var(--bg-secondary);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid var(--border);
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
-}
-
-.dark .glass-modal {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border);
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+  background: #FFFFFF;
+  border-color: var(--emerald-primary);
+  box-shadow: 0 0 0 3px rgba(10, 92, 54, 0.12);
 }
 
 /* Custom Scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--bg-primary);
+  background: #EDF2EF;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 210, 31, 0.25);
+  background: rgba(10, 92, 54, 0.28);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 210, 31, 0.50);
+  background: rgba(10, 92, 54, 0.5);
 }
 
 /* @media print formatting for official physical transcripts */
@@ -197,7 +143,7 @@
     display: flex !important;
   }
   .bg-amber-500 {
-    background-color: #ffd21f !important;
+    background-color: #d4af37 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
@@ -209,4 +155,3 @@ body.print-layout-active footer,
 body.print-layout-active nav {
   display: none !important;
 }
-

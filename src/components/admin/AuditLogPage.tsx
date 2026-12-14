@@ -30,51 +30,51 @@ export const AuditLogPage: React.FC<AuditLogPageProps> = ({ onBack }) => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-slate-900">
       {onBack && (
         <button
           onClick={onBack}
-          className="group inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900 transition-colors bg-white px-3 py-1.5 rounded-lg border border-slate-200/80 shadow-xs cursor-pointer"
+          className="group inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-[#0A5C36] transition-colors bg-white px-3.5 py-2 rounded-lg border border-slate-200 shadow-xs cursor-pointer"
         >
-          <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
+          <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5 text-[#0A5C36]" />
           Back to Admin Dashboard
         </button>
       )}
 
-      <div className="flex justify-between items-center bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-[#0B2E22] text-white p-6 rounded-2xl border border-[#174A38] shadow-md">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Security & Administrative Audit Log</h1>
-          <p className="text-xs text-slate-500">
+          <h1 className="font-display text-2xl font-extrabold text-white tracking-tight">Security &amp; Administrative Audit Log</h1>
+          <p className="text-xs text-emerald-100/80 mt-0.5">
             Real-time security trail recording state mutations, role access checks, and teacher activity.
           </p>
         </div>
-        <div className="flex items-center gap-1.5 px-3 py-1 bg-blue-50 text-blue-700 rounded-full font-bold text-xs border border-blue-200">
+        <div className="flex items-center gap-1.5 px-3 py-1.5 bg-[#D4AF37]/20 text-[#F4E19C] rounded-lg font-bold text-xs border border-[#D4AF37]/30 shrink-0">
           <ShieldCheck className="w-4 h-4" /> System Guard Active
         </div>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-900 text-white uppercase text-[10px] tracking-wider">
+            <thead className="bg-[#0A5C36] text-white uppercase text-[10px] tracking-wider">
               <tr>
-                <th className="p-3">Timestamp</th>
-                <th className="p-3">User</th>
-                <th className="p-3">Role</th>
-                <th className="p-3">Action Performed</th>
-                <th className="p-3">Target Entity</th>
-                <th className="p-3">Details</th>
+                <th className="p-3.5">Timestamp</th>
+                <th className="p-3.5">User</th>
+                <th className="p-3.5">Role</th>
+                <th className="p-3.5">Action Performed</th>
+                <th className="p-3.5">Target Entity</th>
+                <th className="p-3.5">Details</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
               {logs.map((log) => (
                 <tr key={log.id} className="hover:bg-slate-50">
-                  <td className="p-3 font-mono text-slate-500 text-[11px]">{log.timestamp}</td>
-                  <td className="p-3 font-bold text-slate-900">{log.user}</td>
-                  <td className="p-3 font-mono font-semibold text-blue-700">{log.userRole}</td>
-                  <td className="p-3 font-mono font-bold text-slate-800">{log.action}</td>
-                  <td className="p-3 text-slate-700">{log.target}</td>
-                  <td className="p-3 text-slate-500 italic">{log.details || '-'}</td>
+                  <td className="p-3.5 font-mono text-slate-500 text-[11px]">{log.timestamp}</td>
+                  <td className="p-3.5 font-bold text-slate-900">{log.user}</td>
+                  <td className="p-3.5 font-mono font-semibold text-[#0A5C36]">{log.userRole}</td>
+                  <td className="p-3.5 font-mono font-bold text-slate-800">{log.action}</td>
+                  <td className="p-3.5 text-slate-700">{log.target}</td>
+                  <td className="p-3.5 text-slate-500 italic">{log.details || '-'}</td>
                 </tr>
               ))}
             </tbody>

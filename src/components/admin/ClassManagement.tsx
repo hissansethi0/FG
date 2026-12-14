@@ -29,21 +29,21 @@ export const ClassManagement: React.FC<ClassManagementProps> = ({ onOpenSection,
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-slate-900">
       {onBack && (
         <button
           onClick={onBack}
-          className="group inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900 transition-colors bg-white px-3 py-1.5 rounded-lg border border-slate-200/80 shadow-xs cursor-pointer"
+          className="group inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-[#0A5C36] transition-colors bg-white px-3.5 py-2 rounded-lg border border-slate-200 shadow-xs cursor-pointer"
         >
-          <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
+          <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5 text-[#0A5C36]" />
           Back to Admin Dashboard
         </button>
       )}
 
-      <div className="flex justify-between items-center bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+      <div className="flex justify-between items-center bg-[#0B2E22] text-white p-6 rounded-2xl border border-[#174A38] shadow-md">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Class & Section Management</h1>
-          <p className="text-xs text-slate-500">
+          <h1 className="font-display text-2xl font-extrabold text-white tracking-tight">Class &amp; Section Management</h1>
+          <p className="text-xs text-emerald-100/80 mt-0.5">
             Overview of all 10 active class sections (6-A to 10-B) and assigned class teachers.
           </p>
         </div>
@@ -54,14 +54,14 @@ export const ClassManagement: React.FC<ClassManagementProps> = ({ onOpenSection,
           <div
             key={cls.id}
             onClick={() => onOpenSection(cls.id)}
-            className="bg-white border border-slate-200 hover:border-blue-500 rounded-2xl p-5 transition-all shadow-sm cursor-pointer group space-y-3"
+            className="bg-white border border-slate-200 hover:border-[#0A5C36] rounded-2xl p-5 transition-all shadow-xs cursor-pointer group space-y-3"
           >
-            <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-800 font-black text-lg flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#0A5C36] border border-emerald-200 font-black text-base flex items-center justify-center group-hover:bg-[#0A5C36] group-hover:text-white group-hover:border-[#0A5C36] transition-colors">
               {cls.id}
             </div>
 
             <div>
-              <h3 className="font-bold text-slate-900 text-sm group-hover:text-blue-600">{cls.className}</h3>
+              <h3 className="font-bold text-slate-900 text-sm group-hover:text-[#0A5C36]">{cls.className}</h3>
               <p className="text-xs text-slate-500">Section {cls.section}</p>
             </div>
 
@@ -74,7 +74,7 @@ export const ClassManagement: React.FC<ClassManagementProps> = ({ onOpenSection,
               </div>
             </div>
 
-            <div className="pt-2 flex items-center justify-between text-xs font-bold text-blue-600">
+            <div className="pt-2 flex items-center justify-between text-xs font-bold text-[#0A5C36]">
               <span>Open Dashboard</span>
               <ChevronRight className="w-4 h-4" />
             </div>

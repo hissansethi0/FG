@@ -46,9 +46,10 @@ const MainContent: React.FC = () => {
   } = useAuth();
   const [activeTab, setActiveTab] = useState<string>('home');
   const [selectedSectionParam, setSelectedSectionParam] = useState<string>('6-A');
+  const [portalIntent, setPortalIntent] = useState<'staff' | 'student'>('staff');
 
   React.useEffect(() => {
-    document.documentElement.classList.add('dark');
+    document.documentElement.classList.remove('dark');
   }, []);
 
   React.useEffect(() => {
@@ -78,40 +79,55 @@ const MainContent: React.FC = () => {
   }, [user, activeTab]);
 
   const handleNavigateTab = (tab: string, param?: string) => {
-    if (param) {
+    if (param && param.startsWith('scroll:')) {
+      const targetId = param.replace('scroll:', '');
+      setActiveTab(tab);
+      setTimeout(() => {
+        const el = document.getElementById(targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 120);
+      return;
+    }
+
+    if (tab === 'login' && (param === 'student' || param === 'staff')) {
+      setPortalIntent(param);
+    } else if (param && !param.startsWith('scroll:')) {
       setSelectedSectionParam(param);
     }
+
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
-    <div className="min-h-screen flex flex-col font-sans bg-slate-950 text-slate-100 selection:bg-blue-600 selection:text-white">
+    <div className="min-h-screen flex flex-col font-sans bg-[#F6F8F7] text-slate-900 selection:bg-[#0A5C36] selection:text-white">
       <HeaderNavbar activeTab={activeTab} onNavigate={handleNavigateTab} />
 
-      <main className="flex-grow overflow-hidden">
+      <main className="flex-grow overflow-x-clip">
         {accessError && (
           <div className="max-w-3xl mx-auto px-4 pt-6">
-            <div className="bg-rose-950/30 border border-rose-500/40 text-rose-200 rounded-2xl p-4 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg">
+            <div className="bg-rose-50 border border-rose-200 text-rose-900 rounded-xl p-4 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
               <div className="flex items-start gap-2.5">
-                <ShieldAlert className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+                <ShieldAlert className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
                 <div className="space-y-1">
-                  <div className="font-bold text-rose-300">Database Connection Notice</div>
-                  <p className="leading-relaxed">{accessError}</p>
+                  <div className="font-bold text-rose-900">Database Connection Notice</div>
+                  <p className="leading-relaxed text-rose-700">{accessError}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => void retrySyncProfile()}
-                  className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl cursor-pointer inline-flex items-center gap-1"
+                  className="px-3.5 py-1.5 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold rounded-lg cursor-pointer inline-flex items-center gap-1"
                 >
                   <RefreshCw className="w-3.5 h-3.5" /> Retry
                 </button>
                 <button
                   type="button"
                   onClick={() => setAccessError(null)}
-                  className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl cursor-pointer"
+                  className="px-3 py-1.5 bg-white border border-rose-200 hover:bg-rose-100 text-rose-800 font-bold rounded-lg cursor-pointer"
                 >
                   Dismiss
                 </button>
@@ -123,10 +139,10 @@ const MainContent: React.FC = () => {
           {activeTab === 'home' && (
             <motion.div
               key="home"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
             >
               <HomePage onNavigate={handleNavigateTab} />
             </motion.div>
@@ -135,10 +151,10 @@ const MainContent: React.FC = () => {
           {activeTab === 'check-result' && (
             <motion.div
               key="check-result"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
             >
               <CheckResultPage />
             </motion.div>
@@ -147,10 +163,10 @@ const MainContent: React.FC = () => {
           {activeTab === 'news' && (
             <motion.div
               key="news"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
             >
               <NewsPage />
             </motion.div>
@@ -159,10 +175,10 @@ const MainContent: React.FC = () => {
           {activeTab === 'about' && (
             <motion.div
               key="about"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
             >
               <AboutPage />
             </motion.div>
@@ -171,10 +187,10 @@ const MainContent: React.FC = () => {
           {activeTab === 'contact' && (
             <motion.div
               key="contact"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
             >
               <ContactPage />
             </motion.div>
@@ -183,10 +199,10 @@ const MainContent: React.FC = () => {
           {activeTab === 'study-notes' && (
             <motion.div
               key="study-notes"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
             >
               <StudyNotesPage onBack={() => handleNavigateTab('home')} />
             </motion.div>
@@ -195,42 +211,42 @@ const MainContent: React.FC = () => {
           {activeTab === 'login' && (
             <motion.div
               key="login"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
             >
-              <LoginPage onSuccessNavigate={handleNavigateTab} />
+              <LoginPage onSuccessNavigate={handleNavigateTab} initialTab={portalIntent} />
             </motion.div>
           )}
 
           {activeTab === 'pending-verification' && user && (
             <motion.div
               key="pending-verification"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
               className="max-w-lg mx-auto px-4 py-14"
             >
-              <div className="bg-[#0A0F24] border border-amber-500/30 rounded-3xl p-8 text-center space-y-5 shadow-2xl">
-                <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto">
+              <div className="bg-white border border-amber-200 rounded-2xl p-8 text-center space-y-5 shadow-lg">
+                <div className="w-14 h-14 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
                   <ShieldAlert className="w-7 h-7" />
                 </div>
                 <div className="space-y-2">
-                  <h2 className="text-xl font-black text-white">Account Pending School Verification</h2>
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    You are signed in as <span className="font-mono text-amber-300 font-bold">{user.email}</span>, which is not yet linked to a Faculty Teacher or Student profile in the school registry.
+                  <h2 className="text-xl font-extrabold text-slate-900">Account Pending School Verification</h2>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    You are signed in as <span className="font-mono text-[#0A5C36] font-bold">{user.email}</span>, which is not yet linked to a Faculty Teacher or Student profile in the school registry.
                   </p>
-                  <p className="text-xs text-slate-400 leading-relaxed">
-                    Please ask the School Administrator (<span className="font-mono text-amber-400">hissansethi0@gmail.com</span>) to add your registered email to your Teacher or Student profile, then sign in again.
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    Please ask the School Administrator (<span className="font-mono text-[#0A5C36] font-semibold">hissansethi0@gmail.com</span>) to assign your portal role, then sign in again.
                   </p>
                 </div>
                 <div className="flex flex-wrap justify-center gap-3 pt-2">
                   <button
                     type="button"
                     onClick={() => handleNavigateTab('check-result')}
-                    className="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-full inline-flex items-center gap-1.5 cursor-pointer"
+                    className="px-4 py-2.5 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold text-xs rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Search className="w-4 h-4" />
                     Public Result Lookup
@@ -241,7 +257,7 @@ const MainContent: React.FC = () => {
                       void logout();
                       handleNavigateTab('home');
                     }}
-                    className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-full inline-flex items-center gap-1.5 cursor-pointer border border-white/10"
+                    className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-lg inline-flex items-center gap-1.5 cursor-pointer border border-slate-200"
                   >
                     <LogOut className="w-4 h-4" />
                     Sign Out
@@ -254,10 +270,10 @@ const MainContent: React.FC = () => {
           {activeTab === 'security-test' && (
             <motion.div
               key="security-test"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
             >
               <SecurityTestPage />
             </motion.div>
@@ -267,10 +283,10 @@ const MainContent: React.FC = () => {
           {activeTab === 'admin-dashboard' && (
             <motion.div
               key="admin-dashboard"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
               className="max-w-7xl mx-auto px-4 py-8"
             >
               <AdminDashboard onNavigateTab={handleNavigateTab} />
@@ -280,10 +296,10 @@ const MainContent: React.FC = () => {
           {activeTab === 'admin-section-dashboard' && (
             <motion.div
               key="admin-section-dashboard"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
               className="max-w-7xl mx-auto px-4 py-8"
             >
               <SectionDashboard
@@ -296,10 +312,10 @@ const MainContent: React.FC = () => {
           {activeTab === 'admin-students' && (
             <motion.div
               key="admin-students"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
               className="max-w-7xl mx-auto px-4 py-8"
             >
               <StudentManagement onBack={() => handleNavigateTab('admin-dashboard')} />
@@ -309,10 +325,10 @@ const MainContent: React.FC = () => {
           {activeTab === 'admin-teachers' && (
             <motion.div
               key="admin-teachers"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
               className="max-w-7xl mx-auto px-4 py-8"
             >
               <TeacherManagement onBack={() => handleNavigateTab('admin-dashboard')} />
@@ -322,10 +338,10 @@ const MainContent: React.FC = () => {
           {activeTab === 'admin-classes' && (
             <motion.div
               key="admin-classes"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
               className="max-w-7xl mx-auto px-4 py-8"
             >
               <ClassManagement
@@ -338,10 +354,10 @@ const MainContent: React.FC = () => {
           {activeTab === 'admin-timetables' && (
             <motion.div
               key="admin-timetables"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
               className="max-w-7xl mx-auto px-4 py-8"
             >
               <TimetableManagement onBack={() => handleNavigateTab('admin-dashboard')} />
@@ -351,10 +367,10 @@ const MainContent: React.FC = () => {
           {activeTab === 'admin-results' && (
             <motion.div
               key="admin-results"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
               className="max-w-7xl mx-auto px-4 py-8"
             >
               <ResultManagement onBack={() => handleNavigateTab('admin-dashboard')} />
@@ -364,10 +380,10 @@ const MainContent: React.FC = () => {
           {activeTab === 'admin-news' && (
             <motion.div
               key="admin-news"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
               className="max-w-7xl mx-auto px-4 py-8"
             >
               <NewsManagement onBack={() => handleNavigateTab('admin-dashboard')} />
@@ -377,10 +393,10 @@ const MainContent: React.FC = () => {
           {activeTab === 'admin-audit-logs' && (
             <motion.div
               key="admin-audit-logs"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
               className="max-w-7xl mx-auto px-4 py-8"
             >
               <AuditLogPage onBack={() => handleNavigateTab('admin-dashboard')} />
@@ -390,10 +406,10 @@ const MainContent: React.FC = () => {
           {activeTab === 'admin-users' && (
             <motion.div
               key="admin-users"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
               className="max-w-7xl mx-auto px-4 py-8"
             >
               <UserAccessManagement onBack={() => handleNavigateTab('admin-dashboard')} />
@@ -404,10 +420,10 @@ const MainContent: React.FC = () => {
           {activeTab === 'teacher-dashboard' && (
             <motion.div
               key="teacher-dashboard"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
               className="max-w-7xl mx-auto px-4 py-8"
             >
               <TeacherDashboard />
@@ -418,10 +434,10 @@ const MainContent: React.FC = () => {
           {activeTab === 'student-dashboard' && (
             <motion.div
               key="student-dashboard"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
               className="max-w-7xl mx-auto px-4 py-8"
             >
               <StudentDashboard />

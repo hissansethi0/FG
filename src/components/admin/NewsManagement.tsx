@@ -104,17 +104,17 @@ export const NewsManagement: React.FC<NewsManagementProps> = ({ onBack }) => {
       {onBack && (
         <button
           onClick={onBack}
-          className="group inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900 transition-colors bg-white px-3 py-1.5 rounded-lg border border-slate-200/80 shadow-xs cursor-pointer"
+          className="group inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-[#0A5C36] transition-colors bg-white px-3.5 py-2 rounded-lg border border-slate-200 shadow-xs cursor-pointer"
         >
-          <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
+          <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5 text-[#0A5C36]" />
           Back to Admin Dashboard
         </button>
       )}
 
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-[#0B2E22] text-white p-6 rounded-2xl border border-[#174A38] shadow-md">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">News & Announcements Management</h1>
-          <p className="text-xs text-slate-500">
+          <h1 className="font-display text-2xl font-extrabold text-white tracking-tight">News &amp; Announcements Management</h1>
+          <p className="text-xs text-emerald-100/80 mt-0.5">
             Publish school events, FBISE examination date sheets, and official notices to the public portal.
           </p>
         </div>
@@ -125,7 +125,7 @@ export const NewsManagement: React.FC<NewsManagementProps> = ({ onBack }) => {
               setActionError(null);
               setIsModalOpen(true);
             }}
-            className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2.5 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-bold text-xs rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <Plus className="w-4 h-4" /> Publish Announcement
           </button>
@@ -151,7 +151,7 @@ export const NewsManagement: React.FC<NewsManagementProps> = ({ onBack }) => {
                 />
               )}
               <div className="flex justify-between items-center text-xs">
-                <span className="font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded uppercase">
+                <span className="font-bold text-[#0A5C36] bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded uppercase">
                   {item.category}
                 </span>
                 <span className="text-slate-400 font-mono text-[11px]">{item.displayDate || item.createdAt}</span>
@@ -318,7 +318,7 @@ export const NewsManagement: React.FC<NewsManagementProps> = ({ onBack }) => {
                 <button
                   type="submit"
                   disabled={uploadingPhoto || saving}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow cursor-pointer flex items-center gap-1"
+                  className="px-4 py-2 bg-[#0A5C36] hover:bg-[#074227] disabled:opacity-50 text-white text-xs font-bold rounded-lg shadow-sm cursor-pointer flex items-center gap-1 transition-colors"
                 >
                   {uploadingPhoto ? 'Uploading Photo...' : saving ? 'Publishing...' : 'Publish Announcement'}
                 </button>

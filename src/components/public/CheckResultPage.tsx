@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { store, hashVerificationValue } from '../../lib/store';
 import { PublicResultCard } from '../../types';
+import { FgeiCrestBadge } from '../common/FgeiCrestBadge';
 import {
   Search,
   ShieldCheck,
@@ -137,11 +138,9 @@ export const CheckResultPage: React.FC = () => {
   if (isPrintView && resultCard && selectedExam) {
     return (
       <div className="min-h-screen bg-white text-slate-900 p-4 sm:p-8 font-sans antialiased selection:bg-slate-200">
-        <div className="fixed top-0 left-0 right-0 bg-slate-900 text-white p-3.5 flex flex-wrap justify-between items-center gap-3 print:hidden z-50 shadow-lg">
+        <div className="fixed top-0 left-0 right-0 bg-[#072B1B] text-white p-3.5 flex flex-wrap justify-between items-center gap-3 print:hidden z-50 shadow-lg">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded bg-amber-500 text-slate-950 font-black text-xs flex items-center justify-center">
-              FG
-            </div>
+            <FgeiCrestBadge className="w-7 h-7" />
             <span className="text-xs font-bold tracking-tight">Print-Ready Academic Transcript</span>
           </div>
           <div className="flex items-center gap-2 text-xs">
@@ -154,14 +153,14 @@ export const CheckResultPage: React.FC = () => {
                   setPrintError('Please use your device screenshot or browser menu to print.');
                 }
               }}
-              className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg transition-all cursor-pointer"
+              className="px-3.5 py-1.5 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-bold rounded-lg transition-all cursor-pointer"
             >
               Print / Save PDF
             </button>
             <button
               type="button"
               onClick={() => setIsPrintView(false)}
-              className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-lg transition-all cursor-pointer"
+              className="px-3.5 py-1.5 bg-white/15 hover:bg-white/25 text-white font-bold rounded-lg transition-all cursor-pointer"
             >
               Exit Layout
             </button>
@@ -171,10 +170,10 @@ export const CheckResultPage: React.FC = () => {
         <div className="max-w-3xl mx-auto my-12 p-6 sm:p-10 border-2 border-slate-900 rounded-lg space-y-8 bg-white shadow-xs">
           <div className="text-center pb-6 border-b-2 border-slate-900 space-y-1">
             <h1 className="text-2xl font-black tracking-tight uppercase">
-              FG Public (Boys) School Peshawar Cantt
+              FG Public High School (Boys) Peshawar Cantt
             </h1>
             <p className="text-xs text-slate-600 font-semibold tracking-wide">
-              Khyber Road Peshawar Cantt • Federal Directorate of Education
+              Khyber Road Peshawar Cantt • FGEI (C/G) Directorate
             </p>
             <div className="inline-block px-3 py-1 bg-slate-100 border border-slate-300 text-[10px] font-black uppercase tracking-widest mt-2 rounded">
               Official Statement of Marks (Verified)
@@ -301,7 +300,7 @@ export const CheckResultPage: React.FC = () => {
               <div className="text-center font-mono text-[9px] text-slate-400 bg-slate-100 p-2 rounded border border-slate-200">
                 VERIFIED SECURE ID: {resultCard.studentId.toUpperCase()}-{selectedExam.id.toUpperCase()}
                 <br />
-                FG FEDERAL EDUCATION REGISTRY
+                FGEI (C/G) DIRECTORATE REGISTRY
               </div>
               <div className="text-right">
                 <span className="block border-t border-slate-400 pt-1 font-bold w-36 text-center">
@@ -316,23 +315,25 @@ export const CheckResultPage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-10 space-y-8 text-white">
-      <div className="text-center space-y-3 max-w-2xl mx-auto">
-        <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-500/10 text-amber-300 text-xs font-bold uppercase tracking-wider border border-amber-500/20 backdrop-blur-md">
-          <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
-          Official Student Verification Portal
+    <div className="max-w-5xl mx-auto px-4 py-10 space-y-8 text-slate-900">
+      <div className="text-center space-y-2.5 max-w-2xl mx-auto">
+        <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-[#0A5C36]">
+          <ShieldCheck className="w-4 h-4 text-[#0A5C36]" />
+          <span>Official Student Verification Portal</span>
         </div>
-        <h1 className="text-3xl font-black text-white tracking-tight">Check Student Academic Results</h1>
-        <p className="text-sm text-slate-300">
-          Enter your unique Student ID (e.g. <span className="font-mono font-bold text-amber-400">950123</span>) to retrieve your verified Firebase Realtime Database transcript.
+        <h1 className="font-display text-3xl font-extrabold text-slate-900 tracking-tight">
+          Check Student Academic Results
+        </h1>
+        <p className="text-sm text-slate-600">
+          Enter your unique Student ID (e.g. <span className="font-mono font-bold text-[#0A5C36]">950123</span>) to retrieve your verified Firebase Realtime Database transcript.
         </p>
       </div>
 
-      <div className="bg-[#0A0F24] border border-white/12 rounded-3xl p-6 sm:p-8 shadow-lg max-w-2xl mx-auto">
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-md max-w-2xl mx-auto">
         <form onSubmit={handleSearch} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
-              Unique Student ID <span className="text-amber-400">*</span>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              Unique Student ID <span className="text-rose-600">*</span>
             </label>
             <div className="relative">
               <input
@@ -340,7 +341,7 @@ export const CheckResultPage: React.FC = () => {
                 value={studentIdInput}
                 onChange={(e) => setStudentIdInput(e.target.value)}
                 placeholder="e.g. 950123"
-                className="w-full pl-10 pr-4 py-3 bg-[#080D24] border border-white/12 rounded-2xl text-white font-mono font-bold text-sm focus:bg-[#0B1028] focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 uppercase tracking-wider transition-all"
+                className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-mono font-bold text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0A5C36]/20 focus:border-[#0A5C36] uppercase tracking-wider transition-all"
                 required
               />
               <Search className="w-5 h-5 text-slate-400 absolute left-3 top-3.5" />
@@ -349,18 +350,18 @@ export const CheckResultPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wide">
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5 uppercase tracking-wide">
                 Date of Birth (Optional Verification)
               </label>
               <input
                 type="date"
                 value={dobInput}
                 onChange={(e) => setDobInput(e.target.value)}
-                className="w-full h-[46px] min-h-[46px] block px-3.5 bg-[#080D24] border border-white/12 rounded-2xl text-white text-xs focus:bg-[#0B1028] focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all cursor-pointer [&::-webkit-calendar-picker-indicator]:invert [&::-webkit-calendar-picker-indicator]:opacity-80 appearance-none text-left"
+                className="w-full h-[46px] min-h-[46px] block px-3.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0A5C36]/20 focus:border-[#0A5C36] transition-all cursor-pointer appearance-none text-left"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wide">
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5 uppercase tracking-wide">
                 Security PIN (Optional)
               </label>
               <input
@@ -368,7 +369,7 @@ export const CheckResultPage: React.FC = () => {
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value)}
                 placeholder="e.g. 1234"
-                className="w-full h-[46px] min-h-[46px] block px-3.5 bg-[#080D24] border border-white/12 rounded-2xl text-white text-xs focus:bg-[#0B1028] focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 font-mono transition-all"
+                className="w-full h-[46px] min-h-[46px] block px-3.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0A5C36]/20 focus:border-[#0A5C36] font-mono transition-all"
               />
             </div>
           </div>
@@ -376,7 +377,7 @@ export const CheckResultPage: React.FC = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm rounded-full shadow-lg shadow-amber-500/20 hover:shadow-amber-500/35 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+            className="w-full py-3.5 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold text-sm rounded-lg shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
             {loading ? (
               <>
@@ -385,7 +386,7 @@ export const CheckResultPage: React.FC = () => {
               </>
             ) : (
               <>
-                <Search className="w-4.5 h-4.5 text-slate-950 stroke-[3]" />
+                <Search className="w-4.5 h-4.5 stroke-[2.5]" />
                 Check Student Result
               </>
             )}
@@ -394,8 +395,8 @@ export const CheckResultPage: React.FC = () => {
       </div>
 
       {errorMsg && (
-        <div className="max-w-2xl mx-auto bg-rose-950/20 border border-rose-900/50 text-rose-300 p-4 rounded-xl flex items-start gap-3 text-xs sm:text-sm">
-          <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+        <div className="max-w-2xl mx-auto bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-xl flex items-start gap-3 text-xs sm:text-sm">
+          <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
           <div>
             <div className="font-bold">Result Lookup Failed</div>
             <div>{errorMsg}</div>
@@ -406,23 +407,21 @@ export const CheckResultPage: React.FC = () => {
       {resultCard && (
         <div
           id="verified-result-section"
-          className="bg-[#0A0F24] border border-white/12 rounded-3xl shadow-xl overflow-hidden print:shadow-none print:border-none scroll-mt-8"
+          className="bg-white border border-slate-200 rounded-2xl shadow-lg overflow-hidden print:shadow-none print:border-none scroll-mt-8"
         >
-          <div className="bg-gradient-to-r from-[#050817] via-[#080D24] to-[#0A0F24] text-white p-6 sm:p-8 border-b-4 border-amber-500 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div className="bg-[#0A5C36] text-white p-6 sm:p-8 border-b-4 border-[#D4AF37] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
-              <div className="flex items-center gap-2 mb-1">
-                <div className="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 font-black text-sm flex items-center justify-center">
-                  FG
-                </div>
-                <span className="text-xs text-amber-400 font-bold uppercase tracking-widest">
+              <div className="flex items-center gap-2.5 mb-1.5">
+                <FgeiCrestBadge className="w-8 h-8" />
+                <span className="text-xs text-[#D4AF37] font-bold uppercase tracking-widest">
                   Official Academic Transcript
                 </span>
               </div>
-              <h2 className="text-xl sm:text-2xl font-black tracking-tight">
-                FG PUBLIC (BOYS) SCHOOL PESHAWAR CANTT
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight">
+                FG PUBLIC HIGH SCHOOL (BOYS) PESHAWAR CANTT
               </h2>
-              <p className="text-xs text-slate-300 mt-0.5">
-                Khyber Road Peshawar Cantt • Federal Directorate of Education
+              <p className="text-xs text-emerald-100 mt-0.5">
+                Khyber Road Peshawar Cantt • FGEI (C/G) Directorate
               </p>
             </div>
 
@@ -431,20 +430,20 @@ export const CheckResultPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsPrintView(true)}
-                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-amber-400 font-bold text-xs rounded-full flex items-center gap-1.5 shadow-sm transition-all cursor-pointer border border-white/10"
+                  className="px-4 py-2 bg-white/15 hover:bg-white/25 text-white font-bold text-xs rounded-lg flex items-center gap-1.5 transition-all cursor-pointer border border-white/25"
                 >
-                  <FileText className="w-4 h-4" /> View Print-Ready Layout
+                  <FileText className="w-4 h-4 text-[#D4AF37]" /> View Print-Ready Layout
                 </button>
                 <button
                   type="button"
                   onClick={handlePrint}
-                  className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-full flex items-center gap-1.5 shadow-md transition-all cursor-pointer"
+                  className="px-4 py-2 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-bold text-xs rounded-lg flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
                 >
                   <Printer className="w-4 h-4" /> Print / Save PDF
                 </button>
               </div>
               {printError && (
-                <div className="bg-amber-500/10 border border-amber-500/30 text-amber-300 px-3 py-1.5 rounded-lg text-[10px] font-semibold max-w-xs text-left sm:text-right">
+                <div className="bg-white/10 border border-white/20 text-emerald-50 px-3 py-1.5 rounded-lg text-[10px] font-semibold max-w-xs text-left sm:text-right">
                   {printError}
                 </div>
               )}
@@ -452,51 +451,54 @@ export const CheckResultPage: React.FC = () => {
           </div>
 
           <div className="p-6 sm:p-8 space-y-8">
-            <div className="bg-[#080D24] border border-white/10 rounded-2xl p-5 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
               <div className="md:col-span-3 flex justify-center">
-                <img
-                  src={
-                    resultCard.photoUrl ||
-                    'https://images.unsplash.com/photo-1544717305-2782549b5136?w=400&auto=format&fit=crop&q=80'
-                  }
-                  alt={resultCard.studentName}
-                  className="w-28 h-28 rounded-xl object-cover border-2 border-amber-500/30 shadow-md"
-                  referrerPolicy="no-referrer"
-                />
+                {resultCard.photoUrl ? (
+                  <img
+                    src={resultCard.photoUrl}
+                    alt={resultCard.studentName}
+                    className="w-28 h-28 rounded-xl object-cover border-2 border-[#0A5C36]/30 shadow-sm bg-white"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <div className="w-28 h-28 rounded-xl bg-[#0A5C36] text-white font-display font-extrabold text-3xl flex items-center justify-center border-2 border-[#D4AF37] shadow-sm">
+                    {resultCard.studentName.charAt(0).toUpperCase()}
+                  </div>
+                )}
               </div>
 
               <div className="md:col-span-9 grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
                 <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Student Name</span>
-                  <span className="font-bold text-white text-sm">{resultCard.studentName}</span>
+                  <span className="text-slate-500 block text-[10px] uppercase font-bold">Student Name</span>
+                  <span className="font-bold text-slate-900 text-sm">{resultCard.studentName}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Student ID</span>
-                  <span className="font-mono font-bold text-amber-400 text-sm">{resultCard.studentId}</span>
+                  <span className="text-slate-500 block text-[10px] uppercase font-bold">Student ID</span>
+                  <span className="font-mono font-bold text-[#0A5C36] text-sm">{resultCard.studentId}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Father / Guardian</span>
-                  <span className="font-semibold text-white">{resultCard.guardianName}</span>
+                  <span className="text-slate-500 block text-[10px] uppercase font-bold">Father / Guardian</span>
+                  <span className="font-semibold text-slate-900">{resultCard.guardianName}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Class &amp; Section</span>
-                  <span className="font-bold text-white">Class {resultCard.classSection}</span>
+                  <span className="text-slate-500 block text-[10px] uppercase font-bold">Class &amp; Section</span>
+                  <span className="font-bold text-slate-900">Class {resultCard.classSection}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Roll Number</span>
-                  <span className="font-mono font-bold text-white">{resultCard.rollNumber}</span>
+                  <span className="text-slate-500 block text-[10px] uppercase font-bold">Roll Number</span>
+                  <span className="font-mono font-bold text-slate-900">{resultCard.rollNumber}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Academic Session</span>
-                  <span className="font-semibold text-white">{resultCard.academicSession}</span>
+                  <span className="text-slate-500 block text-[10px] uppercase font-bold">Academic Session</span>
+                  <span className="font-semibold text-slate-900">{resultCard.academicSession}</span>
                 </div>
               </div>
             </div>
 
             {resultCard.exams.length > 0 ? (
               <div className="space-y-6">
-                <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-3">
-                  <span className="text-xs font-bold text-slate-300 uppercase tracking-wider mr-2">
+                <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+                  <span className="text-xs font-bold text-slate-600 uppercase tracking-wider mr-2">
                     Available Exams:
                   </span>
                   {resultCard.exams.map((exam) => (
@@ -506,8 +508,8 @@ export const CheckResultPage: React.FC = () => {
                       onClick={() => setSelectedExam(exam)}
                       className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                         selectedExam?.id === exam.id
-                          ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/10'
-                          : 'bg-[#080D24] text-slate-300 hover:bg-[#0B1028] border border-white/10'
+                          ? 'bg-[#0A5C36] text-white shadow-xs'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
                       }`}
                     >
                       {exam.examName}
@@ -517,9 +519,9 @@ export const CheckResultPage: React.FC = () => {
 
                 {selectedExam && (
                   <div className="space-y-6">
-                    <div className="overflow-x-auto border border-white/10 rounded-xl">
+                    <div className="overflow-x-auto border border-slate-200 rounded-xl">
                       <table className="w-full text-left text-xs">
-                        <thead className="bg-[#080D24] text-amber-400 uppercase text-[10px] tracking-wider border-b border-white/10">
+                        <thead className="bg-[#0A5C36] text-white uppercase text-[10px] tracking-wider">
                           <tr>
                             <th className="p-3">Subject</th>
                             <th className="p-3 text-right">Obtained Marks</th>
@@ -528,42 +530,42 @@ export const CheckResultPage: React.FC = () => {
                             <th className="p-3">Remarks</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-white/5">
+                        <tbody className="divide-y divide-slate-200">
                           {selectedExam.scores.map((score, idx) => (
-                            <tr key={idx} className={idx % 2 === 0 ? 'bg-[#0A0F24]' : 'bg-[#080D24]/60'}>
-                              <td className="p-3 font-bold text-white">{score.subjectName}</td>
-                              <td className="p-3 text-right font-mono font-bold text-white">{score.obtainedMarks}</td>
-                              <td className="p-3 text-right font-mono text-slate-400">{score.totalMarks}</td>
+                            <tr key={idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'}>
+                              <td className="p-3 font-bold text-slate-900">{score.subjectName}</td>
+                              <td className="p-3 text-right font-mono font-bold text-slate-900">{score.obtainedMarks}</td>
+                              <td className="p-3 text-right font-mono text-slate-500">{score.totalMarks}</td>
                               <td className="p-3 text-center">
                                 <span
                                   className={`inline-block px-2 py-0.5 rounded font-mono font-bold text-[11px] ${
                                     score.grade.startsWith('A')
-                                      ? 'bg-amber-500/10 text-amber-400'
-                                      : 'bg-white/10 text-white'
+                                      ? 'bg-[#0A5C36]/10 text-[#0A5C36]'
+                                      : 'bg-slate-100 text-slate-800'
                                   }`}
                                 >
                                   {score.grade}
                                 </span>
                               </td>
-                              <td className="p-3 text-slate-300 italic">{score.remarks || '-'}</td>
+                              <td className="p-3 text-slate-600 italic">{score.remarks || '-'}</td>
                             </tr>
                           ))}
                         </tbody>
-                        <tfoot className="bg-[#080D24] border-t-2 border-white/10 font-bold text-white">
+                        <tfoot className="bg-slate-50 border-t-2 border-slate-300 font-bold text-slate-900">
                           <tr>
                             <td className="p-3 text-sm">TOTAL SCORE</td>
-                            <td className="p-3 text-right text-sm font-mono text-amber-400">
+                            <td className="p-3 text-right text-sm font-mono text-[#0A5C36]">
                               {selectedExam.totalObtained}
                             </td>
-                            <td className="p-3 text-right text-sm font-mono text-slate-400">
+                            <td className="p-3 text-right text-sm font-mono text-slate-500">
                               {selectedExam.totalMax}
                             </td>
                             <td className="p-3 text-center">
-                              <span className="bg-amber-500 text-slate-950 px-2 py-1 rounded text-xs font-extrabold shadow-sm">
+                              <span className="bg-[#D4AF37] text-[#072B1B] px-2.5 py-1 rounded text-xs font-extrabold">
                                 {selectedExam.grade}
                               </span>
                             </td>
-                            <td className="p-3 text-xs text-slate-300">
+                            <td className="p-3 text-xs text-slate-700">
                               Percentage: <strong>{selectedExam.percentage}%</strong>
                             </td>
                           </tr>
@@ -572,47 +574,49 @@ export const CheckResultPage: React.FC = () => {
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                      <div className="bg-[#080D24] border border-white/10 p-4 rounded-xl text-center">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Percentage</span>
-                        <span className="text-2xl font-black text-amber-400">{selectedExam.percentage}%</span>
+                      <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl text-center">
+                        <span className="text-[10px] font-bold text-slate-500 uppercase block">Percentage</span>
+                        <span className="text-2xl font-black text-[#0A5C36] font-mono">{selectedExam.percentage}%</span>
                       </div>
-                      <div className="bg-[#080D24] border border-white/10 p-4 rounded-xl text-center">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Overall Grade</span>
-                        <span className="text-2xl font-black text-white">{selectedExam.grade}</span>
+                      <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl text-center">
+                        <span className="text-[10px] font-bold text-slate-500 uppercase block">Overall Grade</span>
+                        <span className="text-2xl font-black text-slate-900">{selectedExam.grade}</span>
                       </div>
-                      <div className="bg-[#080D24] border border-white/10 p-4 rounded-xl text-center">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Class Position</span>
-                        <span className="text-2xl font-black text-amber-400">{selectedExam.position || 'N/A'}</span>
+                      <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl text-center">
+                        <span className="text-[10px] font-bold text-slate-500 uppercase block">Class Position</span>
+                        <span className="text-2xl font-black text-[#0A5C36] font-mono">{selectedExam.position || 'N/A'}</span>
                       </div>
-                      <div className="bg-[#080D24] border border-white/10 p-4 rounded-xl text-center">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Status</span>
-                        <span className="text-2xl font-black text-white">{selectedExam.status}</span>
+                      <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl text-center">
+                        <span className="text-[10px] font-bold text-slate-500 uppercase block">Status</span>
+                        <span className={`text-2xl font-black ${selectedExam.status === 'Fail' ? 'text-rose-600' : 'text-emerald-700'}`}>
+                          {selectedExam.status}
+                        </span>
                       </div>
                     </div>
 
-                    <div className="bg-[#080D24] border border-white/10 rounded-2xl p-5 space-y-3">
+                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-3">
                       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                        <h4 className="font-bold text-white text-xs uppercase tracking-wider flex items-center gap-2">
-                          <FileText className="w-4 h-4 text-amber-400" />
+                        <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-2">
+                          <FileText className="w-4 h-4 text-[#0A5C36]" />
                           Official Result Status &amp; Controller Remarks
                         </h4>
                         {selectedExam.status === 'Fail' ? (
-                          <span className="bg-rose-950/30 text-rose-400 text-[10px] font-bold px-2 py-0.5 rounded-full border border-rose-900/50">
+                          <span className="bg-rose-50 text-rose-700 text-[10px] font-bold px-2.5 py-0.5 rounded border border-rose-200">
                             FAIL DUE TO SUBJECT FAILURES
                           </span>
                         ) : (
-                          <span className="bg-amber-500/10 text-amber-400 text-[10px] font-bold px-2 py-0.5 rounded-full border border-amber-500/20">
+                          <span className="bg-emerald-50 text-[#0A5C36] text-[10px] font-bold px-2.5 py-0.5 rounded border border-emerald-200">
                             PASSED &amp; PROMOTED
                           </span>
                         )}
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="bg-[#0A0F24] p-3.5 rounded-xl border border-white/10 shadow-xs">
-                          <span className="text-[10px] text-slate-400 uppercase font-bold block mb-1">
+                        <div className="bg-white p-3.5 rounded-xl border border-slate-200">
+                          <span className="text-[10px] text-slate-500 uppercase font-bold block mb-1">
                             Subject Failures
                           </span>
-                          <span className="text-xs font-semibold text-slate-200">
+                          <span className="text-xs font-semibold text-slate-800">
                             {(() => {
                               const fails = selectedExam.scores.filter((s) => {
                                 const obt = Number(s.obtainedMarks);
@@ -626,13 +630,13 @@ export const CheckResultPage: React.FC = () => {
                           </span>
                         </div>
 
-                        <div className="bg-[#0A0F24] p-3.5 rounded-xl border border-white/10 shadow-xs">
-                          <span className="text-[10px] text-slate-400 uppercase font-bold block mb-1">
+                        <div className="bg-white p-3.5 rounded-xl border border-slate-200">
+                          <span className="text-[10px] text-slate-500 uppercase font-bold block mb-1">
                             Controller Remarks
                           </span>
                           <span
                             className={`text-xs font-bold ${
-                              selectedExam.status === 'Fail' ? 'text-rose-400' : 'text-slate-200'
+                              selectedExam.status === 'Fail' ? 'text-rose-700' : 'text-slate-900'
                             }`}
                           >
                             {selectedExam.remarks ||
@@ -643,16 +647,16 @@ export const CheckResultPage: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="bg-[#0A0F24] p-3.5 rounded-xl border border-white/10 shadow-xs">
-                        <span className="text-[10px] text-slate-400 uppercase font-bold block mb-1">
+                      <div className="bg-white p-3.5 rounded-xl border border-slate-200">
+                        <span className="text-[10px] text-slate-500 uppercase font-bold block mb-1">
                           Class Teacher Academic Report
                         </span>
-                        <p className="text-xs text-slate-300 italic">
+                        <p className="text-xs text-slate-700 italic">
                           "{resultCard.progressNotes || 'Consistently shows active interest in classwork and adheres to school discipline.'}"
                         </p>
                       </div>
 
-                      <div className="text-[10px] text-slate-400 text-right font-semibold">
+                      <div className="text-[10px] text-slate-500 text-right font-semibold">
                         Controller of Examinations • Federal Board of Intermediate &amp; Secondary Education
                       </div>
                     </div>
@@ -660,8 +664,8 @@ export const CheckResultPage: React.FC = () => {
                 )}
               </div>
             ) : (
-              <div className="bg-amber-950/20 border border-amber-900/40 text-amber-300 p-6 rounded-xl text-center text-xs">
-                <AlertCircle className="w-8 h-8 text-amber-500 mx-auto mb-2" />
+              <div className="bg-amber-50 border border-amber-200 text-amber-900 p-6 rounded-xl text-center text-xs">
+                <AlertCircle className="w-8 h-8 text-amber-600 mx-auto mb-2" />
                 <div className="font-bold text-sm">No Published Results Found</div>
                 <div>
                   Results for student {resultCard.studentName} ({resultCard.studentId}) are currently being compiled by the examination branch.

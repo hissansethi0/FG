@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { store } from '../../lib/store';
 import { formatErrorMessage } from '../../lib/firebase';
 import { TimetableEntry, Teacher } from '../../types';
-import { Calendar, Plus, Clock, School, BookOpen, UserCheck, X, ArrowLeft } from 'lucide-react';
+import { Plus, X, ArrowLeft } from 'lucide-react';
 
 interface TimetableManagementProps {
   onBack?: () => void;
@@ -84,29 +84,31 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-slate-900">
       {onBack && (
         <button
+          type="button"
           onClick={onBack}
-          className="group inline-flex items-center gap-1.5 text-xs font-bold text-slate-200 hover:text-white transition-colors bg-[#0A0F24] px-3 py-1.5 rounded-lg border border-white/10 shadow-xs cursor-pointer"
+          className="group inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-[#0A5C36] transition-colors bg-white px-3.5 py-2 rounded-lg border border-slate-200 shadow-xs cursor-pointer"
         >
-          <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5 text-amber-400" />
+          <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5 text-[#0A5C36]" />
           Back to Admin Dashboard
         </button>
       )}
 
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-[#0A0F24] p-6 rounded-2xl border border-white/10 shadow-sm">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
         <div>
-          <h1 className="text-2xl font-black text-white tracking-tight">Class Timetable Scheduler</h1>
-          <p className="text-xs text-slate-300 mt-0.5 font-normal">
+          <h1 className="font-display text-2xl font-extrabold text-slate-900 tracking-tight">Class Timetable Scheduler</h1>
+          <p className="text-xs text-slate-600 mt-0.5 font-normal">
             Create and manage period schedules for all 10 class sections (6-A to 10-B).
           </p>
         </div>
 
         {user?.role === 'ADMIN' && (
           <button
+            type="button"
             onClick={() => setIsModalOpen(true)}
-            className="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl shadow flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="px-4 py-2.5 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold text-xs rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" /> Add Period Slot
           </button>
@@ -114,12 +116,12 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
       </div>
 
       {/* Class Section Selector */}
-      <div className="bg-[#0A0F24] p-4 rounded-2xl border border-white/10 shadow-sm flex items-center gap-3">
-        <span className="text-xs font-bold text-slate-300 uppercase">Select Class Section:</span>
+      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex items-center gap-3">
+        <span className="text-xs font-bold text-slate-700 uppercase">Select Class Section:</span>
         <select
           value={selectedClassSection}
           onChange={(e) => setSelectedClassSection(e.target.value)}
-          className="px-3 py-2 bg-[#080D24] border border-white/10 text-white rounded-xl text-xs font-bold focus:outline-hidden"
+          className="px-3 py-2 bg-slate-50 border border-slate-300 text-slate-900 rounded-lg text-xs font-bold focus:outline-none focus:border-[#0A5C36]"
         >
           {['6-A', '6-B', '7-A', '7-B', '8-A', '8-B', '9-A', '9-B', '10-A', '10-B'].map((sec) => (
             <option key={sec} value={sec}>Class Section {sec}</option>
@@ -128,15 +130,15 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
       </div>
 
       {/* Timetable Matrix Table */}
-      <div className="bg-[#0A0F24] border border-white/10 rounded-2xl overflow-hidden shadow-sm">
-        <div className="p-4 bg-[#080D24] text-white font-bold text-sm flex justify-between items-center border-b border-white/10">
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+        <div className="p-4 bg-slate-50 text-slate-900 font-bold text-sm flex justify-between items-center border-b border-slate-200">
           <span>Schedule Matrix for Class {selectedClassSection}</span>
-          <span className="text-xs font-mono text-amber-400">{filteredTimetable.length} Periods Scheduled</span>
+          <span className="text-xs font-mono text-[#0A5C36]">{filteredTimetable.length} Periods Scheduled</span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#0A0F24] text-amber-400 uppercase text-[10px] tracking-wider border-b border-white/10">
+            <thead className="bg-[#0A5C36] text-white uppercase text-[10px] tracking-wider">
               <tr>
                 <th className="p-3">Day</th>
                 <th className="p-3">Time Period</th>
@@ -145,20 +147,20 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
                 <th className="p-3">Classroom / Lab</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/10">
+            <tbody className="divide-y divide-slate-200">
               {filteredTimetable.length > 0 ? (
                 filteredTimetable.map((tt) => (
-                  <tr key={tt.id} className="hover:bg-[#080D24] transition-colors">
-                    <td className="p-3 font-bold text-white">{tt.day}</td>
-                    <td className="p-3 font-mono text-slate-300">{tt.startTime} - {tt.endTime}</td>
-                    <td className="p-3 font-bold text-amber-400">{tt.subject}</td>
-                    <td className="p-3 text-slate-200 font-medium">{tt.teacherName}</td>
-                    <td className="p-3 font-mono text-slate-400">{tt.room}</td>
+                  <tr key={tt.id} className="hover:bg-slate-50 transition-colors">
+                    <td className="p-3 font-bold text-slate-900">{tt.day}</td>
+                    <td className="p-3 font-mono text-slate-600">{tt.startTime} - {tt.endTime}</td>
+                    <td className="p-3 font-bold text-[#0A5C36]">{tt.subject}</td>
+                    <td className="p-3 text-slate-800 font-medium">{tt.teacherName}</td>
+                    <td className="p-3 font-mono text-slate-500">{tt.room}</td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-slate-400 italic font-normal">
+                  <td colSpan={5} className="p-8 text-center text-slate-500 italic font-normal">
                     No timetable schedule entries created for Section {selectedClassSection} yet.
                   </td>
                 </tr>
@@ -170,28 +172,28 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
 
       {/* Add Slot Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-[#050817]/85 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0A0F24] border border-white/12 text-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex justify-between items-center border-b border-white/10 pb-3">
-              <h3 className="font-bold text-white text-base">Schedule Period Slot</h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white cursor-pointer transition-colors">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div className="flex justify-between items-center border-b border-slate-200 pb-3">
+              <h3 className="font-display font-bold text-slate-900 text-base">Schedule Period Slot</h3>
+              <button type="button" onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-700 cursor-pointer transition-colors">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {errorMsg && (
-              <div className="bg-rose-950/20 border border-rose-900/50 text-rose-300 p-3 rounded-xl text-xs">
+              <div className="bg-rose-50 border border-rose-200 text-rose-800 p-3 rounded-xl text-xs">
                 {errorMsg}
               </div>
             )}
 
             <form onSubmit={handleAddSchedule} className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Class Section</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Class Section</label>
                 <select
                   value={formData.classSection}
                   onChange={(e) => setFormData({ ...formData, classSection: e.target.value })}
-                  className="w-full px-3 py-2 bg-[#080D24] border border-white/10 text-white rounded-xl text-xs font-bold focus:outline-hidden"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 text-slate-900 rounded-lg text-xs font-bold focus:outline-none"
                 >
                   {['6-A', '6-B', '7-A', '7-B', '8-A', '8-B', '9-A', '9-B', '10-A', '10-B'].map((sec) => (
                     <option key={sec} value={sec}>Class {sec}</option>
@@ -200,11 +202,11 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Day of Week</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Day of Week</label>
                 <select
                   value={formData.day}
-                  onChange={(e) => setFormData({ ...formData, day: e.target.value as any })}
-                  className="w-full px-3 py-2 bg-[#080D24] border border-white/10 text-white rounded-xl text-xs focus:outline-hidden"
+                  onChange={(e) => setFormData({ ...formData, day: e.target.value as TimetableEntry['day'] })}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 text-slate-900 rounded-lg text-xs focus:outline-none"
                 >
                   {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d) => (
                     <option key={d} value={d}>{d}</option>
@@ -214,42 +216,42 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Start Time</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Start Time</label>
                   <input
                     type="time"
                     value={formData.startTime}
                     onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#080D24] border border-white/10 text-white rounded-xl text-xs font-mono focus:outline-hidden"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 text-slate-900 rounded-lg text-xs font-mono focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">End Time</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">End Time</label>
                   <input
                     type="time"
                     value={formData.endTime}
                     onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#080D24] border border-white/10 text-white rounded-xl text-xs font-mono focus:outline-hidden"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 text-slate-900 rounded-lg text-xs font-mono focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Subject</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Subject</label>
                 <input
                   type="text"
                   required
                   value={formData.subject}
                   onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                  className="w-full px-3 py-2 bg-[#080D24] border border-white/10 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-hidden focus:bg-[#0B1028]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:bg-white"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Teacher</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Teacher</label>
                 <select
                   value={formData.teacherId}
                   onChange={(e) => handleTeacherChange(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#080D24] border border-white/10 text-white rounded-xl text-xs focus:outline-hidden"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 text-slate-900 rounded-lg text-xs focus:outline-none"
                 >
                   {teachers.length === 0 ? (
                     <option value="">School Faculty (No registered teachers yet)</option>
@@ -262,29 +264,29 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Room / Lab</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Room / Lab</label>
                 <input
                   type="text"
                   required
                   value={formData.room}
                   onChange={(e) => setFormData({ ...formData, room: e.target.value })}
                   placeholder="Room 6A or Computer Lab"
-                  className="w-full px-3 py-2 bg-[#080D24] border border-white/10 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-hidden focus:bg-[#0B1028]"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:bg-white"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 border-t border-white/10 pt-3">
+              <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 bg-[#080D24] border border-white/5 text-slate-300 hover:text-white font-bold text-xs rounded-xl cursor-pointer"
+                  className="px-4 py-2 bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs rounded-lg cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold text-xs rounded-xl shadow cursor-pointer transition-colors"
+                  className="px-5 py-2 bg-[#0A5C36] hover:bg-[#074227] disabled:opacity-50 text-white font-bold text-xs rounded-lg shadow cursor-pointer transition-colors"
                 >
                   {saving ? 'Adding...' : 'Add Schedule Slot'}
                 </button>

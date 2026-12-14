@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { store } from '../../lib/store';
+import { useAuth } from '../../context/AuthContext';
 import { Announcement, ClassSection } from '../../types';
+import campusHeroImg from '../../assets/images/campus_hero_peshawar_1797259816226.jpg';
 import {
   Search, BookOpen, ShieldCheck, ArrowRight,
-  Bell, CheckCircle2, ChevronRight, Sparkles, Calendar,
-  Shield, UserCheck
+  GraduationCap, Presentation, ChevronRight, Calendar, CheckCircle2, MapPin
 } from 'lucide-react';
 
 interface HomePageProps {
@@ -12,8 +13,10 @@ interface HomePageProps {
 }
 
 export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
+  const { user } = useAuth();
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [classes, setClasses] = useState<ClassSection[]>([]);
+  const [quickStudentId, setQuickStudentId] = useState('');
 
   useEffect(() => {
     setAnnouncements(store.getAnnouncements(true).slice(0, 3));
@@ -24,201 +27,234 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
     });
   }, []);
 
-  return (
-    <div className="space-y-16 pb-16">
-      {/* Hero Section */}
-      <section className="relative bg-gradient-to-br from-[#050817] via-[#080D24] to-[#0B1028] text-white overflow-hidden pt-12 pb-20 px-4 sm:px-6 lg:px-8 border-b border-white/10 shadow-xl">
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#FFD21F_1px,transparent_1px)] [background-size:16px_16px]"></div>
-        
-        <div className="max-w-7xl mx-auto relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          <div className="lg:col-span-7 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-400/20 text-amber-300 text-xs font-semibold uppercase tracking-wider backdrop-blur-md">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
-              Federal Directorate of Education Peshawar
-            </div>
+  const scrollToSection = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight text-white">
-              Empowering Better Education Through <span className="bg-clip-text text-transparent bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400">Smart School Management</span>
+  const handleEnterPortal = (target: 'student' | 'teacher' | 'admin') => {
+    if (user) {
+      if (target === 'admin' && user.role === 'ADMIN') {
+        onNavigate('admin-dashboard');
+        return;
+      }
+      if (target === 'teacher' && user.role === 'TEACHER') {
+        onNavigate('teacher-dashboard');
+        return;
+      }
+      if (target === 'student' && user.role === 'STUDENT') {
+        onNavigate('student-dashboard');
+        return;
+      }
+    }
+    onNavigate('login', target === 'student' ? 'student' : 'staff');
+  };
+
+  const handleQuickResultSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanId = quickStudentId.trim();
+    if (cleanId) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('id', cleanId);
+      window.history.replaceState({}, '', url.toString());
+    }
+    onNavigate('check-result');
+  };
+
+  return (
+    <div className="space-y-16 sm:space-y-20 pb-20 bg-[#F6F8F7]">
+      {/* Hero Banner with Overlapping Portal Edge */}
+      <section className="relative bg-[#0A5C36] text-white overflow-hidden pt-14 pb-32 sm:pt-20 sm:pb-36 lg:min-h-[540px] flex items-center">
+        {/* Campus Photograph Background */}
+        <img
+          src={campusHeroImg}
+          alt="FG Public High School (Boys) Khyber Road Peshawar Cantt historic red-brick building and uniformed students"
+          className="absolute inset-0 w-full h-full object-cover object-center"
+        />
+        {/* Deep Emerald Scrim for Crisp Headline Contrast */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(90deg, rgba(7, 66, 39, 0.96) 0%, rgba(10, 92, 54, 0.84) 44%, rgba(10, 92, 54, 0.34) 78%, rgba(7, 43, 27, 0.22) 100%)'
+          }}
+        />
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full relative z-10">
+          <div className="max-w-2xl space-y-5">
+            <div className="w-14 h-1 bg-[#D4AF37] rounded-full" />
+
+            <h1 className="font-display text-3xl sm:text-5xl lg:text-[50px] font-extrabold tracking-tight leading-[1.12] text-white drop-shadow-sm">
+              Nurturing Leaders of Tomorrow, Rooted in Excellence
             </h1>
 
-            <p className="text-base sm:text-lg text-slate-300 leading-relaxed font-normal max-w-2xl">
-              Welcome to the official management portal of <strong className="text-white">FG PUBLIC (BOYS) SCHOOL KHYBER ROAD PESHAWAR CANTT</strong>. Fostering academic rigor, military discipline, and digital transparency.
+            <p className="text-base sm:text-lg text-emerald-50/95 leading-relaxed font-normal max-w-xl">
+              Established to provide world-class education under FGEI (C/G)
             </p>
 
-            {/* Quick Action Buttons */}
-            <div className="flex flex-wrap items-center gap-4 pt-2">
+            <div className="flex flex-wrap items-center gap-3.5 pt-2">
               <button
-                onClick={() => onNavigate('check-result')}
-                className="px-6 py-3.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm rounded-full shadow-lg shadow-amber-500/20 hover:shadow-amber-500/35 transition-all flex items-center gap-2"
+                type="button"
+                onClick={() => scrollToSection('academics-section')}
+                className="px-6 py-3 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-bold text-sm rounded-lg shadow-lg shadow-black/20 transition-all cursor-pointer inline-flex items-center gap-2"
               >
-                <Search className="w-4 h-4 text-slate-950 stroke-[3]" />
-                Check Student Result
+                <span>Explore Academics</span>
               </button>
 
               <button
-                onClick={() => onNavigate('news')}
-                className="px-6 py-3.5 bg-white/10 hover:bg-white/20 text-white font-semibold text-sm rounded-full border border-white/20 backdrop-blur-md transition-all flex items-center gap-2"
+                type="button"
+                onClick={() => scrollToSection('campus-tour-section')}
+                className="px-6 py-3 bg-white/10 hover:bg-white/20 text-white font-semibold text-sm rounded-lg border border-white/80 backdrop-blur-xs transition-all cursor-pointer"
               >
-                <Bell className="w-4 h-4 text-amber-400" />
-                School News & Notices
+                Campus Tour
               </button>
-
-              <button
-                onClick={() => onNavigate('login')}
-                className="px-6 py-3.5 bg-amber-950/20 hover:bg-amber-950/40 text-amber-300 font-semibold text-sm rounded-full border border-amber-500/30 backdrop-blur-md transition-all flex items-center gap-2"
-              >
-                <ShieldCheck className="w-4 h-4 text-amber-400" />
-                Staff / Student Portal
-              </button>
-            </div>
-
-            {/* Badges */}
-            <div className="pt-6 border-t border-white/10 grid grid-cols-3 gap-4 text-xs text-slate-300">
-              <div>
-                <span className="block font-bold text-white text-base">10 Sections</span>
-                Class 6-A to 10-B
-              </div>
-              <div>
-                <span className="block font-bold text-white text-base">100% Secure</span>
-                Server-side RBAC rules
-              </div>
-              <div>
-                <span className="block font-bold text-white text-base">Instant Results</span>
-                Student ID Verification
-              </div>
-            </div>
-          </div>
-
-          {/* Hero Card Visual */}
-          <div className="lg:col-span-5 bg-[#0A0F24] border border-white/12 rounded-2xl p-6 shadow-2xl backdrop-blur-2xl relative">
-            <div className="absolute -top-3 -right-3 bg-amber-500 text-slate-950 text-[10px] font-black uppercase px-3 py-1 rounded-full shadow-md">
-              Federal Board Affiliated
-            </div>
-
-            <div className="flex items-center gap-4 pb-4 border-b border-white/10">
-              <div className="w-14 h-14 rounded-2xl bg-amber-500 flex items-center justify-center text-slate-950 font-black text-2xl shadow-lg ring-2 ring-amber-400 shrink-0">
-                FG
-              </div>
-              <div>
-                <h2 className="font-bold text-white text-sm">FG PUBLIC (BOYS) SCHOOL</h2>
-                <p className="text-xs text-slate-400">Khyber Road Peshawar Cantt</p>
-                <span className="text-[10px] text-amber-400 font-mono mt-0.5 block">Status: Active Academic Session 2025-2026</span>
-              </div>
-            </div>
-
-            <div className="py-4 space-y-3">
-              <div className="bg-white/5 p-3.5 rounded-xl border border-white/10 backdrop-blur-md flex items-center justify-between">
-                <div>
-                  <div className="text-xs text-slate-300">Unique Result Lookup</div>
-                  <div className="text-sm font-bold text-white">Enter Student ID e.g. 950123</div>
-                </div>
-                <button
-                  onClick={() => onNavigate('check-result')}
-                  className="p-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-full transition-all text-xs font-bold px-4 shadow-[0_0_10px_rgba(245,158,11,0.15)]"
-                >
-                  Verify
-                </button>
-              </div>
-
-              <div className="bg-white/5 p-3.5 rounded-xl border border-white/10 backdrop-blur-md">
-                <div className="text-xs text-slate-300 mb-1">Class Section Dashboards</div>
-                <div className="text-xs text-amber-400 font-mono font-medium">
-                  6-A • 6-B • 7-A • 7-B • 8-A • 8-B • 9-A • 9-B • 10-A • 10-B
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-amber-950/10 border border-amber-900/30 rounded-xl p-3 text-xs text-amber-300 flex items-center gap-2 backdrop-blur-md">
-              <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
-              <span>Strict teacher isolation: Teachers only access assigned sections.</span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 🔐 Direct Portal Entry Point for Admins and Teachers */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-[#0A0F24] border border-white/12 rounded-3xl p-6 sm:p-8 shadow-xl space-y-6">
-          <div className="border-b border-white/10 pb-4">
-            <span className="text-xs font-bold uppercase tracking-wider text-amber-400">Administrative Access Hub</span>
-            <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight mt-1">
-              🔐 Teachers &amp; Administrators Control Panels
-            </h2>
-            <p className="text-slate-300 text-xs mt-1 leading-relaxed">
-              FG Public School Peshawar enforces strict Role-Based Access Control (RBAC). Below are the dedicated evaluator portals. **Administrators have exclusive authority to add student profiles, upload photos, and assign faculty.**
-            </p>
+      {/* Role-Based Portals Section — 3 Elevated Overlapping Cards */}
+      <section
+        id="portals-section"
+        className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-28 sm:-mt-32 relative z-20 scroll-mt-24"
+      >
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* 1. STUDENTS PORTAL (White Card with Emerald Accents) */}
+          <div className="bg-white border border-slate-200/90 text-slate-900 rounded-xl p-7 shadow-xl shadow-slate-900/10 flex flex-col items-center text-center justify-between gap-5 hover:-translate-y-1 transition-all duration-200">
+            <div className="space-y-3 flex flex-col items-center">
+              <div className="w-12 h-12 rounded-xl bg-[#0A5C36]/10 text-[#0A5C36] flex items-center justify-center">
+                <GraduationCap className="w-6 h-6 stroke-[2]" />
+              </div>
+              <h2 className="font-display font-extrabold text-base tracking-wide text-[#0A5C36] uppercase">
+                STUDENTS PORTAL
+              </h2>
+              <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed max-w-[26ch]">
+                Schedules, Exams, Results, Digital Library &amp; Learning Resources
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleEnterPortal('student')}
+              className="px-6 py-2.5 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold text-xs rounded-lg shadow-sm transition-colors cursor-pointer"
+            >
+              Enter Portal
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Admin Card */}
-            <div className="bg-[#080D24] text-white rounded-2xl p-5 shadow-lg border border-white/10 flex flex-col justify-between space-y-4 hover:border-amber-500/30 transition-all">
-              <div className="space-y-2">
-                <div className="flex justify-between items-start">
-                  <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 font-bold flex items-center justify-center">
-                    <Shield className="w-5 h-5" />
-                  </div>
-                  <span className="text-[9px] font-bold bg-amber-500 text-slate-950 px-2.5 py-0.5 rounded-full uppercase">
-                    Admin Portal
-                  </span>
-                </div>
-                <h3 className="font-extrabold text-white text-base">Principal / Admin</h3>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Principal administrative terminal linked to <span className="font-mono text-amber-400 font-bold">hissansethi0@gmail.com</span>. Access student enrollments, teacher files, results matrix, and security audit logs.
-                </p>
+          {/* 2. TEACHERS PORTAL (Emerald Green Card) */}
+          <div className="bg-[#0A5C36] border border-[#147A4B] text-white rounded-xl p-7 shadow-xl shadow-[#0A5C36]/25 flex flex-col items-center text-center justify-between gap-5 hover:-translate-y-1 transition-all duration-200">
+            <div className="space-y-3 flex flex-col items-center">
+              <div className="w-12 h-12 rounded-xl bg-white/15 text-[#D4AF37] flex items-center justify-center">
+                <Presentation className="w-6 h-6 stroke-[2]" />
               </div>
-              <button
-                onClick={() => onNavigate('login')}
-                className="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-full transition-all flex items-center justify-center gap-1.5 shadow-md shadow-amber-500/20"
-              >
-                Access Admin Portal <ArrowRight className="w-4 h-4 stroke-[2.5]" />
-              </button>
+              <h2 className="font-display font-extrabold text-base tracking-wide text-white uppercase">
+                TEACHERS PORTAL
+              </h2>
+              <p className="text-xs sm:text-[13px] text-emerald-50/90 leading-relaxed max-w-[26ch]">
+                Attendance Grading, Syllabus Planner &amp; Academic Portal
+              </p>
             </div>
 
-            {/* Teacher Ali Card */}
-            <div className="bg-[#080D24] text-white rounded-2xl p-5 shadow-lg border border-white/10 flex flex-col justify-between space-y-4 hover:border-amber-500/30 transition-all">
-              <div className="space-y-2">
-                <div className="flex justify-between items-start">
-                  <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 font-bold flex items-center justify-center">
-                    <UserCheck className="w-5 h-5 text-amber-400" />
-                  </div>
-                  <span className="text-[9px] font-bold bg-amber-950/40 text-amber-300 px-2.5 py-0.5 rounded-full uppercase border border-amber-900/40">
-                    Faculty Access
-                  </span>
-                </div>
-                <h3 className="font-extrabold text-white text-base">Sir Muhammad Ali (Math)</h3>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Enforces strict data isolation. This teacher account can only manage exams, enter results, and submit remarks for Class **6-A, 6-B, and 7-A**.
-                </p>
+            <button
+              type="button"
+              onClick={() => handleEnterPortal('teacher')}
+              className="px-6 py-2.5 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-extrabold text-xs rounded-lg shadow-sm transition-colors cursor-pointer"
+            >
+              Enter Portal
+            </button>
+          </div>
+
+          {/* 3. ADMINS PORTAL (Dark Slate-Green Card) */}
+          <div className="bg-[#0B2E22] border border-[#174A38] text-white rounded-xl p-7 shadow-xl shadow-slate-950/25 flex flex-col items-center text-center justify-between gap-5 hover:-translate-y-1 transition-all duration-200">
+            <div className="space-y-3 flex flex-col items-center">
+              <div className="w-12 h-12 rounded-xl bg-white/10 text-[#D4AF37] flex items-center justify-center">
+                <ShieldCheck className="w-6 h-6 stroke-[2]" />
               </div>
-              <button
-                onClick={() => onNavigate('login')}
-                className="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-full transition-all flex items-center justify-center gap-1.5 shadow-md shadow-amber-500/20"
-              >
-                Access Math Faculty <ArrowRight className="w-4 h-4 text-slate-950 stroke-[2.5]" />
-              </button>
+              <h2 className="font-display font-extrabold text-base tracking-wide text-white uppercase">
+                ADMINS PORTAL
+              </h2>
+              <p className="text-xs sm:text-[13px] text-emerald-100/85 leading-relaxed max-w-[26ch]">
+                Management, Admissions, Records &amp; Campus Governance
+              </p>
             </div>
 
-            {/* Teacher Shahzad Card */}
-            <div className="bg-[#080D24] text-white rounded-2xl p-5 shadow-lg border border-white/10 flex flex-col justify-between space-y-4 hover:border-amber-500/30 transition-all">
-              <div className="space-y-2">
-                <div className="flex justify-between items-start">
-                  <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 font-bold flex items-center justify-center">
-                    <UserCheck className="w-5 h-5 text-amber-400" />
-                  </div>
-                  <span className="text-[9px] font-bold bg-amber-950/40 text-amber-300 px-2.5 py-0.5 rounded-full uppercase border border-amber-900/40">
-                    Faculty Access
-                  </span>
-                </div>
-                <h3 className="font-extrabold text-white text-base">Sir Shahzad Khattak (Science)</h3>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Restricted view: Can only add timetable details and input science/general subjects remarks and term marks for Classes **9-A, 9-B, and 10-A**.
-                </p>
+            <button
+              type="button"
+              onClick={() => handleEnterPortal('admin')}
+              className="px-6 py-2.5 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-extrabold text-xs rounded-lg shadow-sm transition-colors cursor-pointer"
+            >
+              Enter Portal
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Academics Hub: Instant Result Verification & Digital Library */}
+      <section id="academics-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          {/* Quick Student Result Lookup */}
+          <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm flex flex-col justify-between gap-6">
+            <div className="space-y-2">
+              <div className="text-[11px] font-bold uppercase tracking-widest text-[#0A5C36]">
+                Public Academic Verification
+              </div>
+              <h2 className="font-display text-2xl font-extrabold text-slate-900 tracking-tight">
+                Instant Online Student Result Lookup
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Parents and students can verify official FBISE-aligned term mark sheets and printable transcripts using any unique Student ID (such as <span className="font-mono font-bold text-[#0A5C36]">950123</span>).
+              </p>
+            </div>
+
+            <form onSubmit={handleQuickResultSubmit} className="flex flex-col sm:flex-row gap-3">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" />
+                <input
+                  type="text"
+                  value={quickStudentId}
+                  onChange={(e) => setQuickStudentId(e.target.value)}
+                  placeholder="Enter Student ID (e.g. 950123)"
+                  className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-lg text-xs sm:text-sm font-mono font-semibold text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[#0A5C36] focus:ring-2 focus:ring-[#0A5C36]/15"
+                />
               </div>
               <button
-                onClick={() => onNavigate('login')}
-                className="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-full transition-all flex items-center justify-center gap-1.5 shadow-md shadow-amber-500/20"
+                type="submit"
+                className="px-6 py-3 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold text-xs sm:text-sm rounded-lg shadow-xs transition-colors cursor-pointer inline-flex items-center justify-center gap-2 shrink-0"
               >
-                Access Science Faculty <ArrowRight className="w-4 h-4 text-slate-950 stroke-[2.5]" />
+                <span>Check Result</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </form>
+          </div>
+
+          {/* Study Notes & Key Books Vault */}
+          <div className="lg:col-span-5 bg-[#0A5C36] text-white rounded-xl p-6 sm:p-8 shadow-sm flex flex-col justify-between gap-6 border border-[#147A4B]">
+            <div className="space-y-2">
+              <div className="text-[11px] font-bold uppercase tracking-widest text-[#D4AF37]">
+                Digital Learning Resources
+              </div>
+              <h2 className="font-display text-2xl font-extrabold text-white tracking-tight">
+                Class Notes &amp; Key Books Library
+              </h2>
+              <p className="text-xs sm:text-sm text-emerald-50/90 leading-relaxed">
+                Access curated FBISE &amp; KPK textbook solutions, solved physics numericals, mathematics exercises, and exam prep guides for Classes 6 through 12.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-white/15">
+              <span className="text-xs text-emerald-100 font-medium">
+                Classes 6–12 • Free Study PDFs
+              </span>
+              <button
+                type="button"
+                onClick={() => onNavigate('study-notes')}
+                className="px-5 py-2.5 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-extrabold text-xs rounded-lg shadow-sm transition-colors cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <BookOpen className="w-4 h-4" />
+                <span>Browse Study Notes</span>
               </button>
             </div>
           </div>
@@ -226,122 +262,143 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       </section>
 
       {/* 10 Class Sections Showcase */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 mb-8">
+      <section id="sections-showcase" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 mb-7">
           <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-amber-400">Academic Structure</div>
-            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+            <div className="text-[11px] font-bold uppercase tracking-widest text-[#0A5C36]">
+              Academic Structure
+            </div>
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">
               10 Class Section Dashboards (6-A to 10-B)
             </h2>
-            <p className="text-slate-300 text-sm mt-1">
-              Every section maintains a dedicated academic, result, and timetable dashboard.
+            <p className="text-slate-600 text-xs sm:text-sm mt-1">
+              Every class section maintains a dedicated academic roster, result matrix, and timetable schedule.
             </p>
           </div>
           <button
-            onClick={() => onNavigate('login')}
-            className="text-xs font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1 bg-[#0A0F24] px-4 py-2 rounded-full border border-white/10 shadow-sm"
+            type="button"
+            onClick={() => handleEnterPortal('admin')}
+            className="text-xs font-bold text-[#0A5C36] hover:text-[#074227] flex items-center gap-1 bg-white px-4 py-2 rounded-lg border border-slate-200 shadow-xs cursor-pointer transition-colors"
           >
-            Access Section Dashboards <ChevronRight className="w-4 h-4 text-amber-400" />
+            <span>Access Section Dashboards</span>
+            <ChevronRight className="w-4 h-4" />
           </button>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
           {classes.map((sec) => (
-            <div
+            <button
+              type="button"
               key={sec.id}
-              onClick={() => onNavigate('login')}
-              className="bg-[#0A0F24] border border-white/10 hover:border-amber-500/45 rounded-2xl p-4 transition-all hover:shadow-lg hover:-translate-y-0.5 cursor-pointer group"
+              onClick={() =>
+                user?.role === 'ADMIN'
+                  ? onNavigate('admin-section-dashboard', sec.id)
+                  : handleEnterPortal('teacher')
+              }
+              className="text-left bg-white border border-slate-200 hover:border-[#0A5C36] rounded-xl p-4 transition-all hover:shadow-md hover:-translate-y-0.5 cursor-pointer group"
             >
-              <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-300 font-bold text-xs flex items-center justify-center mb-3 group-hover:bg-amber-500 group-hover:text-slate-950 transition-colors shadow-sm">
+              <div className="w-9 h-9 rounded-lg bg-[#0A5C36]/10 text-[#0A5C36] font-mono font-bold text-xs flex items-center justify-center mb-3 group-hover:bg-[#0A5C36] group-hover:text-white transition-colors">
                 {sec.id}
               </div>
-              <h3 className="font-bold text-white text-sm group-hover:text-amber-400">
-                {sec.className} - Section {sec.section}
+              <h3 className="font-bold text-slate-900 text-sm group-hover:text-[#0A5C36]">
+                {sec.className} — {sec.section}
               </h3>
-              <p className="text-[11px] text-slate-400 mt-1 truncate">{sec.classTeacherName || 'Unassigned'}</p>
-              <span className="inline-block mt-3 text-[10px] font-semibold text-amber-400 group-hover:underline">
+              <p className="text-[11px] text-slate-500 mt-1 truncate">
+                {sec.classTeacherName || 'Faculty Assigned'}
+              </p>
+              <span className="inline-block mt-3 text-[11px] font-bold text-[#0A5C36] group-hover:underline">
                 View Dashboard →
               </span>
-            </div>
+            </button>
           ))}
         </div>
       </section>
 
-      {/* About School Summary */}
-      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 bg-[#0A0F24] p-8 sm:p-12 rounded-3xl border border-white/10 shadow-lg text-center flex flex-col items-center">
-        <div className="space-y-4 max-w-2xl">
-          <span className="text-xs font-bold uppercase tracking-wider text-amber-400">History &amp; Excellence</span>
-          <h2 className="text-2xl sm:text-3xl font-black text-white leading-tight">
-            A Legacy of Discipline &amp; Academic Superiority
-          </h2>
-          <p className="text-slate-300 text-sm leading-relaxed font-normal">
-            Situated on Khyber Road, Peshawar Cantt, FG Public (Boys) School operates under the Federal Directorate of Education, Islamabad. We nurture young men into ethical leaders, innovative thinkers, and patriotic citizens through rigorous academics, modern sports facilities, and comprehensive character building.
-          </p>
-          <div className="flex flex-wrap justify-center gap-4 text-xs font-medium text-slate-300 pt-2">
-            <span className="flex items-center gap-1.5 bg-[#080D24] px-3 py-1.5 rounded-full border border-white/10">
-              <CheckCircle2 className="w-4 h-4 text-amber-400" />
-              FBISE Affiliated
-            </span>
-            <span className="flex items-center gap-1.5 bg-[#080D24] px-3 py-1.5 rounded-full border border-white/10">
-              <CheckCircle2 className="w-4 h-4 text-amber-400" />
-              Modern Science Labs
-            </span>
-            <span className="flex items-center gap-1.5 bg-[#080D24] px-3 py-1.5 rounded-full border border-white/10">
-              <CheckCircle2 className="w-4 h-4 text-amber-400" />
-              Automated Portals
-            </span>
+      {/* Admissions & Campus Tour Section */}
+      <section
+        id="admissions-section"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24"
+      >
+        <div
+          id="campus-tour-section"
+          className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm grid grid-cols-1 lg:grid-cols-12 scroll-mt-24"
+        >
+          <div className="lg:col-span-5 relative min-h-[260px] bg-[#0B2E22]">
+            <img
+              src={campusHeroImg}
+              alt="FG Public High School Peshawar Cantt Campus Grounds"
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#072B1B]/80 via-transparent to-transparent" />
+            <div className="absolute bottom-4 left-4 right-4 text-white flex items-center gap-2 text-xs font-semibold">
+              <MapPin className="w-4 h-4 text-[#D4AF37] shrink-0" />
+              <span>Khyber Road, Opposite Army Stadium, Peshawar Cantt</span>
+            </div>
           </div>
-          <div className="pt-4">
-            <button
-              onClick={() => onNavigate('about')}
-              className="text-xs font-bold text-slate-950 bg-amber-500 hover:bg-amber-400 px-6 py-3 rounded-full transition-all shadow-md shadow-amber-500/20"
-            >
-              Read Full School History
-            </button>
-          </div>
-        </div>
-      </section>
 
-      {/* Study Notes & Key Books Library Promotion Banner */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-gradient-to-r from-[#050817] via-[#080D24] to-[#0A0F24] rounded-3xl p-6 sm:p-10 shadow-xl border border-white/10 relative overflow-hidden text-white">
-          <div className="absolute top-0 right-0 w-72 h-72 bg-amber-500/5 rounded-full blur-3xl pointer-events-none"></div>
-          
-          <div className="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-6">
-            <div className="space-y-3 text-center lg:text-left max-w-3xl">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 backdrop-blur-md text-amber-300 text-[10px] font-black uppercase tracking-wider rounded-full border border-amber-500/20">
-                <Sparkles className="w-3 h-3 text-amber-300" /> New: Exam Prep Vault
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight text-white">
-                Class Notes &amp; Solved Key Books Library
+          <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-center space-y-5">
+            <div className="space-y-2">
+              <div className="text-[11px] font-bold uppercase tracking-widest text-[#0A5C36]">
+                Admissions &amp; Campus Heritage
+              </div>
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 leading-tight">
+                A Legacy of Discipline &amp; Academic Distinction Under FGEI (C/G)
               </h2>
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-normal">
-                Struggling with Federal Board theorems or science numericals? FG Public School has partnered with the premium portal <strong>Download Class Notes</strong> to offer student textbook solutions, solved past papers, and comprehensive key books for classes 6 to 12.
+              <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
+                Situated on historic Khyber Road in Peshawar Cantonment, FG Public High School (Boys) delivers rigorous FBISE secondary education alongside modern science and computer laboratories, organized sports grounds, and role-based digital governance.
               </p>
             </div>
-            
-            <button
-              onClick={() => onNavigate('study-notes')}
-              className="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-full transition-all hover:scale-105 shadow-lg shadow-amber-500/20 shrink-0 flex items-center gap-1.5 cursor-pointer"
-            >
-              <BookOpen className="w-4 h-4 text-slate-950" />
-              Browse Study Notes Library
-              <ArrowRight className="w-4 h-4 stroke-[2.5]" />
-            </button>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-semibold text-slate-700">
+              <div className="flex items-center gap-2 bg-[#F6F8F7] px-3.5 py-2.5 rounded-lg border border-slate-200/80">
+                <CheckCircle2 className="w-4 h-4 text-[#0A5C36] shrink-0" />
+                <span>FBISE Affiliated</span>
+              </div>
+              <div className="flex items-center gap-2 bg-[#F6F8F7] px-3.5 py-2.5 rounded-lg border border-slate-200/80">
+                <CheckCircle2 className="w-4 h-4 text-[#0A5C36] shrink-0" />
+                <span>Modern Science Labs</span>
+              </div>
+              <div className="flex items-center gap-2 bg-[#F6F8F7] px-3.5 py-2.5 rounded-lg border border-slate-200/80">
+                <CheckCircle2 className="w-4 h-4 text-[#0A5C36] shrink-0" />
+                <span>Strict RBAC Portals</span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => onNavigate('about')}
+                className="px-5 py-2.5 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold text-xs rounded-lg transition-colors cursor-pointer"
+              >
+                About Our School
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('contact')}
+                className="px-5 py-2.5 bg-white hover:bg-slate-50 text-[#0A5C36] font-bold text-xs rounded-lg border border-[#0A5C36]/30 transition-colors cursor-pointer"
+              >
+                Admissions &amp; Office Inquiry
+              </button>
+            </div>
           </div>
         </div>
       </section>
 
       {/* Latest Announcements */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center mb-8">
+        <div className="flex justify-between items-end mb-7">
           <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-amber-400">Notice Board</div>
-            <h2 className="text-2xl font-black text-white">Latest School Announcements</h2>
+            <div className="text-[11px] font-bold uppercase tracking-widest text-[#0A5C36]">
+              Campus Life &amp; Notice Board
+            </div>
+            <h2 className="font-display text-2xl font-extrabold text-slate-900 mt-1">
+              Latest School Announcements
+            </h2>
           </div>
           <button
+            type="button"
             onClick={() => onNavigate('news')}
-            className="text-xs font-bold text-amber-400 hover:underline"
+            className="text-xs font-bold text-[#0A5C36] hover:underline cursor-pointer"
           >
             View All News →
           </button>
@@ -349,21 +406,39 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {announcements.map((news) => (
-            <div key={news.id} className="bg-[#0A0F24] border border-white/10 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all">
-              {news.image && (
-                <img src={news.image} alt={news.title} className="w-full h-40 object-cover" referrerPolicy="no-referrer" />
-              )}
-              <div className="p-5 space-y-3">
-                <div className="flex justify-between items-center">
-                  <span className="text-[10px] font-bold uppercase px-2.5 py-1 bg-amber-500/10 text-amber-300 rounded-full border border-amber-500/20">
-                    {news.category}
-                  </span>
-                  <span className="text-[11px] text-slate-400 flex items-center gap-1">
-                    <Calendar className="w-3 h-3 text-amber-400" /> {news.createdAt}
-                  </span>
+            <div
+              key={news.id}
+              className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between"
+            >
+              <div>
+                {news.image ? (
+                  <img
+                    src={news.image}
+                    alt={news.title}
+                    className="w-full h-44 object-cover"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <div className="w-full h-44 bg-[#0A5C36]/10 flex items-center justify-center text-[#0A5C36] font-display font-bold text-xs">
+                    FGEI (C/G) Notice
+                  </div>
+                )}
+                <div className="p-5 space-y-2.5">
+                  <div className="flex justify-between items-center text-[11px]">
+                    <span className="font-bold uppercase tracking-wider text-[#0A5C36]">
+                      {news.category}
+                    </span>
+                    <span className="text-slate-500 font-mono flex items-center gap-1">
+                      <Calendar className="w-3 h-3 text-[#0A5C36]" /> {news.createdAt}
+                    </span>
+                  </div>
+                  <h3 className="font-bold text-slate-900 text-sm leading-snug line-clamp-2">
+                    {news.title}
+                  </h3>
+                  <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
+                    {news.description}
+                  </p>
                 </div>
-                <h3 className="font-bold text-white text-sm leading-snug line-clamp-2">{news.title}</h3>
-                <p className="text-xs text-slate-300 line-clamp-3 leading-relaxed">{news.description}</p>
               </div>
             </div>
           ))}

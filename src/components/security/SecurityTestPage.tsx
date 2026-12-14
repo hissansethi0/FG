@@ -23,17 +23,17 @@ export const SecurityTestPage: React.FC = () => {
   return (
     <div className="max-w-5xl mx-auto px-4 py-10 space-y-8">
       {/* Header */}
-      <div className="bg-slate-900 text-white rounded-2xl p-6 sm:p-8 shadow-xl border border-slate-800 space-y-4">
-        <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider">
-          <ShieldCheck className="w-4 h-4" /> Real-Time RBAC Security & Authorization Suite
+      <div className="bg-[#0B2E22] text-white rounded-2xl p-6 sm:p-8 shadow-lg border border-[#174A38] space-y-4">
+        <div className="flex items-center gap-2 text-[#D4AF37] text-xs font-bold uppercase tracking-wider">
+          <ShieldCheck className="w-4 h-4" /> Real-Time RBAC Security &amp; Authorization Suite
         </div>
 
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight">
               Security Scenario Test Bench
             </h1>
-            <p className="text-xs text-slate-300 mt-1">
+            <p className="text-xs text-emerald-100/80 mt-1">
               Verifies zero trust server authorization, role isolation, and privilege escalation guards.
             </p>
           </div>
@@ -41,7 +41,7 @@ export const SecurityTestPage: React.FC = () => {
           <button
             onClick={handleRunTests}
             disabled={isRunning}
-            className="px-5 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs rounded-xl shadow transition-colors flex items-center gap-2"
+            className="px-5 py-3 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-bold text-xs rounded-lg shadow-sm transition-colors flex items-center gap-2 cursor-pointer"
           >
             {isRunning ? (
               <>
@@ -50,7 +50,7 @@ export const SecurityTestPage: React.FC = () => {
               </>
             ) : (
               <>
-                <Play className="w-4 h-4 fill-slate-950" />
+                <Play className="w-4 h-4 fill-[#072B1B]" />
                 Run All 6 Security Tests
               </>
             )}

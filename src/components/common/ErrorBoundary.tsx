@@ -41,21 +41,21 @@ export class ErrorBoundary extends React.Component<
   render(): React.ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-[#0A0F24] border border-rose-500/30 rounded-3xl p-8 text-center space-y-5 shadow-2xl">
-            <div className="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center mx-auto">
+        <div className="min-h-screen bg-[#F6F8F7] text-slate-900 flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-white border border-rose-200 rounded-2xl p-8 text-center space-y-5 shadow-xl">
+            <div className="w-12 h-12 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
             </div>
             <div className="space-y-2">
-              <h1 className="text-xl font-black tracking-tight">Something Went Wrong</h1>
-              <p className="text-xs text-slate-300 leading-relaxed break-words">
+              <h1 className="text-xl font-extrabold tracking-tight text-slate-900">Something Went Wrong</h1>
+              <p className="text-xs text-slate-600 leading-relaxed break-words">
                 {this.state.message || 'An unexpected application error occurred.'}
               </p>
             </div>
             <button
               type="button"
               onClick={this.handleReload}
-              className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-full inline-flex items-center gap-2 cursor-pointer transition-colors"
+              className="px-5 py-2.5 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold text-xs rounded-lg inline-flex items-center gap-2 cursor-pointer transition-colors"
             >
               <RefreshCw className="w-4 h-4" />
               Reload Portal
