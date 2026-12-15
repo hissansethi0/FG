@@ -1,4 +1,15 @@
-import { Student, Teacher, ClassSection, ExamResult, TeacherRemark, StudentProgressEntry, TimetableEntry, Announcement, AuditLog } from '../types';
+import {
+  Student,
+  Teacher,
+  ClassSection,
+  ExamResult,
+  TeacherRemark,
+  StudentProgressEntry,
+  TimetableEntry,
+  Announcement,
+  AuditLog,
+  FeeStructure,
+} from '../types';
 
 export const SUBJECTS_6_TO_8: string[] = [
   'Urdu',
@@ -60,6 +71,35 @@ export const ALL_CLASS_SECTIONS: ClassSection[] = [
   { id: '10-B', className: 'Class 10', section: 'B', classTeacherName: 'Sir Kamran Malik', totalStudents: 37, subjects: SUBJECTS_9_TO_10_ALL },
 ];
 
+export const DEFAULT_FEE_STRUCTURES: FeeStructure[] = [
+  {
+    id: 'wing-middle',
+    label: 'Middle Wing (Classes 6 – 8)',
+    wing: 'middle',
+    dueDayOfMonth: 10,
+    lateFinePerChallan: 200,
+    heads: [
+      { title: 'Monthly Tuition Fee', amount: 1800 },
+      { title: 'Computer Lab & IT Fund', amount: 300 },
+      { title: 'Examination & Stationery Fund', amount: 250 },
+      { title: 'Sports & Student Welfare Fund', amount: 150 },
+    ],
+  },
+  {
+    id: 'wing-senior',
+    label: 'Senior Science Wing (Classes 9 – 10)',
+    wing: 'senior',
+    dueDayOfMonth: 10,
+    lateFinePerChallan: 250,
+    heads: [
+      { title: 'Monthly Tuition Fee', amount: 2200 },
+      { title: 'Science & Computer Practical Lab Fee', amount: 450 },
+      { title: 'FBISE Exam Prep & Stationery Fund', amount: 350 },
+      { title: 'Sports, Library & Welfare Fund', amount: 200 },
+    ],
+  },
+];
+
 export const INITIAL_TEACHERS: Teacher[] = [];
 
 export const INITIAL_STUDENTS: Student[] = [];
@@ -106,3 +146,4 @@ export const INITIAL_ANNOUNCEMENTS: Announcement[] = [
 ];
 
 export const INITIAL_AUDIT_LOGS: AuditLog[] = [];
+

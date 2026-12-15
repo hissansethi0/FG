@@ -5,12 +5,21 @@ import { ALL_CLASS_SECTIONS, getDefaultSubjectsForClass } from '../../lib/initia
 import { formatErrorMessage } from '../../lib/firebase';
 import { Student, ExamResult, SubjectScore } from '../../types';
 import { Plus, X, ArrowLeft, Edit, RefreshCw } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 
 interface ResultManagementProps {
   onBack?: () => void;
 }
 
 const EXAM_TERMS = ['First Term', 'Second Term', 'Third Term'] as const;
+
+function normalizeSubjectAlias(name: string): string {
+  const clean = name.trim();
+  const lower = clean.toLowerCase();
+  if (lower === 'computer studies') return 'Computer Science';
+  if (lower === 'islamic studies' || lower === 'islamiat') return 'Islamiyat';
+  return clean;
+}
 
 export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) => {
   const { user } = useAuth();
@@ -67,32 +76,77 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
         return;
       }
 
+      const selectedStudent = sectionStudents.find((s) => s.studentId === studentId);
+      const defaultCurriculum = getDefaultSubjectsForClass(
+        section,
+        selectedStudent?.electiveGroup || 'Computer Science'
+      );
+      const studentSubjects = (selectedStudent?.subjects || []).map(normalizeSubjectAlias);
+
+      // Build complete deduplicated paper list so 1 paper = 100 (7 papers = 700 for 6-8, 8 papers = 800 for 9-10)
+      const expectedSubjects: string[] = [];
+      const seenSubjects = new Set<string>();
+      const sourceList =
+        studentSubjects.length >= defaultCurriculum.length
+          ? [...studentSubjects, ...defaultCurriculum]
+          : [...defaultCurriculum, ...studentSubjects];
+      sourceList.forEach((sbj) => {
+        const canonical = normalizeSubjectAlias(sbj);
+        if (canonical && !seenSubjects.has(canonical.toLowerCase())) {
+          seenSubjects.add(canonical.toLowerCase());
+          expectedSubjects.push(canonical);
+        }
+      });
+
       const existingResult = sectionResults.find(
         (r) => r.studentId === studentId && r.examName === term
       );
 
       if (existingResult && existingResult.scores.length > 0) {
         setIsEditingExisting(true);
-        setScores(
-          existingResult.scores.map((sc) => ({
-            subjectName: sc.subjectName,
-            obtainedMarks: Number(sc.obtainedMarks) || 0,
-            totalMarks: Number(sc.totalMarks) || 100,
-            grade: sc.grade || computeGrade(((Number(sc.obtainedMarks) || 0) / (Number(sc.totalMarks) || 100)) * 100),
-            remarks: sc.remarks,
-          }))
-        );
+        const savedByKey = new Map<string, SubjectScore>();
+        existingResult.scores.forEach((sc) => {
+          const canonicalName = normalizeSubjectAlias(sc.subjectName);
+          savedByKey.set(canonicalName.toLowerCase(), {
+            ...sc,
+            subjectName: canonicalName,
+          });
+        });
+
+        const mergedScores: SubjectScore[] = expectedSubjects.map((subjectName) => {
+          const matched = savedByKey.get(subjectName.toLowerCase());
+          const obt = matched ? Math.min(100, Math.max(0, Number(matched.obtainedMarks) || 0)) : 0;
+          return {
+            subjectName,
+            obtainedMarks: obt,
+            totalMarks: 100,
+            grade: computeGrade((obt / 100) * 100),
+            remarks: matched?.remarks,
+          };
+        });
+
+        // Preserve any extra custom paper that was explicitly saved outside defaults
+        existingResult.scores.forEach((sc) => {
+          const canonicalName = normalizeSubjectAlias(sc.subjectName);
+          if (!seenSubjects.has(canonicalName.toLowerCase())) {
+            seenSubjects.add(canonicalName.toLowerCase());
+            const obt = Math.min(100, Math.max(0, Number(sc.obtainedMarks) || 0));
+            mergedScores.push({
+              subjectName: canonicalName,
+              obtainedMarks: obt,
+              totalMarks: 100,
+              grade: computeGrade((obt / 100) * 100),
+              remarks: sc.remarks,
+            });
+          }
+        });
+
+        setScores(mergedScores);
         setRemarks(existingResult.remarks || 'Excellent performance, promoted to next class!');
       } else {
         setIsEditingExisting(false);
-        const selectedStudent = sectionStudents.find((s) => s.studentId === studentId);
-        const subjectNames =
-          selectedStudent && selectedStudent.subjects.length > 0
-            ? selectedStudent.subjects
-            : getDefaultSubjectsForClass(section, selectedStudent?.electiveGroup || 'Computer Science');
-
         setScores(
-          subjectNames.map((subjectName) => ({
+          expectedSubjects.map((subjectName) => ({
             subjectName,
             obtainedMarks: 0,
             totalMarks: 100,
@@ -214,16 +268,39 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
 
   const handleResetToClassSubjects = () => {
     const selectedStudent = students.find((s) => s.studentId === selectedStudentId);
-    const subjectNames =
-      selectedStudent && selectedStudent.subjects.length > 0
-        ? selectedStudent.subjects
-        : getDefaultSubjectsForClass(selectedSection, selectedStudent?.electiveGroup || 'Computer Science');
+    const defaultCurriculum = getDefaultSubjectsForClass(
+      selectedSection,
+      selectedStudent?.electiveGroup || 'Computer Science'
+    );
+    const studentSubjects = (selectedStudent?.subjects || []).map(normalizeSubjectAlias);
+    const subjectNames: string[] = [];
+    const seen = new Set<string>();
+    const sourceList =
+      studentSubjects.length >= defaultCurriculum.length
+        ? [...studentSubjects, ...defaultCurriculum]
+        : [...defaultCurriculum, ...studentSubjects];
+    sourceList.forEach((sbj) => {
+      const canonical = normalizeSubjectAlias(sbj);
+      if (canonical && !seen.has(canonical.toLowerCase())) {
+        seen.add(canonical.toLowerCase());
+        subjectNames.push(canonical);
+      }
+    });
 
-    const prevMap = new Map(scores.map((s) => [s.subjectName.toLowerCase(), s]));
+    const prevMap = new Map(scores.map((s) => [normalizeSubjectAlias(s.subjectName).toLowerCase(), s]));
     setScores(
       subjectNames.map((subjectName) => {
         const matched = prevMap.get(subjectName.toLowerCase());
-        if (matched) return matched;
+        if (matched) {
+          const obt = Math.min(100, Math.max(0, Number(matched.obtainedMarks) || 0));
+          return {
+            ...matched,
+            subjectName,
+            obtainedMarks: obt,
+            totalMarks: 100,
+            grade: computeGrade((obt / 100) * 100),
+          };
+        }
         return {
           subjectName,
           obtainedMarks: 0,
@@ -236,20 +313,17 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
 
   const handleScoreChange = (index: number, field: keyof SubjectScore, val: string | number) => {
     const copy = [...scores];
-    (copy[index] as unknown as Record<string, string | number>)[field] = val;
-    if (field === 'obtainedMarks' || field === 'totalMarks') {
-      const obt = Number(copy[index].obtainedMarks) || 0;
-      const tot = Number(copy[index].totalMarks) || 100;
-      const pct = (obt / tot) * 100;
-      copy[index].grade = computeGrade(pct);
+    if (field === 'obtainedMarks') {
+      const parsed = Math.min(100, Math.max(0, Math.round(Number(val) || 0)));
+      copy[index].obtainedMarks = parsed;
+      copy[index].totalMarks = 100;
+      copy[index].grade = computeGrade(parsed);
+    } else {
+      (copy[index] as unknown as Record<string, string | number>)[field] = val;
     }
     setScores(copy);
 
-    const failures = copy.filter((s) => {
-      const obt = Number(s.obtainedMarks) || 0;
-      const tot = Number(s.totalMarks) || 100;
-      return (obt / tot) * 100 < 50;
-    });
+    const failures = copy.filter((s) => (Number(s.obtainedMarks) || 0) < 50);
 
     if (failures.length >= 2) {
       const failedSubjectsStr = failures.map((f) => f.subjectName).join(', ');
@@ -271,34 +345,27 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
       return;
     }
 
-    const totalObtained = scores.reduce((acc, curr) => acc + (Number(curr.obtainedMarks) || 0), 0);
-    const totalMax = scores.reduce((acc, curr) => acc + (Number(curr.totalMarks) || 100), 0);
+    const normalizedScores = scores.map((s) => {
+      const obt = Math.min(100, Math.max(0, Math.round(Number(s.obtainedMarks) || 0)));
+      return {
+        ...s,
+        obtainedMarks: obt,
+        totalMarks: 100,
+        grade: computeGrade(obt),
+      };
+    });
+
+    const totalObtained = normalizedScores.reduce((acc, curr) => acc + curr.obtainedMarks, 0);
+    const totalMax = normalizedScores.length * 100;
     const percentage = totalMax > 0 ? Number(((totalObtained / totalMax) * 100).toFixed(1)) : 0;
     const grade = computeGrade(percentage);
-
-    const failuresCount = scores.filter((s) => {
-      const obt = Number(s.obtainedMarks) || 0;
-      const tot = Number(s.totalMarks) || 100;
-      return (obt / tot) * 100 < 50;
-    }).length;
-
+    const failuresCount = normalizedScores.filter((s) => s.obtainedMarks < 50).length;
     const status = percentage >= 50 && failuresCount < 2 ? 'Pass' : 'Fail';
 
     let finalRemarks = remarks;
     if (failuresCount >= 2 && !remarks.toUpperCase().includes('FAIL')) {
       finalRemarks = `FAIL (Failed in ${failuresCount} subjects)`;
     }
-
-    const normalizedScores = scores.map((s) => {
-      const obt = Number(s.obtainedMarks) || 0;
-      const tot = Number(s.totalMarks) || 100;
-      return {
-        ...s,
-        obtainedMarks: obt,
-        totalMarks: tot,
-        grade: computeGrade((obt / tot) * 100),
-      };
-    });
 
     setSaving(true);
     try {
@@ -333,7 +400,7 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
       : classResults.filter((r) => r.examName === filterTerm);
 
   const liveTotalObtained = scores.reduce((acc, curr) => acc + (Number(curr.obtainedMarks) || 0), 0);
-  const liveTotalMax = scores.reduce((acc, curr) => acc + (Number(curr.totalMarks) || 100), 0);
+  const liveTotalMax = scores.length * 100;
   const livePercentage = liveTotalMax > 0 ? Number(((liveTotalObtained / liveTotalMax) * 100).toFixed(1)) : 0;
   const liveGrade = computeGrade(livePercentage);
 
@@ -485,9 +552,21 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
       </div>
 
       {/* Enter / Update Result Modal */}
+      <AnimatePresence>
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 12 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl"
+          >
             <div className="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-3">
               <div className="flex flex-wrap items-center gap-2.5">
                 <h3 className="font-display font-bold text-slate-900 text-base">
@@ -497,7 +576,7 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
                   aria-label="Change Class Section"
                   value={selectedSection}
                   onChange={(e) => handleModalSectionChange(e.target.value)}
-                  className="px-2.5 py-1 bg-emerald-50 border border-emerald-300 text-[#0A5C36] rounded-lg text-xs font-extrabold focus:outline-none focus:border-[#0A5C36] cursor-pointer"
+                  className="px-2.5 py-1.5 bg-emerald-50 border border-emerald-300 text-[#0A5C36] rounded-lg text-xs font-extrabold focus:outline-none focus:border-[#0A5C36] cursor-pointer"
                 >
                   {ALL_CLASS_SECTIONS.map((cls) => (
                     <option key={cls.id} value={cls.id}>
@@ -506,7 +585,7 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
                   ))}
                 </select>
               </div>
-              <button type="button" onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-700 cursor-pointer transition-colors">
+              <button type="button" onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-700 cursor-pointer transition-colors p-1">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -520,7 +599,7 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
                   <select
                     value={selectedStudentId}
                     onChange={(e) => handleModalStudentChange(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 text-slate-900 rounded-lg text-xs font-bold focus:outline-none focus:border-[#0A5C36]"
+                    className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-300 text-slate-900 rounded-lg text-xs font-bold focus:outline-none focus:border-[#0A5C36]"
                   >
                     {students.length === 0 ? (
                       <option value="">No students enrolled in Class {selectedSection}</option>
@@ -542,7 +621,7 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
                         key={term}
                         type="button"
                         onClick={() => handleModalTermChange(term)}
-                        className={`py-2 px-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                        className={`min-h-[40px] py-2 px-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
                           examName === term
                             ? 'bg-[#0A5C36] text-white border-[#0A5C36] shadow-xs'
                             : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
@@ -596,7 +675,7 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
                     readOnly
                     value={position}
                     placeholder="Auto-calculating..."
-                    className="w-full px-3.5 py-2 bg-emerald-50 border border-emerald-200 text-[#0A5C36] font-black rounded-lg text-xs cursor-not-allowed"
+                    className="w-full min-h-[40px] px-3.5 py-2 bg-emerald-50 border border-emerald-200 text-[#0A5C36] font-black rounded-lg text-xs cursor-not-allowed"
                     title="Calculated automatically based on class rankings for this term"
                   />
                 </div>
@@ -609,21 +688,26 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
                     value={remarks}
                     onChange={(e) => setRemarks(e.target.value)}
                     placeholder="Auto-calculated from scores..."
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 text-slate-900 rounded-lg text-xs font-bold focus:outline-none"
+                    className="w-full min-h-[40px] px-3.5 py-2 bg-slate-50 border border-slate-300 text-slate-900 rounded-lg text-xs font-bold focus:outline-none"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
                 <div className="flex flex-wrap justify-between items-center gap-2">
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                    Subject Marks Entry
-                  </label>
-                  <span className="font-mono text-xs font-extrabold text-[#0A5C36]">
+                  <div className="flex items-center gap-2">
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                      Subject Marks Entry
+                    </label>
+                    <span className="text-[10px] font-mono font-bold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded tabular-nums">
+                      {scores.length} Papers • 1 Paper = 100
+                    </span>
+                  </div>
+                  <span className="font-mono text-xs font-extrabold text-[#0A5C36] tabular-nums">
                     Total: {liveTotalObtained} / {liveTotalMax} ({livePercentage}% • {liveGrade})
                   </span>
                 </div>
-                <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
                   {scores.map((sc, idx) => (
                     <div key={`${sc.subjectName}-${idx}`} className="grid grid-cols-12 gap-2 items-center bg-slate-50 border border-slate-200 p-2 rounded-lg text-xs">
                       <div className="col-span-5 font-bold text-slate-900 truncate" title={sc.subjectName}>
@@ -632,16 +716,17 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
                       <div className="col-span-3">
                         <input
                           type="number"
-                          max={sc.totalMarks || 100}
+                          inputMode="numeric"
+                          max={100}
                           min={0}
                           value={sc.obtainedMarks}
                           onFocus={(e) => e.target.select()}
                           onChange={(e) => handleScoreChange(idx, 'obtainedMarks', e.target.value)}
-                          placeholder="Obtained"
-                          className="w-full px-2 py-1 bg-white border border-slate-300 text-slate-900 rounded font-mono font-bold focus:outline-none focus:border-[#0A5C36]"
+                          placeholder="0-100"
+                          className="w-full min-h-[38px] px-2.5 py-1 bg-white border border-slate-300 text-slate-900 rounded font-mono font-bold focus:outline-none focus:border-[#0A5C36] tabular-nums"
                         />
                       </div>
-                      <div className="col-span-2 font-mono text-slate-500 text-center">/ {sc.totalMarks || 100}</div>
+                      <div className="col-span-2 font-mono text-slate-500 text-center tabular-nums">/ 100</div>
                       <div className="col-span-2 text-center font-bold text-[#0A5C36]">{sc.grade}</div>
                     </div>
                   ))}
@@ -652,22 +737,23 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold rounded-lg cursor-pointer"
+                  className="min-h-[40px] px-4 py-2 bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold rounded-lg cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving || !selectedStudentId}
-                  className="px-5 py-2 bg-[#0A5C36] hover:bg-[#074227] disabled:opacity-50 text-white text-xs font-bold rounded-lg shadow cursor-pointer"
+                  className="min-h-[40px] px-5 py-2 bg-[#0A5C36] hover:bg-[#074227] disabled:opacity-50 text-white text-xs font-bold rounded-lg shadow cursor-pointer"
                 >
                   {saving ? 'Saving...' : isEditingExisting ? 'Update Published Marksheet' : 'Save & Publish Marksheet'}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 };

@@ -538,7 +538,7 @@ export const AdmissionsManagement: React.FC<AdmissionsManagementProps> = ({ onBa
                 type="text"
                 value={appSearchQuery}
                 onChange={(e) => setAppSearchQuery(e.target.value)}
-                placeholder="Search applications by Ref ID (APP-...), Applicant Name, Guardian, or Phone..."
+                placeholder="Search applications by Ref ID (e.g. 20264812), Applicant Name, Guardian, or Phone..."
                 className="w-full min-h-[40px] pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 text-slate-900 rounded-xl text-xs placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[#0A5C36]"
               />
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -1493,9 +1493,12 @@ export const AdmissionsManagement: React.FC<AdmissionsManagementProps> = ({ onBa
 
       {/* Printable Admission Slip Modal */}
       {slipStudent && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-xl w-full p-6 space-y-5 shadow-2xl">
-            <div className="flex justify-between items-start border-b border-slate-200 pb-3 print:hidden">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 print-modal-host">
+          <div
+            id="printable-admission-slip"
+            className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-xl w-full p-6 space-y-5 shadow-2xl"
+          >
+            <div className="flex justify-between items-start border-b border-slate-200 pb-3 no-print">
               <h3 className="font-display font-bold text-base text-slate-900">Official Student Admission Record</h3>
               <button
                 type="button"
@@ -1581,7 +1584,7 @@ export const AdmissionsManagement: React.FC<AdmissionsManagementProps> = ({ onBa
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 print:hidden">
+            <div className="flex justify-end gap-2 no-print">
               <button
                 type="button"
                 onClick={() => setSlipStudent(null)}
@@ -1591,7 +1594,13 @@ export const AdmissionsManagement: React.FC<AdmissionsManagementProps> = ({ onBa
               </button>
               <button
                 type="button"
-                onClick={() => window.print()}
+                onClick={() => {
+                  document.body.classList.add('printing-admission-slip');
+                  const cleanup = () => document.body.classList.remove('printing-admission-slip');
+                  window.addEventListener('afterprint', cleanup, { once: true });
+                  window.print();
+                  setTimeout(cleanup, 2500);
+                }}
                 className="px-5 py-2 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold text-xs rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Printer className="w-4 h-4" /> Print Admission Slip

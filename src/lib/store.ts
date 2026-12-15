@@ -18,8 +18,19 @@ import {
   TeacherAttendance,
   TeacherAttendanceStatus,
   TeacherArrangement,
+  FeeHeadItem,
+  FeeStructure,
+  FeeChallan,
+  FeeChallanStatus,
+  FeePayment,
+  FeePaymentMethod,
 } from '../types';
-import { ALL_CLASS_SECTIONS, INITIAL_ANNOUNCEMENTS } from './initialData';
+import {
+  ALL_CLASS_SECTIONS,
+  INITIAL_ANNOUNCEMENTS,
+  DEFAULT_FEE_STRUCTURES,
+  isSeniorClassSection,
+} from './initialData';
 import {
   canTeacherAccessStudent,
   enforceAdmin,
@@ -181,6 +192,120 @@ export async function hashVerificationValue(value: string): Promise<string> {
   return clean;
 }
 
+function formatBillingMonthLabel(billingMonth: string): string {
+  const parts = String(billingMonth || '').split('-');
+  if (parts.length === 2) {
+    const year = Number(parts[0]);
+    const monthIdx = Number(parts[1]) - 1;
+    if (Number.isFinite(year) && monthIdx >= 0 && monthIdx <= 11) {
+      return new Date(year, monthIdx, 1).toLocaleDateString('en-US', {
+        month: 'long',
+        year: 'numeric',
+      });
+    }
+  }
+  return billingMonth || 'Monthly Fee';
+}
+
+function normalizeFeeStructure(raw: Record<string, unknown>, keyId: string): FeeStructure {
+  const headsRaw = Array.isArray(raw.heads) ? raw.heads : [];
+  const heads: FeeHeadItem[] = headsRaw
+    .map((h) => {
+      const obj = (h || {}) as Record<string, unknown>;
+      return {
+        title: String(obj.title || 'Fee Head').trim(),
+        amount: Math.max(0, Math.round(Number(obj.amount) || 0)),
+      };
+    })
+    .filter((h) => h.title.length > 0);
+
+  return {
+    id: String(raw.id || keyId),
+    label: String(raw.label || keyId),
+    wing: (raw.wing as FeeStructure['wing']) || 'custom',
+    heads,
+    dueDayOfMonth: Math.min(28, Math.max(1, Math.round(Number(raw.dueDayOfMonth) || 10))),
+    lateFinePerChallan: Math.max(0, Math.round(Number(raw.lateFinePerChallan) || 0)),
+    updatedAt: raw.updatedAt ? formatDateValue(raw.updatedAt) : undefined,
+  };
+}
+
+function normalizeFeeChallan(raw: Record<string, unknown>, keyId: string): FeeChallan {
+  const headsRaw = Array.isArray(raw.feeHeads) ? raw.feeHeads : [];
+  const feeHeads: FeeHeadItem[] = headsRaw.map((h) => {
+    const obj = (h || {}) as Record<string, unknown>;
+    return {
+      title: String(obj.title || 'Tuition Fee'),
+      amount: Math.max(0, Math.round(Number(obj.amount) || 0)),
+    };
+  });
+  const grossAmount = Math.max(
+    0,
+    Math.round(Number(raw.grossAmount) ?? feeHeads.reduce((acc, h) => acc + h.amount, 0))
+  );
+  const concessionPercent = Math.min(100, Math.max(0, Number(raw.concessionPercent) || 0));
+  const discountAmount = Math.max(0, Math.round(Number(raw.discountAmount) || 0));
+  const lateFine = Math.max(0, Math.round(Number(raw.lateFine) || 0));
+  const netPayable = Math.max(0, Math.round(Number(raw.netPayable) ?? grossAmount - discountAmount + lateFine));
+  const paidAmount = Math.max(0, Math.round(Number(raw.paidAmount) || 0));
+  const status = (raw.status as FeeChallanStatus) || 'Unpaid';
+  const balanceDue =
+    status === 'Waived'
+      ? 0
+      : Math.max(0, Math.round(Number(raw.balanceDue) ?? netPayable - paidAmount));
+  const billingMonth = String(raw.billingMonth || '');
+
+  return {
+    id: String(raw.id || keyId),
+    challanNumber: String(raw.challanNumber || keyId),
+    studentId: String(raw.studentId || ''),
+    studentName: String(raw.studentName || ''),
+    guardianName: String(raw.guardianName || ''),
+    classSection: String(raw.classSection || ''),
+    rollNumber: String(raw.rollNumber || ''),
+    academicSession: String(raw.academicSession || '2025-2026'),
+    billingMonth,
+    billingLabel: String(raw.billingLabel || formatBillingMonthLabel(billingMonth)),
+    feeHeads,
+    grossAmount,
+    concessionPercent,
+    discountAmount,
+    lateFine,
+    netPayable,
+    paidAmount,
+    balanceDue,
+    dueDate: String(raw.dueDate || ''),
+    status,
+    lastPaymentDate: raw.lastPaymentDate ? String(raw.lastPaymentDate) : undefined,
+    lastReceiptNumber: raw.lastReceiptNumber ? String(raw.lastReceiptNumber) : undefined,
+    remarks: raw.remarks ? String(raw.remarks) : undefined,
+    generatedBy: String(raw.generatedBy || 'Admin'),
+    generatedAt: String(raw.generatedAt || formatDateValue(raw.createdAt)),
+  };
+}
+
+function normalizeFeePayment(raw: Record<string, unknown>, keyId: string): FeePayment {
+  const billingMonth = String(raw.billingMonth || '');
+  return {
+    id: String(raw.id || keyId),
+    receiptNumber: String(raw.receiptNumber || keyId),
+    challanId: String(raw.challanId || ''),
+    challanNumber: String(raw.challanNumber || ''),
+    studentId: String(raw.studentId || ''),
+    studentName: String(raw.studentName || ''),
+    classSection: String(raw.classSection || ''),
+    billingMonth,
+    billingLabel: String(raw.billingLabel || formatBillingMonthLabel(billingMonth)),
+    amountPaid: Math.max(0, Math.round(Number(raw.amountPaid) || 0)),
+    paymentMethod: (raw.paymentMethod as FeePaymentMethod) || 'Cash',
+    paymentDate: String(raw.paymentDate || formatDateValue(raw.createdAt)),
+    referenceNumber: raw.referenceNumber ? String(raw.referenceNumber) : undefined,
+    remarks: raw.remarks ? String(raw.remarks) : undefined,
+    collectedBy: String(raw.collectedBy || 'Admin'),
+    createdAt: String(raw.createdAtDisplay || formatDateValue(raw.createdAt)),
+  };
+}
+
 class SchoolDataStore {
   private students: Student[] = [];
   private teachers: Teacher[] = [];
@@ -196,6 +321,9 @@ class SchoolDataStore {
   private admissionApplications: AdmissionApplication[] = [];
   private teacherAttendance: TeacherAttendance[] = [];
   private teacherArrangements: TeacherArrangement[] = [];
+  private feeStructures: FeeStructure[] = DEFAULT_FEE_STRUCTURES;
+  private feeChallans: FeeChallan[] = [];
+  private feePayments: FeePayment[] = [];
 
   private listeners: Set<() => void> = new Set();
   private publicUnsubs: Unsubscribe[] = [];
@@ -203,6 +331,7 @@ class SchoolDataStore {
   private newsUnsub: Unsubscribe | null = null;
   private activeAuthKey = 'ANON';
   private classesBootstrapped = false;
+  private feeStructuresBootstrapped = false;
 
   constructor() {
     this.setupPublicClassesListener();
@@ -310,6 +439,9 @@ class SchoolDataStore {
       this.admissionApplications = [];
       this.teacherAttendance = [];
       this.teacherArrangements = [];
+      this.feeStructures = DEFAULT_FEE_STRUCTURES;
+      this.feeChallans = [];
+      this.feePayments = [];
       this.setupNewsListener(false);
       this.notify();
       return;
@@ -319,11 +451,34 @@ class SchoolDataStore {
 
     if (user.role === 'ADMIN') {
       void this.ensureDefaultClasses(user);
+      void this.ensureDefaultFeeStructures();
       this.attachAdminOrTeacherListeners(true);
     } else if (user.role === 'TEACHER') {
       this.attachAdminOrTeacherListeners(false);
     } else if (user.role === 'STUDENT') {
       this.attachStudentListeners(user);
+    }
+  }
+
+  private async ensureDefaultFeeStructures(): Promise<void> {
+    if (this.feeStructuresBootstrapped) return;
+    this.feeStructuresBootstrapped = true;
+    try {
+      const existing = await get(ref(rtdb, 'feeStructures'));
+      const updates: Record<string, unknown> = {};
+      DEFAULT_FEE_STRUCTURES.forEach((fs) => {
+        if (!existing.exists() || !existing.hasChild(fs.id)) {
+          updates[`feeStructures/${fs.id}`] = stripUndefined({
+            ...fs,
+            updatedAt: new Date().toISOString().split('T')[0],
+          });
+        }
+      });
+      if (Object.keys(updates).length > 0) {
+        await update(ref(rtdb), updates);
+      }
+    } catch (error) {
+      console.warn('Could not initialize default fee structures:', error);
     }
   }
 
@@ -528,6 +683,57 @@ class SchoolDataStore {
             this.notify();
           },
           onErr('admissionApplications')
+        ),
+        onValue(
+          ref(rtdb, 'feeStructures'),
+          (snap) => {
+            if (snap.exists()) {
+              const list = mapSnapshotValues<Record<string, unknown>>(snap.val()).map(([id, raw]) =>
+                normalizeFeeStructure(raw, id)
+              );
+              const existingIds = new Set(list.map((f) => f.id));
+              DEFAULT_FEE_STRUCTURES.forEach((defFs) => {
+                if (!existingIds.has(defFs.id)) list.push(defFs);
+              });
+              this.feeStructures = list;
+            } else {
+              this.feeStructures = DEFAULT_FEE_STRUCTURES;
+            }
+            this.notify();
+          },
+          onErr('feeStructures')
+        ),
+        onValue(
+          ref(rtdb, 'feeChallans'),
+          (snap) => {
+            const list = mapSnapshotValues<Record<string, unknown>>(snap.val()).map(([id, raw]) =>
+              normalizeFeeChallan(raw, id)
+            );
+            list.sort((a, b) => {
+              const monthCmp = b.billingMonth.localeCompare(a.billingMonth);
+              if (monthCmp !== 0) return monthCmp;
+              return b.generatedAt.localeCompare(a.generatedAt);
+            });
+            this.feeChallans = list;
+            this.notify();
+          },
+          onErr('feeChallans')
+        ),
+        onValue(
+          ref(rtdb, 'feePayments'),
+          (snap) => {
+            const list = mapSnapshotValues<Record<string, unknown>>(snap.val()).map(([id, raw]) =>
+              normalizeFeePayment(raw, id)
+            );
+            list.sort((a, b) => {
+              const dateCmp = b.paymentDate.localeCompare(a.paymentDate);
+              if (dateCmp !== 0) return dateCmp;
+              return b.receiptNumber.localeCompare(a.receiptNumber);
+            });
+            this.feePayments = list;
+            this.notify();
+          },
+          onErr('feePayments')
         )
       );
     }
@@ -538,6 +744,23 @@ class SchoolDataStore {
       if (!auth.currentUser) return;
       console.warn(`Student listener error on ${col}:`, error);
     };
+
+    this.roleUnsubs.push(
+      onValue(
+        ref(rtdb, 'feeStructures'),
+        (snap) => {
+          if (snap.exists()) {
+            this.feeStructures = mapSnapshotValues<Record<string, unknown>>(snap.val()).map(([id, raw]) =>
+              normalizeFeeStructure(raw, id)
+            );
+          } else {
+            this.feeStructures = DEFAULT_FEE_STRUCTURES;
+          }
+          this.notify();
+        },
+        onErr('feeStructures')
+      )
+    );
 
     if (user.studentId) {
       const stId = user.studentId;
@@ -603,6 +826,30 @@ class SchoolDataStore {
             this.notify();
           },
           onErr('attendance')
+        ),
+        onValue(
+          ref(rtdb, `studentFeeLedger/${stId}/challans`),
+          (snap) => {
+            const list = mapSnapshotValues<Record<string, unknown>>(snap.val()).map(([id, raw]) =>
+              normalizeFeeChallan(raw, id)
+            );
+            list.sort((a, b) => b.billingMonth.localeCompare(a.billingMonth));
+            this.feeChallans = list;
+            this.notify();
+          },
+          onErr('studentFeeLedger/challans')
+        ),
+        onValue(
+          ref(rtdb, `studentFeeLedger/${stId}/payments`),
+          (snap) => {
+            const list = mapSnapshotValues<Record<string, unknown>>(snap.val()).map(([id, raw]) =>
+              normalizeFeePayment(raw, id)
+            );
+            list.sort((a, b) => b.paymentDate.localeCompare(a.paymentDate));
+            this.feePayments = list;
+            this.notify();
+          },
+          onErr('studentFeeLedger/payments')
         )
       );
     }
@@ -1917,7 +2164,7 @@ class SchoolDataStore {
 
     const year = new Date().getFullYear();
     const randDigits = String(Math.floor(1000 + Math.random() * 9000));
-    const appNumber = sanitizeId(`APP-${year}-${randDigits}`);
+    const appNumber = `${year}${randDigits}`;
     const submittedAt = new Date().toISOString().split('T')[0];
 
     const application: AdmissionApplication = {
@@ -1970,12 +2217,20 @@ class SchoolDataStore {
   }
 
   public async fetchPublicAdmissionStatus(applicationNumber: string): Promise<PublicAdmissionStatus | null> {
-    const cleanId = sanitizeId(applicationNumber.trim().toUpperCase(), 'APP');
+    const rawTrimmed = applicationNumber.trim().toUpperCase();
+    const digitsOnly = rawTrimmed.replace(/\D/g, '');
+    const cleanId = sanitizeId(digitsOnly || rawTrimmed, '2026');
     if (!cleanId) return null;
     try {
       const snap = await get(ref(rtdb, `public_admission_status/${cleanId}`));
-      if (!snap.exists()) return null;
-      return snap.val() as PublicAdmissionStatus;
+      if (snap.exists()) {
+        return snap.val() as PublicAdmissionStatus;
+      }
+      if (rawTrimmed !== cleanId) {
+        const legacySnap = await get(ref(rtdb, `public_admission_status/${sanitizeId(rawTrimmed)}`));
+        if (legacySnap.exists()) return legacySnap.val() as PublicAdmissionStatus;
+      }
+      return null;
     } catch (error) {
       handleDatabaseError(error, OperationType.GET, `public_admission_status/${cleanId}`);
     }
@@ -2249,6 +2504,524 @@ class SchoolDataStore {
     }
   }
 
+  // --- STUDENT FEE MANAGEMENT METHODS ---
+  public getFeeStructures(): FeeStructure[] {
+    return this.feeStructures.length > 0 ? this.feeStructures : DEFAULT_FEE_STRUCTURES;
+  }
+
+  public getFeeStructureForClass(classSection: string): FeeStructure {
+    const structures = this.getFeeStructures();
+    const customOverride = structures.find((f) => f.id === classSection);
+    if (customOverride) return customOverride;
+    const targetWing = isSeniorClassSection(classSection) ? 'wing-senior' : 'wing-middle';
+    return structures.find((f) => f.id === targetWing) || DEFAULT_FEE_STRUCTURES[0];
+  }
+
+  public async saveFeeStructure(
+    currentUser: UserProfile | null,
+    input: FeeStructure
+  ): Promise<FeeStructure> {
+    enforceAdmin(currentUser, 'update fee structures');
+    const cleanId = sanitizeId(input.id || 'wing-middle');
+    const cleanHeads: FeeHeadItem[] = (input.heads || [])
+      .map((h) => ({
+        title: clampStr(h.title, 80),
+        amount: Math.max(0, Math.round(Number(h.amount) || 0)),
+      }))
+      .filter((h) => h.title.length > 0);
+
+    if (cleanHeads.length === 0) {
+      throw new Error('At least one fee head item is required.');
+    }
+
+    const record: FeeStructure = {
+      id: cleanId,
+      label: clampStr(input.label, 120) || cleanId,
+      wing: input.wing || 'custom',
+      heads: cleanHeads,
+      dueDayOfMonth: Math.min(28, Math.max(1, Math.round(Number(input.dueDayOfMonth) || 10))),
+      lateFinePerChallan: Math.max(0, Math.round(Number(input.lateFinePerChallan) || 0)),
+      updatedAt: new Date().toISOString().split('T')[0],
+    };
+
+    try {
+      await set(ref(rtdb, `feeStructures/${cleanId}`), stripUndefined(record));
+      await this.logAction(
+        currentUser,
+        'SAVE_FEE_STRUCTURE',
+        record.label,
+        `Total Monthly Fee: PKR ${cleanHeads.reduce((s, h) => s + h.amount, 0).toLocaleString()}`
+      );
+      return record;
+    } catch (error) {
+      handleDatabaseError(error, OperationType.WRITE, `feeStructures/${cleanId}`);
+    }
+  }
+
+  public getFeeChallans(currentUser: UserProfile | null): FeeChallan[] {
+    if (!currentUser) return [];
+    if (currentUser.role === 'ADMIN') return this.feeChallans;
+    if (currentUser.role === 'STUDENT' && currentUser.studentId) {
+      return this.feeChallans.filter((c) => c.studentId === currentUser.studentId);
+    }
+    return [];
+  }
+
+  public getFeeChallansForStudent(studentId: string): FeeChallan[] {
+    return this.feeChallans.filter((c) => c.studentId === studentId);
+  }
+
+  public getFeePayments(currentUser: UserProfile | null): FeePayment[] {
+    if (!currentUser) return [];
+    if (currentUser.role === 'ADMIN') return this.feePayments;
+    if (currentUser.role === 'STUDENT' && currentUser.studentId) {
+      return this.feePayments.filter((p) => p.studentId === currentUser.studentId);
+    }
+    return [];
+  }
+
+  public getFeePaymentsForStudent(studentId: string): FeePayment[] {
+    return this.feePayments.filter((p) => p.studentId === studentId);
+  }
+
+  public async generateFeeChallan(
+    currentUser: UserProfile | null,
+    input: {
+      studentId: string;
+      billingMonth: string;
+      billingLabel?: string;
+      dueDate: string;
+      feeHeads?: FeeHeadItem[];
+      concessionPercent?: number;
+      lateFine?: number;
+      remarks?: string;
+      allowDuplicate?: boolean;
+    }
+  ): Promise<FeeChallan> {
+    enforceAdmin(currentUser, 'generate student fee challans');
+    const student = this.students.find((s) => s.studentId === input.studentId);
+    if (!student) {
+      throw new Error(`Student ID ${input.studentId} not found in school registry.`);
+    }
+    const billingMonth = clampStr(input.billingMonth, 16);
+    if (!billingMonth) {
+      throw new Error('Billing month is required.');
+    }
+
+    if (!input.allowDuplicate) {
+      const existing = this.feeChallans.find(
+        (c) => c.studentId === student.studentId && c.billingMonth === billingMonth && c.status !== 'Waived'
+      );
+      if (existing) {
+        throw new Error(
+          `Challan ${existing.challanNumber} already exists for ${student.name} (${formatBillingMonthLabel(billingMonth)}).`
+        );
+      }
+    }
+
+    const structure = this.getFeeStructureForClass(student.classSection);
+    const heads: FeeHeadItem[] = (input.feeHeads && input.feeHeads.length > 0 ? input.feeHeads : structure.heads)
+      .map((h) => ({
+        title: clampStr(h.title, 80),
+        amount: Math.max(0, Math.round(Number(h.amount) || 0)),
+      }))
+      .filter((h) => h.title.length > 0);
+
+    const grossAmount = heads.reduce((sum, h) => sum + h.amount, 0);
+    const concessionPercent = Math.min(100, Math.max(0, Math.round(Number(input.concessionPercent) || 0)));
+    const discountAmount = Math.round((grossAmount * concessionPercent) / 100);
+    const lateFine = Math.max(0, Math.round(Number(input.lateFine) || 0));
+    const netPayable = Math.max(0, grossAmount - discountAmount + lateFine);
+    const monthCompact = billingMonth.replace(/[^0-9]/g, '') || String(Date.now()).slice(-6);
+    const suffix = input.allowDuplicate ? `-${String(Date.now()).slice(-4)}` : '';
+    const challanId = sanitizeId(`CH-${monthCompact}-${student.studentId}${suffix}`);
+    const challanNumber = `FGEI-${monthCompact}-${student.studentId}${suffix}`;
+    const todayStr = new Date().toISOString().split('T')[0];
+
+    const record: FeeChallan = {
+      id: challanId,
+      challanNumber,
+      studentId: student.studentId,
+      studentName: student.name,
+      guardianName: student.guardianName,
+      classSection: student.classSection,
+      rollNumber: student.rollNumber,
+      academicSession: student.academicSession || '2025-2026',
+      billingMonth,
+      billingLabel: clampStr(input.billingLabel, 60) || formatBillingMonthLabel(billingMonth),
+      feeHeads: heads,
+      grossAmount,
+      concessionPercent,
+      discountAmount,
+      lateFine,
+      netPayable,
+      paidAmount: 0,
+      balanceDue: netPayable,
+      dueDate: clampStr(input.dueDate, 20) || todayStr,
+      status: netPayable === 0 ? 'Paid' : 'Unpaid',
+      remarks: input.remarks ? clampStr(input.remarks, 240) : undefined,
+      generatedBy: clampStr(currentUser?.name || 'Admin', 100),
+      generatedAt: todayStr,
+    };
+
+    try {
+      const payload = stripUndefined({
+        ...record,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      const updates: Record<string, unknown> = {
+        [`feeChallans/${challanId}`]: payload,
+        [`studentFeeLedger/${student.studentId}/challans/${challanId}`]: payload,
+      };
+      await update(ref(rtdb), updates);
+      await this.logAction(
+        currentUser,
+        'GENERATE_FEE_CHALLAN',
+        `${record.challanNumber} (${student.name})`,
+        `Net Payable: PKR ${record.netPayable.toLocaleString()} for ${record.billingLabel}`
+      );
+      return record;
+    } catch (error) {
+      handleDatabaseError(error, OperationType.WRITE, `feeChallans/${challanId}`);
+    }
+  }
+
+  public async bulkGenerateClassFeeChallans(
+    currentUser: UserProfile | null,
+    input: {
+      classSection: string; // 'ALL' or specific class section e.g. '9-C'
+      billingMonth: string;
+      billingLabel?: string;
+      dueDate: string;
+      concessionPercent?: number;
+      extraHead?: FeeHeadItem;
+      remarks?: string;
+    }
+  ): Promise<{ created: number; skipped: number }> {
+    enforceAdmin(currentUser, 'bulk generate student fee challans');
+    const billingMonth = clampStr(input.billingMonth, 16);
+    if (!billingMonth) {
+      throw new Error('Billing month is required for bulk challan generation.');
+    }
+
+    const targetStudents = this.students.filter(
+      (s) =>
+        s.status === 'active' &&
+        (input.classSection === 'ALL' || s.classSection === input.classSection)
+    );
+
+    if (targetStudents.length === 0) {
+      throw new Error('No active students found in the selected class scope.');
+    }
+
+    const existingKeys = new Set(
+      this.feeChallans
+        .filter((c) => c.billingMonth === billingMonth && c.status !== 'Waived')
+        .map((c) => c.studentId)
+    );
+
+    const monthCompact = billingMonth.replace(/[^0-9]/g, '') || String(Date.now()).slice(-6);
+    const todayStr = new Date().toISOString().split('T')[0];
+    const concessionPercent = Math.min(100, Math.max(0, Math.round(Number(input.concessionPercent) || 0)));
+    const updates: Record<string, unknown> = {};
+    let created = 0;
+    let skipped = 0;
+
+    for (const st of targetStudents) {
+      if (existingKeys.has(st.studentId)) {
+        skipped++;
+        continue;
+      }
+
+      const structure = this.getFeeStructureForClass(st.classSection);
+      const heads: FeeHeadItem[] = structure.heads.map((h) => ({ ...h }));
+      if (input.extraHead && input.extraHead.title.trim() && Number(input.extraHead.amount) > 0) {
+        heads.push({
+          title: clampStr(input.extraHead.title, 80),
+          amount: Math.max(0, Math.round(Number(input.extraHead.amount))),
+        });
+      }
+
+      const grossAmount = heads.reduce((sum, h) => sum + h.amount, 0);
+      const discountAmount = Math.round((grossAmount * concessionPercent) / 100);
+      const netPayable = Math.max(0, grossAmount - discountAmount);
+      const challanId = sanitizeId(`CH-${monthCompact}-${st.studentId}`);
+      const challanNumber = `FGEI-${monthCompact}-${st.studentId}`;
+
+      const record: FeeChallan = {
+        id: challanId,
+        challanNumber,
+        studentId: st.studentId,
+        studentName: st.name,
+        guardianName: st.guardianName,
+        classSection: st.classSection,
+        rollNumber: st.rollNumber,
+        academicSession: st.academicSession || '2025-2026',
+        billingMonth,
+        billingLabel: clampStr(input.billingLabel, 60) || formatBillingMonthLabel(billingMonth),
+        feeHeads: heads,
+        grossAmount,
+        concessionPercent,
+        discountAmount,
+        lateFine: 0,
+        netPayable,
+        paidAmount: 0,
+        balanceDue: netPayable,
+        dueDate: clampStr(input.dueDate, 20) || todayStr,
+        status: netPayable === 0 ? 'Paid' : 'Unpaid',
+        remarks: input.remarks ? clampStr(input.remarks, 240) : undefined,
+        generatedBy: clampStr(currentUser?.name || 'Admin', 100),
+        generatedAt: todayStr,
+      };
+
+      const payload = stripUndefined({
+        ...record,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      updates[`feeChallans/${challanId}`] = payload;
+      updates[`studentFeeLedger/${st.studentId}/challans/${challanId}`] = payload;
+      created++;
+    }
+
+    if (created === 0) {
+      return { created: 0, skipped };
+    }
+
+    try {
+      await update(ref(rtdb), updates);
+      await this.logAction(
+        currentUser,
+        'BULK_GENERATE_CHALLANS',
+        `${input.classSection === 'ALL' ? 'All Classes' : `Class ${input.classSection}`} (${billingMonth})`,
+        `Generated ${created} challan(s), skipped ${skipped} existing`
+      );
+      return { created, skipped };
+    } catch (error) {
+      handleDatabaseError(error, OperationType.WRITE, 'feeChallans');
+    }
+  }
+
+  public async recordFeePayment(
+    currentUser: UserProfile | null,
+    input: {
+      challanId: string;
+      amountPaid: number;
+      paymentMethod: FeePaymentMethod;
+      paymentDate: string;
+      lateFineAddition?: number;
+      referenceNumber?: string;
+      remarks?: string;
+    }
+  ): Promise<{ challan: FeeChallan; payment: FeePayment }> {
+    enforceAdmin(currentUser, 'record student fee payments');
+    const cleanChallanId = sanitizeId(input.challanId);
+
+    let existing = this.feeChallans.find((c) => c.id === cleanChallanId);
+    if (!existing) {
+      const snap = await get(ref(rtdb, `feeChallans/${cleanChallanId}`));
+      if (!snap.exists()) {
+        throw new Error('Fee challan not found in Realtime Database.');
+      }
+      existing = normalizeFeeChallan(snap.val() as Record<string, unknown>, cleanChallanId);
+    }
+
+    if (existing.status === 'Waived') {
+      throw new Error('This challan is waived and cannot accept payments.');
+    }
+
+    const amountPaid = Math.round(Number(input.amountPaid) || 0);
+    if (amountPaid <= 0) {
+      throw new Error('Payment amount must be greater than PKR 0.');
+    }
+
+    const lateFineAddition = Math.max(0, Math.round(Number(input.lateFineAddition) || 0));
+    const newLateFine = existing.lateFine + lateFineAddition;
+    const newNetPayable = Math.max(0, existing.grossAmount - existing.discountAmount + newLateFine);
+    const maxReceivable = Math.max(0, newNetPayable - existing.paidAmount);
+
+    if (amountPaid > maxReceivable) {
+      throw new Error(`Payment amount exceeds balance due (PKR ${maxReceivable.toLocaleString()}).`);
+    }
+
+    const newPaidAmount = existing.paidAmount + amountPaid;
+    const newBalanceDue = Math.max(0, newNetPayable - newPaidAmount);
+    const newStatus: FeeChallanStatus = newBalanceDue <= 0 ? 'Paid' : 'Partial';
+    const paymentDate = clampStr(input.paymentDate, 20) || new Date().toISOString().split('T')[0];
+    const year = paymentDate.slice(0, 4) || String(new Date().getFullYear());
+    const randCode = String(Math.floor(1000 + Math.random() * 9000));
+    const paymentId = sanitizeId(`pay-${Date.now()}-${randCode}`);
+    const receiptNumber = `RCP-${year}-${randCode}`;
+
+    const updatedChallan: FeeChallan = {
+      ...existing,
+      lateFine: newLateFine,
+      netPayable: newNetPayable,
+      paidAmount: newPaidAmount,
+      balanceDue: newBalanceDue,
+      status: newStatus,
+      lastPaymentDate: paymentDate,
+      lastReceiptNumber: receiptNumber,
+      remarks: input.remarks ? clampStr(input.remarks, 240) : existing.remarks,
+    };
+
+    const paymentRecord: FeePayment = {
+      id: paymentId,
+      receiptNumber,
+      challanId: existing.id,
+      challanNumber: existing.challanNumber,
+      studentId: existing.studentId,
+      studentName: existing.studentName,
+      classSection: existing.classSection,
+      billingMonth: existing.billingMonth,
+      billingLabel: existing.billingLabel,
+      amountPaid,
+      paymentMethod: input.paymentMethod || 'Cash',
+      paymentDate,
+      referenceNumber: input.referenceNumber ? clampStr(input.referenceNumber, 80) : undefined,
+      remarks: input.remarks ? clampStr(input.remarks, 240) : undefined,
+      collectedBy: clampStr(currentUser?.name || 'Admin', 100),
+      createdAt: new Date().toISOString().split('T')[0],
+    };
+
+    try {
+      const challanPayload = stripUndefined({
+        ...updatedChallan,
+        updatedAt: serverTimestamp(),
+      });
+      const paymentPayload = stripUndefined({
+        ...paymentRecord,
+        createdAtDisplay: paymentRecord.createdAt,
+        createdAt: serverTimestamp(),
+      });
+
+      const updates: Record<string, unknown> = {
+        [`feeChallans/${existing.id}`]: challanPayload,
+        [`studentFeeLedger/${existing.studentId}/challans/${existing.id}`]: challanPayload,
+        [`feePayments/${paymentId}`]: paymentPayload,
+        [`studentFeeLedger/${existing.studentId}/payments/${paymentId}`]: paymentPayload,
+      };
+      await update(ref(rtdb), updates);
+
+      await this.logAction(
+        currentUser,
+        'RECORD_FEE_PAYMENT',
+        `${receiptNumber} • ${existing.studentName} (${existing.challanNumber})`,
+        `Collected PKR ${amountPaid.toLocaleString()} via ${paymentRecord.paymentMethod}. Remaining balance: PKR ${newBalanceDue.toLocaleString()}`
+      );
+      return { challan: updatedChallan, payment: paymentRecord };
+    } catch (error) {
+      handleDatabaseError(error, OperationType.WRITE, `feePayments/${paymentId}`);
+    }
+  }
+
+  public async updateFeeChallanDetails(
+    currentUser: UserProfile | null,
+    challanId: string,
+    patch: {
+      status?: FeeChallanStatus;
+      lateFine?: number;
+      concessionPercent?: number;
+      dueDate?: string;
+      remarks?: string;
+    }
+  ): Promise<FeeChallan> {
+    enforceAdmin(currentUser, 'update fee challan');
+    const cleanId = sanitizeId(challanId);
+    const existing = this.feeChallans.find((c) => c.id === cleanId);
+    if (!existing) {
+      throw new Error('Fee challan not found.');
+    }
+
+    const concessionPercent =
+      patch.concessionPercent !== undefined
+        ? Math.min(100, Math.max(0, Math.round(Number(patch.concessionPercent) || 0)))
+        : existing.concessionPercent;
+    const discountAmount = Math.round((existing.grossAmount * concessionPercent) / 100);
+    const lateFine =
+      patch.lateFine !== undefined
+        ? Math.max(0, Math.round(Number(patch.lateFine) || 0))
+        : existing.lateFine;
+    const netPayable = Math.max(0, existing.grossAmount - discountAmount + lateFine);
+
+    let nextStatus = patch.status || existing.status;
+    let balanceDue = Math.max(0, netPayable - existing.paidAmount);
+    if (nextStatus === 'Waived') {
+      balanceDue = 0;
+    } else if (balanceDue <= 0) {
+      nextStatus = 'Paid';
+    } else if (existing.paidAmount > 0 && nextStatus !== 'Overdue') {
+      nextStatus = 'Partial';
+    }
+
+    const updated: FeeChallan = {
+      ...existing,
+      concessionPercent,
+      discountAmount,
+      lateFine,
+      netPayable,
+      balanceDue,
+      dueDate: patch.dueDate ? clampStr(patch.dueDate, 20) : existing.dueDate,
+      status: nextStatus,
+      remarks: patch.remarks !== undefined ? clampStr(patch.remarks, 240) : existing.remarks,
+    };
+
+    try {
+      const payload = stripUndefined({
+        ...updated,
+        updatedAt: serverTimestamp(),
+      });
+      await update(ref(rtdb), {
+        [`feeChallans/${cleanId}`]: payload,
+        [`studentFeeLedger/${existing.studentId}/challans/${cleanId}`]: payload,
+      });
+      await this.logAction(
+        currentUser,
+        'UPDATE_FEE_CHALLAN',
+        existing.challanNumber,
+        `Status: ${updated.status} • Net: PKR ${updated.netPayable.toLocaleString()} • Balance: PKR ${updated.balanceDue.toLocaleString()}`
+      );
+      return updated;
+    } catch (error) {
+      handleDatabaseError(error, OperationType.UPDATE, `feeChallans/${cleanId}`);
+    }
+  }
+
+  public async deleteFeeChallan(currentUser: UserProfile | null, challanId: string): Promise<void> {
+    enforceAdmin(currentUser, 'delete fee challan');
+    const cleanId = sanitizeId(challanId);
+    const existing = this.feeChallans.find((c) => c.id === cleanId);
+    const studentId = existing?.studentId;
+
+    try {
+      const updates: Record<string, unknown> = {
+        [`feeChallans/${cleanId}`]: null,
+      };
+      if (studentId) {
+        updates[`studentFeeLedger/${studentId}/challans/${cleanId}`] = null;
+      }
+      this.feePayments
+        .filter((p) => p.challanId === cleanId)
+        .forEach((p) => {
+          updates[`feePayments/${p.id}`] = null;
+          if (p.studentId) {
+            updates[`studentFeeLedger/${p.studentId}/payments/${p.id}`] = null;
+          }
+        });
+
+      await update(ref(rtdb), updates);
+      await this.logAction(
+        currentUser,
+        'DELETE_FEE_CHALLAN',
+        existing?.challanNumber || cleanId,
+        existing ? `Deleted challan for ${existing.studentName} (${existing.billingLabel})` : 'Deleted challan'
+      );
+    } catch (error) {
+      handleDatabaseError(error, OperationType.DELETE, `feeChallans/${cleanId}`);
+    }
+  }
+
   // --- AUDIT LOGS METHODS ---
   public getAuditLogs(currentUser: UserProfile | null): AuditLog[] {
     enforceAdmin(currentUser, 'access administrative audit logs');
@@ -2271,12 +3044,15 @@ class SchoolDataStore {
         attendance: null,
         teacherAttendance: null,
         teacherArrangements: null,
+        feeChallans: null,
+        feePayments: null,
+        studentFeeLedger: null,
       });
       await this.logAction(
         currentUser,
         'RESET_DATABASE',
         'SCHOOL_REGISTRY',
-        'Cleared student, teacher, exam, timetable, attendance, and arrangement records from Realtime Database'
+        'Cleared student, teacher, exam, timetable, attendance, arrangement, and fee records from Realtime Database'
       );
     } catch (error) {
       handleDatabaseError(error, OperationType.DELETE, 'school_registry');
@@ -2640,12 +3416,155 @@ class SchoolDataStore {
         });
       }
 
+      const currentMonth = new Date().toISOString().slice(0, 7);
+      const currentMonthLabel = formatBillingMonthLabel(currentMonth);
+      const dueDay = `${currentMonth}-10`;
+      const todayIso = new Date().toISOString().split('T')[0];
+
+      DEFAULT_FEE_STRUCTURES.forEach((fs) => {
+        updates[`feeStructures/${fs.id}`] = stripUndefined({
+          ...fs,
+          updatedAt: todayIso,
+        });
+      });
+
+      const demoChallans: FeeChallan[] = [
+        {
+          id: `CH-${currentMonth.replace('-', '')}-950123`,
+          challanNumber: `FGEI-${currentMonth.replace('-', '')}-950123`,
+          studentId: '950123',
+          studentName: 'Ahmad Khan',
+          guardianName: 'Tariq Khan',
+          classSection: '6-A',
+          rollNumber: '01',
+          academicSession: '2025-2026',
+          billingMonth: currentMonth,
+          billingLabel: currentMonthLabel,
+          feeHeads: DEFAULT_FEE_STRUCTURES[0].heads,
+          grossAmount: 2500,
+          concessionPercent: 0,
+          discountAmount: 0,
+          lateFine: 0,
+          netPayable: 2500,
+          paidAmount: 2500,
+          balanceDue: 0,
+          dueDate: dueDay,
+          status: 'Paid',
+          lastPaymentDate: todayIso,
+          lastReceiptNumber: 'RCP-2026-4101',
+          generatedBy: currentUser?.name || 'Admin',
+          generatedAt: todayIso,
+        },
+        {
+          id: `CH-${currentMonth.replace('-', '')}-950124`,
+          challanNumber: `FGEI-${currentMonth.replace('-', '')}-950124`,
+          studentId: '950124',
+          studentName: 'Bilal Ahmed',
+          guardianName: 'Saeed Ahmed',
+          classSection: '6-A',
+          rollNumber: '02',
+          academicSession: '2025-2026',
+          billingMonth: currentMonth,
+          billingLabel: currentMonthLabel,
+          feeHeads: DEFAULT_FEE_STRUCTURES[0].heads,
+          grossAmount: 2500,
+          concessionPercent: 0,
+          discountAmount: 0,
+          lateFine: 0,
+          netPayable: 2500,
+          paidAmount: 1500,
+          balanceDue: 1000,
+          dueDate: dueDay,
+          status: 'Partial',
+          lastPaymentDate: todayIso,
+          lastReceiptNumber: 'RCP-2026-4102',
+          remarks: 'Partial installment received at school fee counter',
+          generatedBy: currentUser?.name || 'Admin',
+          generatedAt: todayIso,
+        },
+        {
+          id: `CH-${currentMonth.replace('-', '')}-950125`,
+          challanNumber: `FGEI-${currentMonth.replace('-', '')}-950125`,
+          studentId: '950125',
+          studentName: 'Zubair Khattak',
+          guardianName: 'Farooq Khattak',
+          classSection: '9-A',
+          rollNumber: '12',
+          academicSession: '2025-2026',
+          billingMonth: currentMonth,
+          billingLabel: currentMonthLabel,
+          feeHeads: DEFAULT_FEE_STRUCTURES[1].heads,
+          grossAmount: 3200,
+          concessionPercent: 25,
+          discountAmount: 800,
+          lateFine: 0,
+          netPayable: 2400,
+          paidAmount: 0,
+          balanceDue: 2400,
+          dueDate: dueDay,
+          status: 'Unpaid',
+          remarks: '25% FGEI Merit Scholarship Concession Applied',
+          generatedBy: currentUser?.name || 'Admin',
+          generatedAt: todayIso,
+        },
+      ];
+
+      const demoPayments: FeePayment[] = [
+        {
+          id: 'pay-demo-950123',
+          receiptNumber: 'RCP-2026-4101',
+          challanId: demoChallans[0].id,
+          challanNumber: demoChallans[0].challanNumber,
+          studentId: '950123',
+          studentName: 'Ahmad Khan',
+          classSection: '6-A',
+          billingMonth: currentMonth,
+          billingLabel: currentMonthLabel,
+          amountPaid: 2500,
+          paymentMethod: 'Bank Challan',
+          paymentDate: todayIso,
+          referenceNumber: 'NBP-PES-88412',
+          remarks: 'Full monthly fee verified via bank scroll',
+          collectedBy: currentUser?.name || 'Admin',
+          createdAt: todayIso,
+        },
+        {
+          id: 'pay-demo-950124',
+          receiptNumber: 'RCP-2026-4102',
+          challanId: demoChallans[1].id,
+          challanNumber: demoChallans[1].challanNumber,
+          studentId: '950124',
+          studentName: 'Bilal Ahmed',
+          classSection: '6-A',
+          billingMonth: currentMonth,
+          billingLabel: currentMonthLabel,
+          amountPaid: 1500,
+          paymentMethod: 'Cash',
+          paymentDate: todayIso,
+          remarks: 'First installment paid',
+          collectedBy: currentUser?.name || 'Admin',
+          createdAt: todayIso,
+        },
+      ];
+
+      demoChallans.forEach((ch) => {
+        const payload = stripUndefined({ ...ch, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+        updates[`feeChallans/${ch.id}`] = payload;
+        updates[`studentFeeLedger/${ch.studentId}/challans/${ch.id}`] = payload;
+      });
+
+      demoPayments.forEach((pm) => {
+        const payload = stripUndefined({ ...pm, createdAtDisplay: pm.createdAt, createdAt: serverTimestamp() });
+        updates[`feePayments/${pm.id}`] = payload;
+        updates[`studentFeeLedger/${pm.studentId}/payments/${pm.id}`] = payload;
+      });
+
       await update(ref(rtdb), updates);
       await this.logAction(
         currentUser,
         'SEED_DATABASE',
         'SCHOOL_REGISTRY',
-        'Seeded Firebase Realtime Database with sample students, teachers, results, public_results, and attendance'
+        'Seeded Firebase Realtime Database with sample students, teachers, results, attendance, and fee challans'
       );
     } catch (error) {
       handleDatabaseError(error, OperationType.WRITE, 'school_registry_seed');

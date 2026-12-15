@@ -287,3 +287,79 @@ export interface TeacherArrangement {
   createdAt: string;
 }
 
+export interface FeeHeadItem {
+  title: string;
+  amount: number;
+}
+
+export interface FeeStructure {
+  id: string; // e.g. "wing-middle" | "wing-senior" | section ID
+  label: string;
+  wing: 'middle' | 'senior' | 'custom';
+  heads: FeeHeadItem[];
+  dueDayOfMonth: number;
+  lateFinePerChallan: number;
+  updatedAt?: string;
+}
+
+export type FeeChallanStatus =
+  | 'Unpaid'
+  | 'Partial'
+  | 'Paid'
+  | 'Overdue'
+  | 'Waived';
+
+export type FeePaymentMethod =
+  | 'Cash'
+  | 'Bank Challan'
+  | 'Online Transfer'
+  | 'JazzCash / EasyPaisa';
+
+export interface FeeChallan {
+  id: string;
+  challanNumber: string;
+  studentId: string;
+  studentName: string;
+  guardianName: string;
+  classSection: string;
+  rollNumber: string;
+  academicSession: string;
+  billingMonth: string; // YYYY-MM
+  billingLabel: string; // e.g. "August 2026"
+  feeHeads: FeeHeadItem[];
+  grossAmount: number;
+  concessionPercent: number;
+  discountAmount: number;
+  lateFine: number;
+  netPayable: number;
+  paidAmount: number;
+  balanceDue: number;
+  dueDate: string; // YYYY-MM-DD
+  status: FeeChallanStatus;
+  lastPaymentDate?: string;
+  lastReceiptNumber?: string;
+  remarks?: string;
+  generatedBy: string;
+  generatedAt: string;
+}
+
+export interface FeePayment {
+  id: string;
+  receiptNumber: string;
+  challanId: string;
+  challanNumber: string;
+  studentId: string;
+  studentName: string;
+  classSection: string;
+  billingMonth: string;
+  billingLabel: string;
+  amountPaid: number;
+  paymentMethod: FeePaymentMethod;
+  paymentDate: string; // YYYY-MM-DD
+  referenceNumber?: string;
+  remarks?: string;
+  collectedBy: string;
+  createdAt: string;
+}
+
+

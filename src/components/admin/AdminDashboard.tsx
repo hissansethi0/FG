@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { store } from '../../lib/store';
 import { formatErrorMessage } from '../../lib/firebase';
+import { motion } from 'motion/react';
 import {
   Student,
   Teacher,
@@ -10,11 +11,12 @@ import {
   AdmissionApplication,
   TeacherAttendance,
   TeacherArrangement,
+  FeeChallan,
 } from '../../types';
 import {
   Users, UserCheck, School, BookOpen, Award, Bell, Shield,
   Plus, Activity, ChevronRight, Calendar, ClipboardPlus,
-  Database, Trash2, RefreshCw, ShieldAlert, ArrowRightLeft, ClipboardCheck
+  Database, Trash2, RefreshCw, ShieldAlert, ArrowRightLeft, ClipboardCheck, Wallet
 } from 'lucide-react';
 
 interface AdminDashboardProps {
@@ -30,6 +32,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
   const [applications, setApplications] = useState<AdmissionApplication[]>([]);
   const [teacherAttendance, setTeacherAttendance] = useState<TeacherAttendance[]>([]);
   const [teacherArrangements, setTeacherArrangements] = useState<TeacherArrangement[]>([]);
+  const [feeChallans, setFeeChallans] = useState<FeeChallan[]>([]);
   const [dbMsg, setDbMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [dbBusy, setDbBusy] = useState(false);
   const [confirmWipeOpen, setConfirmWipeOpen] = useState(false);
@@ -45,6 +48,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
       setApplications(store.getAdmissionApplications(user));
       setTeacherAttendance(store.getTeacherAttendanceByDate(user, todayStr));
       setTeacherArrangements(store.getTeacherArrangementsByDate(user, todayStr));
+      setFeeChallans(store.getFeeChallans(user));
     };
 
     updateData();
@@ -92,9 +96,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
   const presentTeachersToday = teacherAttendance.filter((t) => t.status === 'Present' || t.status === 'Late').length;
   const absentTeachersToday = teacherAttendance.filter((t) => t.status === 'Absent' || t.status === 'On Leave').length;
   const activeArrangementsToday = teacherArrangements.filter((a) => a.status !== 'Cancelled').length;
+  const activeFeeChallans = feeChallans.filter((c) => c.status !== 'Waived');
+  const totalCollectedFee = activeFeeChallans.reduce((sum, c) => sum + c.paidAmount, 0);
+  const totalPendingFee = activeFeeChallans.reduce((sum, c) => sum + c.balanceDue, 0);
+  const pendingFeeChallansCount = activeFeeChallans.filter((c) => c.balanceDue > 0).length;
 
   return (
-    <div className="space-y-8 text-slate-900">
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.24 }}
+      className="space-y-8 text-slate-900"
+    >
       {/* Admin Header */}
       <div className="bg-[#0B2E22] text-white rounded-2xl p-6 sm:p-8 border border-[#174A38] shadow-lg flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
         <div>
@@ -165,8 +178,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
 
           <button
             type="button"
+            onClick={() => onNavigateTab('admin-fees')}
+            className="min-h-[40px] px-4 py-2 bg-white/10 hover:bg-white/20 active:scale-[0.98] text-white border border-white/20 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+          >
+            <Wallet className="w-4 h-4 text-[#D4AF37]" /> Fees
+            {pendingFeeChallansCount > 0 && (
+              <span className="ml-1 px-1.5 py-0.5 bg-[#D4AF37] text-[#072B1B] rounded font-mono text-[10px] font-extrabold tabular-nums">
+                {pendingFeeChallansCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
             onClick={() => onNavigateTab('admin-users')}
-            className="min-h-[40px] px-4 py-2 bg-[#0A5C36] hover:bg-[#0D7243] text-white border border-[#D4AF37]/40 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-4 py-2 bg-[#0A5C36] hover:bg-[#0D7243] active:scale-[0.98] text-white border border-[#D4AF37]/40 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <Shield className="w-4 h-4 text-[#D4AF37]" /> User Access
           </button>
@@ -317,8 +343,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
         </div>
 
         <div
+          onClick={() => onNavigateTab('admin-fees')}
+          className="bg-white border border-slate-200 p-6 rounded-2xl hover:border-[#0A5C36] transition-all cursor-pointer group shadow-xs hover:shadow-md hover:-translate-y-0.5 space-y-3"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="w-10 h-10 rounded-lg bg-[#0A5C36]/10 text-[#0A5C36] font-bold flex items-center justify-center">
+              <Wallet className="w-5 h-5" />
+            </div>
+            <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[#0A5C36] text-[11px] font-mono font-bold tabular-nums">
+              PKR {totalCollectedFee.toLocaleString('en-PK')} Paid
+            </span>
+          </div>
+          <h3 className="font-bold text-slate-900 text-base group-hover:text-[#0A5C36]">
+            Students Fee &amp; Challan System
+          </h3>
+          <p className="text-xs text-slate-600 leading-relaxed font-normal tabular-nums">
+            Issue monthly class challans, record fee payments &amp; receipts. Pending Receivable:{' '}
+            <strong className="text-amber-800">PKR {totalPendingFee.toLocaleString('en-PK')}</strong>
+          </p>
+        </div>
+
+        <div
           onClick={() => onNavigateTab('admin-teacher-arrangements')}
-          className="bg-white border border-slate-200 p-6 rounded-2xl hover:border-[#0A5C36] transition-all cursor-pointer group shadow-xs hover:shadow-md space-y-3"
+          className="bg-white border border-slate-200 p-6 rounded-2xl hover:border-[#0A5C36] transition-all cursor-pointer group shadow-xs hover:shadow-md hover:-translate-y-0.5 space-y-3"
         >
           <div className="flex items-center justify-between">
             <div className="w-10 h-10 rounded-lg bg-[#D4AF37]/15 text-[#9B7B16] font-bold flex items-center justify-center">
@@ -543,6 +590,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           </div>
         </div>
       )}
-    </div>
+    </motion.div>
   );
 };

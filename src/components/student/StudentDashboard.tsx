@@ -1,8 +1,55 @@
 import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../../context/AuthContext';
 import { store } from '../../lib/store';
-import { Student, ExamResult, TeacherRemark, StudentProgressEntry, TimetableEntry, Announcement, StudentAttendance } from '../../types';
-import { Calendar, Clock, FileText, Award, AlertCircle, RefreshCw, LogOut, Bell, ClipboardList, User } from 'lucide-react';
+import {
+  Student,
+  ExamResult,
+  TeacherRemark,
+  StudentProgressEntry,
+  TimetableEntry,
+  Announcement,
+  StudentAttendance,
+  FeeChallan,
+  FeeChallanStatus,
+  FeePayment,
+} from '../../types';
+import {
+  Calendar,
+  Clock,
+  FileText,
+  Award,
+  AlertCircle,
+  RefreshCw,
+  LogOut,
+  Bell,
+  ClipboardList,
+  User,
+  Wallet,
+  Printer,
+  Receipt,
+  X,
+} from 'lucide-react';
+
+const formatPKR = (amount: number): string => {
+  const safe = Math.round(Number(amount) || 0);
+  return `PKR ${safe.toLocaleString('en-PK')}`;
+};
+
+const getFeeStatusBadge = (status: FeeChallanStatus): string => {
+  switch (status) {
+    case 'Paid':
+      return 'bg-emerald-50 text-[#0A5C36] border-emerald-200';
+    case 'Partial':
+      return 'bg-sky-50 text-sky-800 border-sky-200';
+    case 'Overdue':
+      return 'bg-rose-50 text-rose-700 border-rose-200';
+    case 'Waived':
+      return 'bg-slate-100 text-slate-600 border-slate-200';
+    default:
+      return 'bg-amber-50 text-amber-800 border-amber-200';
+  }
+};
 
 export const StudentDashboard: React.FC = () => {
   const { user, logout } = useAuth();
@@ -13,8 +60,15 @@ export const StudentDashboard: React.FC = () => {
   const [timetable, setTimetable] = useState<TimetableEntry[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [attendance, setAttendance] = useState<StudentAttendance[]>([]);
-  
-  const [activeSubTab, setActiveSubTab] = useState<'overview' | 'results' | 'attendance' | 'schedule'>('overview');
+  const [feeChallans, setFeeChallans] = useState<FeeChallan[]>([]);
+  const [feePayments, setFeePayments] = useState<FeePayment[]>([]);
+  const [printableFeeDoc, setPrintableFeeDoc] = useState<
+    | { kind: 'challan'; challan: FeeChallan }
+    | { kind: 'receipt'; payment: FeePayment; challan?: FeeChallan }
+    | null
+  >(null);
+
+  const [activeSubTab, setActiveSubTab] = useState<'overview' | 'results' | 'fees' | 'attendance' | 'schedule'>('overview');
   const [selectedTerm, setSelectedTerm] = useState<string>('All');
   const [loading, setLoading] = useState(true);
 
@@ -49,6 +103,8 @@ export const StudentDashboard: React.FC = () => {
         setTimetable(store.getTimetableForClass(studentRec.classSection));
         setAnnouncements(store.getAnnouncements(true));
         setAttendance(store.getAttendanceForStudent(stId));
+        setFeeChallans(store.getFeeChallansForStudent(stId));
+        setFeePayments(store.getFeePaymentsForStudent(stId));
       }
     } catch (error) {
       console.error("Error loading student details:", error);
@@ -129,8 +185,27 @@ export const StudentDashboard: React.FC = () => {
     }
   };
 
+  // Fee calculations
+  const activeFeeChallans = feeChallans.filter((c) => c.status !== 'Waived');
+  const totalFeePending = activeFeeChallans.reduce((sum, c) => sum + c.balanceDue, 0);
+  const totalFeePaid = activeFeeChallans.reduce((sum, c) => sum + c.paidAmount, 0);
+  const unpaidChallansCount = activeFeeChallans.filter((c) => c.balanceDue > 0).length;
+
+  const triggerFeePrint = () => {
+    document.body.classList.add('printing-fee-doc');
+    const cleanup = () => document.body.classList.remove('printing-fee-doc');
+    window.addEventListener('afterprint', cleanup, { once: true });
+    window.print();
+    setTimeout(cleanup, 2500);
+  };
+
   return (
-    <div className="space-y-6 max-w-7xl mx-auto px-4 pb-12 text-slate-900">
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.24 }}
+      className="space-y-6 max-w-7xl mx-auto px-4 pb-12 text-slate-900"
+    >
       {/* Student Welcome Header Card */}
       <div className="bg-[#0B2E22] text-white rounded-2xl p-6 shadow-lg border border-[#174A38] relative overflow-hidden">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -179,6 +254,7 @@ export const StudentDashboard: React.FC = () => {
         {[
           { id: 'overview', label: 'My Overview', icon: User },
           { id: 'results', label: 'Exam Results', icon: Award },
+          { id: 'fees', label: 'Fee & Challans', icon: Wallet, badge: unpaidChallansCount },
           { id: 'attendance', label: 'Attendance Logs', icon: ClipboardList },
           { id: 'schedule', label: 'Class Schedule', icon: Calendar }
         ].map((tab) => {
@@ -187,7 +263,7 @@ export const StudentDashboard: React.FC = () => {
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveSubTab(tab.id as 'overview' | 'results' | 'attendance' | 'schedule')}
+              onClick={() => setActiveSubTab(tab.id as 'overview' | 'results' | 'fees' | 'attendance' | 'schedule')}
               className={`flex items-center gap-2 px-4 py-3.5 font-bold text-xs border-b-2 transition-all whitespace-nowrap cursor-pointer ${
                 isActive 
                   ? 'border-[#0A5C36] text-[#0A5C36] font-extrabold' 
@@ -196,6 +272,11 @@ export const StudentDashboard: React.FC = () => {
             >
               <IconComponent className="w-4 h-4" />
               {tab.label}
+              {'badge' in tab && (tab.badge ?? 0) > 0 && (
+                <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 font-mono text-[10px] font-extrabold tabular-nums">
+                  {tab.badge}
+                </span>
+              )}
             </button>
           );
         })}
@@ -205,7 +286,13 @@ export const StudentDashboard: React.FC = () => {
       
       {/* 1. OVERVIEW TAB */}
       {activeSubTab === 'overview' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fade-in">
+        <motion.div
+          key="student-overview"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2 }}
+          className="grid grid-cols-1 lg:grid-cols-3 gap-6"
+        >
           {/* Left Column: Quick Stats & Achievements */}
           <div className="lg:col-span-2 space-y-6">
             {/* Academic Summary Row */}
@@ -242,6 +329,35 @@ export const StudentDashboard: React.FC = () => {
                   {student.subjects.slice(0, 3).join(', ')}...
                 </p>
               </div>
+            </div>
+
+            {/* Fee Dues Quick Status Card */}
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-[#0A5C36] flex items-center justify-center shrink-0">
+                  <Wallet className="w-5 h-5" />
+                </div>
+                <div className="space-y-0.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                    School Fee Status
+                  </span>
+                  <div className="flex flex-wrap items-baseline gap-3">
+                    <span className="font-mono font-black text-lg text-amber-800 tabular-nums">
+                      {totalFeePending > 0 ? `${formatPKR(totalFeePending)} Due` : 'All Dues Cleared'}
+                    </span>
+                    <span className="text-[11px] font-mono text-[#0A5C36] font-bold tabular-nums">
+                      ({formatPKR(totalFeePaid)} Paid)
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveSubTab('fees')}
+                className="min-h-[40px] px-4 py-2 bg-[#0A5C36] hover:bg-[#074227] active:scale-[0.98] text-white font-bold text-xs rounded-xl transition-all cursor-pointer shrink-0"
+              >
+                View Challans &amp; Receipts
+              </button>
             </div>
 
             {/* Latest Announcements Board */}
@@ -353,12 +469,18 @@ export const StudentDashboard: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
       )}
 
       {/* 2. EXAM RESULTS TAB */}
       {activeSubTab === 'results' && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-6 animate-fade-in shadow-xs">
+        <motion.div
+          key="student-results"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2 }}
+          className="bg-white border border-slate-200 rounded-2xl p-6 space-y-6 shadow-xs"
+        >
           <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 border-b border-slate-200 pb-4">
             <div className="space-y-1">
               <h3 className="font-display font-bold text-slate-900 text-sm flex items-center gap-2">
@@ -476,12 +598,248 @@ export const StudentDashboard: React.FC = () => {
               </div>
             </div>
           )}
-        </div>
+        </motion.div>
+      )}
+
+      {/* 2B. FEE & CHALLANS TAB */}
+      {activeSubTab === 'fees' && (
+        <motion.div
+          key="student-fees"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2 }}
+          className="space-y-6"
+        >
+          {/* Student Fee Summary Strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-1">
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                Pending Fee Balance
+              </span>
+              <div className="text-2xl font-black text-amber-800 font-mono tabular-nums">
+                {formatPKR(totalFeePending)}
+              </div>
+              <p className="text-[11px] text-slate-500 tabular-nums">
+                {unpaidChallansCount} Open Challan{unpaidChallansCount === 1 ? '' : 's'}
+              </p>
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-1">
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                Total Fee Paid
+              </span>
+              <div className="text-2xl font-black text-[#0A5C36] font-mono tabular-nums">
+                {formatPKR(totalFeePaid)}
+              </div>
+              <p className="text-[11px] text-emerald-700 font-semibold tabular-nums">
+                {feePayments.length} Verified Receipt{feePayments.length === 1 ? '' : 's'}
+              </p>
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-1">
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                Challans Issued
+              </span>
+              <div className="text-2xl font-black text-slate-900 font-mono tabular-nums">
+                {feeChallans.length}
+              </div>
+              <p className="text-[11px] text-slate-500">Session {student.academicSession}</p>
+            </div>
+          </div>
+
+          {/* Issued Fee Challans */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-xs">
+            <div className="border-b border-slate-200 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 className="font-display font-bold text-slate-900 text-sm flex items-center gap-2">
+                  <Wallet className="w-4 h-4 text-[#0A5C36]" />
+                  Monthly Fee Challans
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  View fee breakdowns and print official FGEI fee vouchers.
+                </p>
+              </div>
+            </div>
+
+            {feeChallans.length === 0 ? (
+              <div className="text-center py-10 space-y-2">
+                <FileText className="w-10 h-10 text-slate-300 mx-auto" />
+                <p className="text-xs font-bold text-slate-700">No Fee Challans Issued Yet</p>
+                <p className="text-[11px] text-slate-500">
+                  Monthly challans generated by the School Accounts Office will appear here.
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-200">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead className="bg-[#0A5C36] text-white uppercase text-[10px] tracking-wider font-bold">
+                      <tr>
+                        <th className="p-3.5">Challan No.</th>
+                        <th className="p-3.5">Month</th>
+                        <th className="p-3.5">Due Date</th>
+                        <th className="p-3.5 text-right">Net Payable</th>
+                        <th className="p-3.5 text-right">Paid</th>
+                        <th className="p-3.5 text-right">Balance Due</th>
+                        <th className="p-3.5">Status</th>
+                        <th className="p-3.5 text-right">Voucher</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {feeChallans.map((ch) => (
+                        <tr key={ch.id} className="hover:bg-slate-50 transition-colors">
+                          <td className="p-3.5 font-mono font-bold text-[#0A5C36]">{ch.challanNumber}</td>
+                          <td className="p-3.5 font-semibold text-slate-800">{ch.billingLabel}</td>
+                          <td className="p-3.5 font-mono text-slate-600">{ch.dueDate}</td>
+                          <td className="p-3.5 text-right font-mono font-bold text-slate-900 tabular-nums">
+                            {formatPKR(ch.netPayable)}
+                          </td>
+                          <td className="p-3.5 text-right font-mono font-bold text-[#0A5C36] tabular-nums">
+                            {formatPKR(ch.paidAmount)}
+                          </td>
+                          <td className="p-3.5 text-right font-mono font-extrabold text-amber-800 tabular-nums">
+                            {formatPKR(ch.balanceDue)}
+                          </td>
+                          <td className="p-3.5">
+                            <span
+                              className={`inline-block px-2 py-0.5 rounded border text-[10px] font-extrabold uppercase ${getFeeStatusBadge(
+                                ch.status
+                              )}`}
+                            >
+                              {ch.status}
+                            </span>
+                          </td>
+                          <td className="p-3.5 text-right">
+                            <button
+                              type="button"
+                              onClick={() => setPrintableFeeDoc({ kind: 'challan', challan: ch })}
+                              className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px] rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <Printer className="w-3.5 h-3.5" /> View / Print
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile Challan Cards */}
+                <div className="md:hidden grid grid-cols-1 gap-3">
+                  {feeChallans.map((ch) => (
+                    <div key={ch.id} className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                      <div className="flex justify-between items-start gap-2">
+                        <div>
+                          <span className="font-mono text-xs font-extrabold text-[#0A5C36] block">
+                            {ch.challanNumber}
+                          </span>
+                          <span className="text-xs font-bold text-slate-900">{ch.billingLabel}</span>
+                          <span className="text-[11px] font-mono text-slate-500 block">Due: {ch.dueDate}</span>
+                        </div>
+                        <span
+                          className={`px-2 py-0.5 rounded border text-[10px] font-extrabold uppercase ${getFeeStatusBadge(
+                            ch.status
+                          )}`}
+                        >
+                          {ch.status}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 text-xs pt-2 border-t border-slate-200">
+                        <div>
+                          <span className="text-[10px] text-slate-400 uppercase block">Total</span>
+                          <span className="font-mono font-bold text-slate-900 tabular-nums">
+                            {formatPKR(ch.netPayable)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-slate-400 uppercase block">Paid</span>
+                          <span className="font-mono font-bold text-[#0A5C36] tabular-nums">
+                            {formatPKR(ch.paidAmount)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-slate-400 uppercase block">Balance</span>
+                          <span className="font-mono font-extrabold text-amber-800 tabular-nums">
+                            {formatPKR(ch.balanceDue)}
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPrintableFeeDoc({ kind: 'challan', challan: ch })}
+                        className="w-full min-h-[40px] px-3 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 font-bold text-xs rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Printer className="w-4 h-4" /> View / Print Challan
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Payment Receipts History */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-xs">
+            <h3 className="font-display font-bold text-slate-900 text-sm flex items-center gap-2 border-b border-slate-200 pb-3">
+              <Receipt className="w-4 h-4 text-[#0A5C36]" />
+              Payment Receipts History
+            </h3>
+
+            {feePayments.length === 0 ? (
+              <p className="text-xs text-slate-500 py-6 text-center italic">
+                No fee payment receipts recorded yet.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {feePayments.map((pay) => (
+                  <div
+                    key={pay.id}
+                    className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5 flex flex-col justify-between"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex justify-between items-center gap-2">
+                        <span className="font-mono text-xs font-extrabold text-[#0A5C36]">
+                          {pay.receiptNumber}
+                        </span>
+                        <span className="text-[10px] font-mono text-slate-500">{pay.paymentDate}</span>
+                      </div>
+                      <div className="text-base font-black font-mono text-slate-900 tabular-nums">
+                        {formatPKR(pay.amountPaid)}
+                      </div>
+                      <p className="text-[11px] text-slate-600">
+                        {pay.billingLabel} • {pay.paymentMethod}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPrintableFeeDoc({
+                          kind: 'receipt',
+                          payment: pay,
+                          challan: feeChallans.find((c) => c.id === pay.challanId),
+                        })
+                      }
+                      className="min-h-[38px] px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 font-bold text-xs rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Printer className="w-3.5 h-3.5" /> Print Receipt
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </motion.div>
       )}
 
       {/* 3. ATTENDANCE LOGS TAB */}
       {activeSubTab === 'attendance' && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-6 animate-fade-in shadow-xs">
+        <motion.div
+          key="student-attendance"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2 }}
+          className="bg-white border border-slate-200 rounded-2xl p-6 space-y-6 shadow-xs"
+        >
           <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 border-b border-slate-200 pb-4">
             <div className="space-y-1">
               <h3 className="font-display font-bold text-slate-900 text-sm flex items-center gap-2">
@@ -553,12 +911,18 @@ export const StudentDashboard: React.FC = () => {
               </div>
             )}
           </div>
-        </div>
+        </motion.div>
       )}
 
       {/* 4. CLASS SCHEDULE (TIMETABLE) TAB */}
       {activeSubTab === 'schedule' && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-6 animate-fade-in shadow-xs">
+        <motion.div
+          key="student-schedule"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2 }}
+          className="bg-white border border-slate-200 rounded-2xl p-6 space-y-6 shadow-xs"
+        >
           <div className="border-b border-slate-200 pb-4">
             <h3 className="font-display font-bold text-slate-900 text-sm flex items-center gap-2">
               <Calendar className="w-4 h-4 text-[#0A5C36]" />
@@ -617,8 +981,183 @@ export const StudentDashboard: React.FC = () => {
               })}
             </div>
           )}
-        </div>
+        </motion.div>
       )}
-    </div>
+
+      {/* Printable Fee Challan / Payment Receipt Modal */}
+      <AnimatePresence>
+        {printableFeeDoc && (
+          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto print-modal-host">
+            <motion.div
+              id="printable-fee-document"
+              initial={{ opacity: 0, scale: 0.97, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 10 }}
+              transition={{ duration: 0.18 }}
+              className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-xl w-full p-6 space-y-5 shadow-2xl my-8"
+            >
+              <div className="flex justify-between items-center border-b border-slate-200 pb-3 no-print">
+                <h3 className="font-display font-bold text-base text-slate-900">
+                  {printableFeeDoc.kind === 'challan'
+                    ? 'Official Student Fee Challan'
+                    : 'Official Fee Payment Receipt'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setPrintableFeeDoc(null)}
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="border-2 border-slate-800 rounded-xl p-5 space-y-4 bg-white">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                  <div>
+                    <div className="text-[10px] font-extrabold text-[#0A5C36] uppercase tracking-wider">
+                      FGEI (C/G) Directorate • Peshawar Cantt
+                    </div>
+                    <h4 className="font-display font-black text-base text-slate-900">
+                      FG PUBLIC HIGH SCHOOL (BOYS)
+                    </h4>
+                  </div>
+                  <span className="inline-block px-2.5 py-1 rounded border border-[#0A5C36] bg-emerald-50 text-[#0A5C36] font-mono font-bold text-xs">
+                    {printableFeeDoc.kind === 'challan'
+                      ? printableFeeDoc.challan.challanNumber
+                      : printableFeeDoc.payment.receiptNumber}
+                  </span>
+                </div>
+
+                {printableFeeDoc.kind === 'challan' ? (
+                  <>
+                    <div className="grid grid-cols-2 gap-3 text-xs bg-slate-50 p-3 rounded-lg border border-slate-200">
+                      <div>
+                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Student</span>
+                        <span className="font-bold text-slate-900">{printableFeeDoc.challan.studentName}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Class &amp; ID</span>
+                        <span className="font-mono font-bold text-slate-900">
+                          {printableFeeDoc.challan.classSection} • {printableFeeDoc.challan.studentId}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Billing Month</span>
+                        <span className="font-bold text-slate-900">{printableFeeDoc.challan.billingLabel}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Due Date</span>
+                        <span className="font-mono font-bold text-rose-700">{printableFeeDoc.challan.dueDate}</span>
+                      </div>
+                    </div>
+
+                    <table className="w-full text-xs border-collapse border border-slate-200">
+                      <thead className="bg-slate-100 text-slate-700 text-[10px] uppercase font-bold">
+                        <tr>
+                          <th className="p-2 text-left border-b border-slate-200">Particular</th>
+                          <th className="p-2 text-right border-b border-slate-200">Amount (PKR)</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {printableFeeDoc.challan.feeHeads.map((h, i) => (
+                          <tr key={i}>
+                            <td className="p-2 text-slate-800">{h.title}</td>
+                            <td className="p-2 text-right font-mono font-bold tabular-nums">
+                              {formatPKR(h.amount)}
+                            </td>
+                          </tr>
+                        ))}
+                        {printableFeeDoc.challan.discountAmount > 0 && (
+                          <tr>
+                            <td className="p-2 text-[#0A5C36]">
+                              Concession ({printableFeeDoc.challan.concessionPercent}%)
+                            </td>
+                            <td className="p-2 text-right font-mono font-bold text-[#0A5C36] tabular-nums">
+                              - {formatPKR(printableFeeDoc.challan.discountAmount)}
+                            </td>
+                          </tr>
+                        )}
+                        {printableFeeDoc.challan.lateFine > 0 && (
+                          <tr>
+                            <td className="p-2 text-rose-700">Late Fine</td>
+                            <td className="p-2 text-right font-mono font-bold text-rose-700 tabular-nums">
+                              + {formatPKR(printableFeeDoc.challan.lateFine)}
+                            </td>
+                          </tr>
+                        )}
+                        <tr className="bg-slate-100 font-bold">
+                          <td className="p-2">Net Payable</td>
+                          <td className="p-2 text-right font-mono tabular-nums">
+                            {formatPKR(printableFeeDoc.challan.netPayable)}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="p-2 text-[#0A5C36]">Paid Amount</td>
+                          <td className="p-2 text-right font-mono font-bold text-[#0A5C36] tabular-nums">
+                            {formatPKR(printableFeeDoc.challan.paidAmount)}
+                          </td>
+                        </tr>
+                        <tr className="bg-amber-50 font-black">
+                          <td className="p-2 text-amber-900">Balance Due</td>
+                          <td className="p-2 text-right font-mono text-amber-900 tabular-nums">
+                            {formatPKR(printableFeeDoc.challan.balanceDue)}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </>
+                ) : (
+                  <div className="space-y-3 text-xs">
+                    <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
+                      <div>
+                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Student</span>
+                        <span className="font-bold text-slate-900">{printableFeeDoc.payment.studentName}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Challan No.</span>
+                        <span className="font-mono font-bold text-slate-900">{printableFeeDoc.payment.challanNumber}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Month</span>
+                        <span className="font-bold text-slate-900">{printableFeeDoc.payment.billingLabel}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Payment Date</span>
+                        <span className="font-mono font-bold text-slate-900">{printableFeeDoc.payment.paymentDate}</span>
+                      </div>
+                    </div>
+                    <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
+                      <span className="text-[10px] font-bold uppercase text-[#0A5C36] block">
+                        Paid via {printableFeeDoc.payment.paymentMethod}
+                      </span>
+                      <span className="text-2xl font-black font-mono text-[#0A5C36] tabular-nums">
+                        {formatPKR(printableFeeDoc.payment.amountPaid)}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-2 no-print">
+                <button
+                  type="button"
+                  onClick={() => setPrintableFeeDoc(null)}
+                  className="min-h-[40px] px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-lg cursor-pointer"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={triggerFeePrint}
+                  className="min-h-[40px] px-5 py-2 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold text-xs rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Printer className="w-4 h-4" /> Print / Save PDF
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    </motion.div>
   );
 };

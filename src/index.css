@@ -88,46 +88,85 @@
   background: rgba(10, 92, 54, 0.5);
 }
 
-/* @media print formatting for official physical transcripts */
+/* @media print formatting for official physical transcripts, receipts, slips & fee vouchers */
 @media print {
   html, body {
     background: #ffffff !important;
     color: #000000 !important;
     font-size: 12px !important;
+    height: auto !important;
+    overflow: visible !important;
   }
 
-  /* Hide everything except the verified result section */
   header,
   nav,
   footer,
-  form,
   button,
   .print\:hidden,
-  .no-print,
-  #root > :not(main),
-  main > :not(.max-w-5xl),
-  .max-w-5xl > :not(#verified-result-section) {
+  .no-print {
     display: none !important;
   }
 
-  /* Expand verified result section to fit the entire page */
-  #verified-result-section {
-    background: #ffffff !important;
-    color: #000000 !important;
-    border: 2px solid #000000 !important;
-    border-radius: 0px !important;
-    box-shadow: none !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 !important;
+  /* When printing a specific isolated document (Fee Challan/Receipt, Admission Receipt/Slip, or Result Card) */
+  body.printing-fee-doc *,
+  body.printing-admission-receipt *,
+  body.printing-admission-slip *,
+  body.printing-result-doc * {
+    visibility: hidden !important;
+    transform: none !important;
+  }
+
+  body.printing-fee-doc .print-modal-host,
+  body.printing-admission-slip .print-modal-host {
+    position: static !important;
+    overflow: visible !important;
+    height: auto !important;
     padding: 0 !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+  }
+
+  body.printing-fee-doc #printable-fee-document,
+  body.printing-fee-doc #printable-fee-document *,
+  body.printing-admission-receipt #printable-admission-receipt,
+  body.printing-admission-receipt #printable-admission-receipt *,
+  body.printing-admission-slip #printable-admission-slip,
+  body.printing-admission-slip #printable-admission-slip *,
+  body.printing-result-doc #verified-result-section,
+  body.printing-result-doc #verified-result-section * {
+    visibility: visible !important;
+  }
+
+  body.printing-fee-doc #printable-fee-document,
+  body.printing-admission-receipt #printable-admission-receipt,
+  body.printing-admission-slip #printable-admission-slip,
+  body.printing-result-doc #verified-result-section {
     position: absolute !important;
     left: 0 !important;
     top: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 14px !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
   }
 
-  /* Force light backgrounds & dark high-contrast borders and text for print */
-  #verified-result-section * {
+  body.printing-fee-doc #printable-fee-document .no-print,
+  body.printing-admission-receipt #printable-admission-receipt .no-print,
+  body.printing-admission-slip #printable-admission-slip .no-print,
+  body.printing-result-doc #verified-result-section .print\:hidden {
+    display: none !important;
+    visibility: hidden !important;
+  }
+
+  body.printing-result-doc #verified-result-section {
+    border: 2px solid #000000 !important;
+  }
+
+  body.printing-result-doc #verified-result-section * {
     background: transparent !important;
     color: #000000 !important;
     border-color: #666666 !important;
@@ -135,7 +174,6 @@
     box-shadow: none !important;
   }
 
-  /* Retain specific aesthetic alignments on print sheets */
   .grid {
     display: grid !important;
   }
@@ -155,3 +193,6 @@ body.print-layout-active footer,
 body.print-layout-active nav {
   display: none !important;
 }
+
+
+

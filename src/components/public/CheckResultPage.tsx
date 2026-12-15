@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { store, hashVerificationValue } from '../../lib/store';
 import { PublicResultCard } from '../../types';
 import { FgeiCrestBadge } from '../common/FgeiCrestBadge';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   Search,
   ShieldCheck,
@@ -14,7 +15,7 @@ import {
 type PublicExam = PublicResultCard['exams'][number];
 
 export const CheckResultPage: React.FC = () => {
-  const [studentIdInput, setStudentIdInput] = useState('950123');
+  const [studentIdInput, setStudentIdInput] = useState('');
   const [dobInput, setDobInput] = useState('');
   const [pinInput, setPinInput] = useState('');
 
@@ -128,8 +129,15 @@ export const CheckResultPage: React.FC = () => {
       return;
     }
     try {
+      document.body.classList.add('printing-result-doc');
+      const cleanup = () => {
+        document.body.classList.remove('printing-result-doc');
+      };
+      window.addEventListener('afterprint', cleanup, { once: true });
       window.print();
+      setTimeout(cleanup, 2500);
     } catch {
+      document.body.classList.remove('printing-result-doc');
       setIsPrintView(true);
       setPrintError('Opened print-ready layout below because direct printing is restricted in this frame.');
     }
@@ -329,7 +337,12 @@ export const CheckResultPage: React.FC = () => {
         </p>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-md max-w-2xl mx-auto">
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, ease: 'easeOut' }}
+        className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-md max-w-2xl mx-auto"
+      >
         <form onSubmit={handleSearch} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
@@ -338,6 +351,7 @@ export const CheckResultPage: React.FC = () => {
             <div className="relative">
               <input
                 type="text"
+                inputMode="numeric"
                 value={studentIdInput}
                 onChange={(e) => setStudentIdInput(e.target.value)}
                 placeholder="e.g. 950123"
@@ -392,20 +406,30 @@ export const CheckResultPage: React.FC = () => {
             )}
           </button>
         </form>
-      </div>
+      </motion.div>
 
+      <AnimatePresence>
       {errorMsg && (
-        <div className="max-w-2xl mx-auto bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-xl flex items-start gap-3 text-xs sm:text-sm">
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          className="max-w-2xl mx-auto bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-xl flex items-start gap-3 text-xs sm:text-sm"
+        >
           <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
           <div>
             <div className="font-bold">Result Lookup Failed</div>
             <div>{errorMsg}</div>
           </div>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {resultCard && (
-        <div
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, ease: 'easeOut' }}
           id="verified-result-section"
           className="bg-white border border-slate-200 rounded-2xl shadow-lg overflow-hidden print:shadow-none print:border-none scroll-mt-8"
         >
@@ -673,7 +697,7 @@ export const CheckResultPage: React.FC = () => {
               </div>
             )}
           </div>
-        </div>
+        </motion.div>
       )}
     </div>
   );

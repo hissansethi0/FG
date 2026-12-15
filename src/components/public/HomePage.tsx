@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion } from 'motion/react';
 import { store } from '../../lib/store';
 import { useAuth } from '../../context/AuthContext';
 import { Announcement, ClassSection } from '../../types';
@@ -83,7 +84,12 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
         />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full relative z-10">
-          <div className="max-w-2xl space-y-5">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: 'easeOut' }}
+            className="max-w-2xl space-y-5"
+          >
             <div className="w-14 h-1 bg-[#D4AF37] rounded-full" />
 
             <h1 className="font-display text-3xl sm:text-5xl lg:text-[50px] font-extrabold tracking-tight leading-[1.12] text-white drop-shadow-sm">
@@ -95,23 +101,25 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             </p>
 
             <div className="flex flex-wrap items-center gap-3.5 pt-2">
-              <button
+              <motion.button
+                whileTap={{ scale: 0.97 }}
                 type="button"
                 onClick={() => scrollToSection('academics-section')}
                 className="px-6 py-3 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-bold text-sm rounded-lg shadow-lg shadow-black/20 transition-all cursor-pointer inline-flex items-center gap-2"
               >
                 <span>Explore Academics</span>
-              </button>
+              </motion.button>
 
-              <button
+              <motion.button
+                whileTap={{ scale: 0.97 }}
                 type="button"
                 onClick={() => scrollToSection('campus-tour-section')}
                 className="px-6 py-3 bg-white/10 hover:bg-white/20 text-white font-semibold text-sm rounded-lg border border-white/80 backdrop-blur-xs transition-all cursor-pointer"
               >
                 Campus Tour
-              </button>
+              </motion.button>
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
 
@@ -122,7 +130,13 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       >
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* 1. STUDENTS PORTAL (White Card with Emerald Accents) */}
-          <div className="bg-white border border-slate-200/90 text-slate-900 rounded-xl p-7 shadow-xl shadow-slate-900/10 flex flex-col items-center text-center justify-between gap-5 hover:-translate-y-1 transition-all duration-200">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.05 }}
+            whileTap={{ scale: 0.99 }}
+            className="bg-white border border-slate-200/90 text-slate-900 rounded-xl p-7 shadow-xl shadow-slate-900/10 flex flex-col items-center text-center justify-between gap-5 hover:-translate-y-1 transition-transform duration-200"
+          >
             <div className="space-y-3 flex flex-col items-center">
               <div className="w-12 h-12 rounded-xl bg-[#0A5C36]/10 text-[#0A5C36] flex items-center justify-center">
                 <GraduationCap className="w-6 h-6 stroke-[2]" />
@@ -138,14 +152,20 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             <button
               type="button"
               onClick={() => handleEnterPortal('student')}
-              className="px-6 py-2.5 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold text-xs rounded-lg shadow-sm transition-colors cursor-pointer"
+              className="px-6 py-2.5 bg-[#0A5C36] hover:bg-[#074227] active:scale-[0.98] text-white font-bold text-xs rounded-lg shadow-sm transition-all cursor-pointer"
             >
               Enter Portal
             </button>
-          </div>
+          </motion.div>
 
           {/* 2. TEACHERS PORTAL (Emerald Green Card) */}
-          <div className="bg-[#0A5C36] border border-[#147A4B] text-white rounded-xl p-7 shadow-xl shadow-[#0A5C36]/25 flex flex-col items-center text-center justify-between gap-5 hover:-translate-y-1 transition-all duration-200">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.12 }}
+            whileTap={{ scale: 0.99 }}
+            className="bg-[#0A5C36] border border-[#147A4B] text-white rounded-xl p-7 shadow-xl shadow-[#0A5C36]/25 flex flex-col items-center text-center justify-between gap-5 hover:-translate-y-1 transition-transform duration-200"
+          >
             <div className="space-y-3 flex flex-col items-center">
               <div className="w-12 h-12 rounded-xl bg-white/15 text-[#D4AF37] flex items-center justify-center">
                 <Presentation className="w-6 h-6 stroke-[2]" />
@@ -161,14 +181,20 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             <button
               type="button"
               onClick={() => handleEnterPortal('teacher')}
-              className="px-6 py-2.5 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-extrabold text-xs rounded-lg shadow-sm transition-colors cursor-pointer"
+              className="px-6 py-2.5 bg-[#D4AF37] hover:bg-[#C29B27] active:scale-[0.98] text-[#072B1B] font-extrabold text-xs rounded-lg shadow-sm transition-all cursor-pointer"
             >
               Enter Portal
             </button>
-          </div>
+          </motion.div>
 
           {/* 3. ADMINS PORTAL (Dark Slate-Green Card) */}
-          <div className="bg-[#0B2E22] border border-[#174A38] text-white rounded-xl p-7 shadow-xl shadow-slate-950/25 flex flex-col items-center text-center justify-between gap-5 hover:-translate-y-1 transition-all duration-200">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.19 }}
+            whileTap={{ scale: 0.99 }}
+            className="bg-[#0B2E22] border border-[#174A38] text-white rounded-xl p-7 shadow-xl shadow-slate-950/25 flex flex-col items-center text-center justify-between gap-5 hover:-translate-y-1 transition-transform duration-200"
+          >
             <div className="space-y-3 flex flex-col items-center">
               <div className="w-12 h-12 rounded-xl bg-white/10 text-[#D4AF37] flex items-center justify-center">
                 <ShieldCheck className="w-6 h-6 stroke-[2]" />
@@ -184,11 +210,11 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             <button
               type="button"
               onClick={() => handleEnterPortal('admin')}
-              className="px-6 py-2.5 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-extrabold text-xs rounded-lg shadow-sm transition-colors cursor-pointer"
+              className="px-6 py-2.5 bg-[#D4AF37] hover:bg-[#C29B27] active:scale-[0.98] text-[#072B1B] font-extrabold text-xs rounded-lg shadow-sm transition-all cursor-pointer"
             >
               Enter Portal
             </button>
-          </div>
+          </motion.div>
         </div>
       </section>
 

@@ -5,6 +5,7 @@ import { uploadToCloudinary } from '../../lib/cloudinary';
 import { ALL_CLASS_SECTIONS, getDefaultSubjectsForClass } from '../../lib/initialData';
 import { AdmissionApplication, PublicAdmissionStatus } from '../../types';
 import { FgeiCrestBadge } from '../common/FgeiCrestBadge';
+import { motion } from 'motion/react';
 import {
   ArrowLeft,
   BookOpen,
@@ -143,6 +144,16 @@ export const AdmissionApplyPage: React.FC<AdmissionApplyPageProps> = ({ onBack }
     }
   };
 
+  const handlePrintReceipt = () => {
+    document.body.classList.add('printing-admission-receipt');
+    const cleanup = () => {
+      document.body.classList.remove('printing-admission-receipt');
+    };
+    window.addEventListener('afterprint', cleanup, { once: true });
+    window.print();
+    setTimeout(cleanup, 2500);
+  };
+
   const statusTone = (status: PublicAdmissionStatus['status']) => {
     switch (status) {
       case 'Approved':
@@ -225,11 +236,16 @@ export const AdmissionApplyPage: React.FC<AdmissionApplyPageProps> = ({ onBack }
       </div>
 
       {mode === 'track' ? (
-        <div className="max-w-2xl mx-auto bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: 'easeOut' }}
+          className="max-w-2xl mx-auto bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6"
+        >
           <div className="space-y-1">
             <h2 className="font-display text-xl font-extrabold text-slate-900">Track Admission Application Status</h2>
             <p className="text-xs text-slate-600">
-              Enter your Application Reference Number (for example, <span className="font-mono font-bold text-[#0A5C36]">APP-2026-4812</span>) received upon submission.
+              Enter your numeric Application Reference Number (for example, <span className="font-mono font-bold text-[#0A5C36]">20264812</span>) received upon submission.
             </p>
           </div>
 
@@ -238,10 +254,12 @@ export const AdmissionApplyPage: React.FC<AdmissionApplyPageProps> = ({ onBack }
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" />
               <input
                 type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
                 required
                 value={trackRef}
-                onChange={(e) => setTrackRef(e.target.value.toUpperCase())}
-                placeholder="APP-2026-XXXX"
+                onChange={(e) => setTrackRef(e.target.value.replace(/\D/g, ''))}
+                placeholder="e.g. 20264812"
                 className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-mono font-bold text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[#0A5C36]"
               />
             </div>
@@ -308,20 +326,45 @@ export const AdmissionApplyPage: React.FC<AdmissionApplyPageProps> = ({ onBack }
               )}
             </div>
           )}
-        </div>
+        </motion.div>
       ) : submittedApp ? (
-        <div className="max-w-2xl mx-auto bg-white border border-emerald-200 rounded-2xl p-6 sm:p-8 shadow-md space-y-6">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.98, y: 10 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ duration: 0.28, ease: 'easeOut' }}
+          id="printable-admission-receipt"
+          className="max-w-2xl mx-auto bg-white border border-emerald-200 rounded-2xl p-6 sm:p-8 shadow-md space-y-6"
+        >
+          {/* Print-Only Official School Header */}
+          <div className="hidden print:flex items-center justify-between border-b-2 border-slate-900 pb-4">
+            <div className="flex items-center gap-3">
+              <FgeiCrestBadge className="w-12 h-12" />
+              <div>
+                <div className="text-base font-black uppercase tracking-tight text-slate-900">
+                  FG Public High School (Boys) Peshawar Cantt
+                </div>
+                <div className="text-[11px] font-semibold text-slate-600">
+                  Khyber Road Peshawar Cantt • FGEI (C/G) Directorate
+                </div>
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="text-[10px] font-bold uppercase text-slate-500">Admission Slip</div>
+              <div className="font-mono font-black text-base text-slate-900">{submittedApp.applicationNumber}</div>
+            </div>
+          </div>
+
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-[#0A5C36] flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-[#0A5C36] flex items-center justify-center shrink-0 no-print">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
               <div>
                 <h2 className="font-display text-xl font-extrabold text-slate-900">
-                  Admission Application Submitted
+                  Admission Application Receipt
                 </h2>
                 <p className="text-xs text-slate-600">
-                  Keep your Application Reference Number safe to track test dates and approval.
+                  Keep your numeric Application Reference Number safe to track test dates and approval.
                 </p>
               </div>
             </div>
@@ -362,10 +405,15 @@ export const AdmissionApplyPage: React.FC<AdmissionApplyPageProps> = ({ onBack }
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-3 pt-2">
+          <div className="hidden print:block border-t border-slate-300 pt-4 text-[11px] text-slate-700 space-y-1">
+            <div className="font-bold uppercase text-slate-900">Required at Entry Test / Document Verification:</div>
+            <div>1. Printed Application Receipt • 2. Copy of Student NADRA B-Form &amp; Father CNIC • 3. School Leaving Certificate (SLC) • 4. Two passport photographs</div>
+          </div>
+
+          <div className="flex flex-wrap gap-3 pt-2 no-print">
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={handlePrintReceipt}
               className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-lg border border-slate-200 inline-flex items-center gap-1.5 cursor-pointer min-h-[40px]"
             >
               <Printer className="w-4 h-4" /> Print Application Receipt
@@ -385,7 +433,7 @@ export const AdmissionApplyPage: React.FC<AdmissionApplyPageProps> = ({ onBack }
               Submit Another Application
             </button>
           </div>
-        </div>
+        </motion.div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Application Form */}

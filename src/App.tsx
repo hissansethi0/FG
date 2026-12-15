@@ -3,7 +3,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { HeaderNavbar } from './components/common/HeaderNavbar';
 import { Footer } from './components/common/Footer';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import { ShieldAlert, LogOut, Search, RefreshCw } from 'lucide-react';
 
 // Public Pages
@@ -30,6 +30,7 @@ import { UserAccessManagement } from './components/admin/UserAccessManagement';
 import { AdmissionsManagement } from './components/admin/AdmissionsManagement';
 import { TeacherAttendanceManagement } from './components/admin/TeacherAttendanceManagement';
 import { TeacherArrangementsManagement } from './components/admin/TeacherArrangementsManagement';
+import { FeeManagement } from './components/admin/FeeManagement';
 
 // Teacher Components
 import { TeacherDashboard } from './components/teacher/TeacherDashboard';
@@ -474,6 +475,19 @@ const MainContent: React.FC = () => {
             </motion.div>
           )}
 
+          {activeTab === 'admin-fees' && (
+            <motion.div
+              key="admin-fees"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              className="max-w-7xl mx-auto px-4 py-8"
+            >
+              <FeeManagement onBack={() => handleNavigateTab('admin-dashboard')} />
+            </motion.div>
+          )}
+
           {/* TEACHER VIEWS */}
           {activeTab === 'teacher-dashboard' && (
             <motion.div
@@ -513,7 +527,9 @@ export function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
-        <MainContent />
+        <MotionConfig reducedMotion="user">
+          <MainContent />
+        </MotionConfig>
       </AuthProvider>
     </ErrorBoundary>
   );
