@@ -16,7 +16,10 @@ import { LoginPage } from './components/public/LoginPage';
 import { StudyNotesPage } from './components/public/StudyNotesPage';
 import { AdmissionApplyPage } from './components/public/AdmissionApplyPage';
 import { CheckChallanPage } from './components/public/CheckChallanPage';
-import { parseChallanFromQrSearch } from './components/common/OriginalFeeChallan';
+import {
+  parseChallanFromQrSearch,
+  extractChallanCodeFromSearch,
+} from './components/common/OriginalFeeChallan';
 
 // Admin Components
 import { AdminDashboard } from './components/admin/AdminDashboard';
@@ -53,14 +56,9 @@ const MainContent: React.FC = () => {
   } = useAuth();
   const initialQrState = React.useMemo(() => {
     if (typeof window === 'undefined') return { code: '', fallback: null };
-    const params = new URLSearchParams(window.location.search);
-    const code = (
-      params.get('vc') ||
-      params.get('verifyChallan') ||
-      params.get('challan') ||
-      ''
-    ).trim();
-    const fallback = code ? parseChallanFromQrSearch(window.location.search) : null;
+    const search = window.location.search;
+    const code = extractChallanCodeFromSearch(search);
+    const fallback = code ? parseChallanFromQrSearch(search) : null;
     return { code, fallback };
   }, []);
 
@@ -72,7 +70,10 @@ const MainContent: React.FC = () => {
 
   React.useEffect(() => {
     document.documentElement.classList.remove('dark');
-  }, []);
+    if (typeof window !== 'undefined' && initialQrState.code && window.location.search) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [initialQrState.code]);
 
   React.useEffect(() => {
     if (user) {

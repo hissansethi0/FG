@@ -2,16 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { store } from '../../lib/store';
 import { FeeChallan } from '../../types';
 import { OriginalFeeChallan, getChallanPaymentIdentifiers } from '../common/OriginalFeeChallan';
-import { FgeiCrestBadge } from '../common/FgeiCrestBadge';
 import {
-  Search,
   CheckCircle2,
   AlertCircle,
   Clock,
   Printer,
-  QrCode,
   ArrowLeft,
-  ShieldCheck,
   RefreshCw,
 } from 'lucide-react';
 
@@ -28,65 +24,56 @@ export const CheckChallanPage: React.FC<CheckChallanPageProps> = ({
   onBack,
   onNavigateLogin,
 }) => {
-  const isDirectScan = Boolean(initialChallanNumber.trim());
-  const [query, setQuery] = useState(initialChallanNumber);
-  const [showManualSearch, setShowManualSearch] = useState(!isDirectScan);
-  const [loading, setLoading] = useState(isDirectScan && !fallbackChallan);
+  const [loading, setLoading] = useState(Boolean(initialChallanNumber.trim()) && !fallbackChallan);
   const [challan, setChallan] = useState<FeeChallan | null>(fallbackChallan);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [searchedOnce, setSearchedOnce] = useState(isDirectScan);
-
-  const performLookup = async (rawCode: string, localFallback: FeeChallan | null = null) => {
-    const cleaned = rawCode.trim();
-    if (!cleaned) return;
-    if (!localFallback) {
-      setLoading(true);
-    }
-    setErrorMsg(null);
-    setSearchedOnce(true);
-    try {
-      const found = await store.lookupPublicFeeChallan(cleaned);
-      if (found) {
-        setChallan(found);
-      } else if (localFallback) {
-        setChallan(localFallback);
-      } else {
-        setChallan(null);
-        setErrorMsg(
-          `No fee challan record found for "${cleaned}". Verify the Challan No. (e.g. FGEI-202612-145477) or contact the School Accounts Office.`
-        );
-      }
-    } catch (err) {
-      if (localFallback) {
-        setChallan(localFallback);
-      } else {
-        setChallan(null);
-        setErrorMsg(
-          err instanceof Error ? err.message : 'Unable to verify fee challan status right now.'
-        );
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
 
   useEffect(() => {
     const trimmed = initialChallanNumber.trim();
-    if (trimmed) {
-      setQuery(trimmed);
-      setShowManualSearch(false);
-      if (fallbackChallan) {
-        setChallan(fallbackChallan);
-        setLoading(false);
-      }
-      void performLookup(trimmed, fallbackChallan);
+    if (!trimmed) {
+      setLoading(false);
+      setErrorMsg('Please scan the QR code printed on an official fee challan.');
+      return;
     }
-  }, [initialChallanNumber, fallbackChallan]);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    void performLookup(query, null);
-  };
+    if (fallbackChallan) {
+      setChallan(fallbackChallan);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+    setErrorMsg(null);
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const found = await store.lookupPublicFeeChallan(trimmed);
+        if (cancelled) return;
+        if (found) {
+          setChallan(found);
+        } else if (!fallbackChallan) {
+          setChallan(null);
+          setErrorMsg('Invalid or unverified QR code. No matching fee challan record found.');
+        }
+      } catch (err) {
+        if (cancelled) return;
+        if (!fallbackChallan) {
+          setChallan(null);
+          setErrorMsg(
+            err instanceof Error ? err.message : 'Unable to verify fee challan status right now.'
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialChallanNumber, fallbackChallan]);
 
   const triggerSlipPrint = () => {
     document.body.classList.add('printing-fee-doc');
@@ -111,94 +98,36 @@ export const CheckChallanPage: React.FC<CheckChallanPageProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-4 py-5 sm:py-8 space-y-4">
-      {/* Manual Search Card (shown when opened manually or toggled from QR mode) */}
-      {showManualSearch && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-5 no-print">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-            <div className="flex items-center gap-3">
-              <FgeiCrestBadge className="w-11 h-11 shrink-0" />
-              <div>
-                <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#0A5C36]">
-                  <QrCode className="w-3.5 h-3.5" /> Official Fee Challan &amp; Paid Slip Verification
-                </div>
-                <h1 className="font-display text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-                  Fee Payment Status &amp; Official Paid Slip
-                </h1>
-              </div>
-            </div>
-
-            {onBack && (
-              <button
-                type="button"
-                onClick={onBack}
-                className="self-start sm:self-auto px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" /> Back to Home
-              </button>
-            )}
-          </div>
-
-          <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Enter Challan Number (e.g. FGEI-202612-145477)"
-                className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-mono font-bold text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[#0A5C36]"
-                required
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="min-h-[44px] px-6 py-2.5 bg-[#0A5C36] hover:bg-[#074227] disabled:opacity-60 text-white font-bold text-xs sm:text-sm rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer shrink-0 shadow-xs"
-            >
-              {loading ? (
-                <>
-                  <RefreshCw className="w-4 h-4 animate-spin" /> Checking...
-                </>
-              ) : (
-                <>
-                  <ShieldCheck className="w-4 h-4" /> Verify Status
-                </>
-              )}
-            </button>
-          </form>
-        </div>
-      )}
-
       {/* Loading State */}
       {loading && (
         <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-3 shadow-xs">
           <RefreshCw className="w-8 h-8 text-[#0A5C36] animate-spin mx-auto" />
           <p className="text-xs font-bold text-slate-700 font-mono">
-            Opening Fee Slip {query}...
+            Opening Fee Slip...
           </p>
         </div>
       )}
 
-      {/* Error / Not Found State */}
-      {!loading && errorMsg && (
+      {/* Error / Invalid Scan State */}
+      {!loading && errorMsg && !challan && (
         <div className="bg-rose-50 border border-rose-200 rounded-2xl p-5 space-y-3 shadow-xs">
           <div className="flex items-start gap-3">
             <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <h2 className="text-sm font-extrabold text-rose-900">
-                Verification Notice
+                Scan Verification Notice
               </h2>
               <p className="text-xs text-rose-800 leading-relaxed">{errorMsg}</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            {!showManualSearch && (
+            {onBack && (
               <button
                 type="button"
-                onClick={() => setShowManualSearch(true)}
-                className="px-4 py-2 bg-white border border-rose-200 hover:bg-rose-100 text-rose-900 font-bold text-xs rounded-xl cursor-pointer"
+                onClick={onBack}
+                className="px-4 py-2 bg-white border border-rose-200 hover:bg-rose-100 text-rose-900 font-bold text-xs rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
               >
-                Search Another Challan
+                <ArrowLeft className="w-3.5 h-3.5" /> Return to Home
               </button>
             )}
             {onNavigateLogin && errorMsg.includes('signing into') && (
@@ -211,19 +140,6 @@ export const CheckChallanPage: React.FC<CheckChallanPageProps> = ({
               </button>
             )}
           </div>
-        </div>
-      )}
-
-      {/* Empty Initial Prompt */}
-      {!loading && !errorMsg && !challan && !searchedOnce && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-3 shadow-xs">
-          <QrCode className="w-12 h-12 text-[#0A5C36] mx-auto opacity-80" />
-          <h2 className="font-display font-bold text-base text-slate-900">
-            Scan QR Code or Enter Challan Number
-          </h2>
-          <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
-            Scan the QR code printed on any FG Public High School (Boys) Fee Challan to directly open the Paid Slip or Unpaid Slip in your browser.
-          </p>
         </div>
       )}
 
@@ -295,15 +211,6 @@ export const CheckChallanPage: React.FC<CheckChallanPageProps> = ({
                 <Printer className="w-4 h-4" />
                 {isPaid ? 'Print / Save Paid Slip' : 'Print / Save Slip'}
               </button>
-              {!showManualSearch && (
-                <button
-                  type="button"
-                  onClick={() => setShowManualSearch(true)}
-                  className="min-h-[40px] px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-xs rounded-xl inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <Search className="w-3.5 h-3.5" /> Check Another
-                </button>
-              )}
               {onBack && (
                 <button
                   type="button"

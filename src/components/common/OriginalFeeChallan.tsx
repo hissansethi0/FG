@@ -137,21 +137,105 @@ export function getChallanPaymentIdentifiers(challanNumber: string, studentId: s
   return { consumerNumber, challanNo20, askariAppId, oneLinkPsid };
 }
 
-export function parseChallanFromQrSearch(search: string): FeeChallan | null {
+function encodeBase64Url(jsonText: string): string {
+  const bytes = new TextEncoder().encode(jsonText);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function decodeBase64Url(token: string): string {
+  const padded = token.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((token.length + 3) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+export function extractChallanCodeFromSearch(search: string): string {
   try {
     const params = new URLSearchParams(search);
-    const challanNumber = (
+    const sToken = (params.get('s') || '').trim();
+    if (sToken) {
+      const parsed = JSON.parse(decodeBase64Url(sToken)) as { v?: string };
+      if (parsed && typeof parsed.v === 'string' && parsed.v.trim()) {
+        return parsed.v.trim();
+      }
+    }
+    return (
       params.get('vc') ||
       params.get('verifyChallan') ||
       params.get('challan') ||
       ''
     ).trim();
-    if (!challanNumber) return null;
+  } catch {
+    return '';
+  }
+}
 
-    const studentName = (params.get('sn') || '').trim();
-    if (!studentName) return null;
+export function parseChallanFromQrSearch(search: string): FeeChallan | null {
+  try {
+    const params = new URLSearchParams(search);
+    const sToken = (params.get('s') || '').trim();
 
-    const stCode = (params.get('st') || 'U').toUpperCase();
+    let challanNumber = '';
+    let stCode = 'U';
+    let studentName = '';
+    let guardianName = 'Parent / Guardian';
+    let classSection = '';
+    let billingMonth = '';
+    let dueDate = '';
+    let netPayable = 0;
+    let rawPaid = 0;
+    let paidDate = '';
+    let receiptNumber = '';
+    let paymentMethod = '';
+    let academicSession = '2026-27';
+    let sidOverride = '';
+
+    if (sToken) {
+      const payload = JSON.parse(decodeBase64Url(sToken)) as Record<string, unknown>;
+      challanNumber = String(payload.v || '').trim();
+      stCode = String(payload.st || 'U').toUpperCase();
+      studentName = String(payload.sn || '').trim();
+      guardianName = String(payload.fn || 'Parent / Guardian').trim();
+      classSection = String(payload.cs || '').trim();
+      billingMonth = String(payload.bm || '').trim();
+      dueDate = String(payload.dd || '').trim();
+      netPayable = Math.max(0, Math.round(Number(payload.a) || 0));
+      rawPaid = Math.max(0, Math.round(Number(payload.pa) || 0));
+      paidDate = String(payload.pd || '').trim();
+      receiptNumber = String(payload.rc || '').trim();
+      paymentMethod = String(payload.pm || '').trim();
+      academicSession = String(payload.ss || '2026-27').trim();
+    } else {
+      challanNumber = (
+        params.get('vc') ||
+        params.get('verifyChallan') ||
+        params.get('challan') ||
+        ''
+      ).trim();
+      stCode = (params.get('st') || 'U').toUpperCase();
+      studentName = (params.get('sn') || '').trim();
+      guardianName = (params.get('fn') || 'Parent / Guardian').trim();
+      classSection = (params.get('cs') || '').trim();
+      billingMonth = (params.get('bm') || '').trim();
+      dueDate = (params.get('dd') || '').trim();
+      netPayable = Math.max(0, Math.round(Number(params.get('a')) || 0));
+      rawPaid = Math.max(0, Math.round(Number(params.get('pa')) || 0));
+      paidDate = (params.get('pd') || '').trim();
+      receiptNumber = (params.get('rc') || '').trim();
+      paymentMethod = (params.get('pm') || '').trim();
+      academicSession = (params.get('ss') || '2026-27').trim();
+      sidOverride = (params.get('sid') || '').trim();
+    }
+
+    if (!challanNumber || !studentName) return null;
+
     const statusMap: Record<string, FeeChallan['status']> = {
       P: 'Paid',
       T: 'Partial',
@@ -160,13 +244,9 @@ export function parseChallanFromQrSearch(search: string): FeeChallan | null {
       U: 'Unpaid',
     };
     const status = statusMap[stCode] || 'Unpaid';
-    const netPayable = Math.max(0, Math.round(Number(params.get('a')) || 0));
-    const paidAmount =
-      status === 'Paid'
-        ? Math.max(netPayable, Math.round(Number(params.get('pa')) || netPayable))
-        : Math.max(0, Math.round(Number(params.get('pa')) || 0));
+    const paidAmount = status === 'Paid' ? Math.max(netPayable, rawPaid || netPayable) : rawPaid;
     const balanceDue = status === 'Paid' || status === 'Waived' ? 0 : Math.max(0, netPayable - paidAmount);
-    const billingMonth = (params.get('bm') || '').trim();
+
     const parts = billingMonth.split('-');
     let billingLabel = billingMonth || 'Monthly Fee';
     if (parts.length === 2) {
@@ -181,17 +261,17 @@ export function parseChallanFromQrSearch(search: string): FeeChallan | null {
     }
 
     const extractedStudentId =
-      (params.get('sid') || challanNumber.split('-').slice(-1)[0] || '').trim() || challanNumber;
+      (sidOverride || challanNumber.split('-').slice(-1)[0] || '').trim() || challanNumber;
 
     return {
       id: challanNumber.startsWith('FGEI-') ? `CH-${challanNumber.slice(5)}` : challanNumber,
       challanNumber,
       studentId: extractedStudentId,
       studentName,
-      guardianName: (params.get('fn') || 'Parent / Guardian').trim(),
-      classSection: (params.get('cs') || '').trim(),
+      guardianName,
+      classSection,
       rollNumber: '01',
-      academicSession: (params.get('ss') || '2026-27').trim(),
+      academicSession,
       billingMonth,
       billingLabel,
       feeHeads: [{ title: 'Monthly Fee', amount: netPayable }],
@@ -202,13 +282,13 @@ export function parseChallanFromQrSearch(search: string): FeeChallan | null {
       netPayable,
       paidAmount,
       balanceDue,
-      dueDate: (params.get('dd') || '').trim(),
+      dueDate,
       status,
-      lastPaymentDate: (params.get('pd') || '').trim() || undefined,
-      lastReceiptNumber: (params.get('rc') || '').trim() || undefined,
-      lastPaymentMethod: ((params.get('pm') || '').trim() || undefined) as FeeChallan['lastPaymentMethod'],
+      lastPaymentDate: paidDate || undefined,
+      lastReceiptNumber: receiptNumber || undefined,
+      lastPaymentMethod: (paymentMethod || undefined) as FeeChallan['lastPaymentMethod'],
       generatedBy: 'Accounts Office',
-      generatedAt: (params.get('pd') || params.get('dd') || '').trim(),
+      generatedAt: paidDate || dueDate,
     };
   } catch {
     return null;
@@ -248,28 +328,27 @@ export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan,
       ? window.location.origin
       : 'https://fgpbs.netlify.app';
 
-  const qrParams = new URLSearchParams();
-  qrParams.set('vc', challan.challanNumber);
-  qrParams.set(
-    'st',
-    isPaid ? 'P' : isPartial ? 'T' : challan.status === 'Overdue' ? 'O' : isWaived ? 'W' : 'U'
-  );
-  qrParams.set('sn', challan.studentName.slice(0, 40));
-  qrParams.set('fn', challan.guardianName.slice(0, 40));
-  qrParams.set('cs', challan.classSection);
-  qrParams.set('bm', challan.billingMonth);
-  qrParams.set('dd', challan.dueDate);
-  qrParams.set('a', String(challan.netPayable));
+  const compactScanObj: Record<string, unknown> = {
+    v: challan.challanNumber,
+    st: isPaid ? 'P' : isPartial ? 'T' : challan.status === 'Overdue' ? 'O' : isWaived ? 'W' : 'U',
+    sn: challan.studentName.slice(0, 40),
+    fn: challan.guardianName.slice(0, 40),
+    cs: challan.classSection,
+    bm: challan.billingMonth,
+    dd: challan.dueDate,
+    a: challan.netPayable,
+  };
   if (isPaid || challan.paidAmount > 0) {
-    qrParams.set('pa', String(payment?.amountPaid || challan.paidAmount || challan.netPayable));
+    compactScanObj.pa = payment?.amountPaid || challan.paidAmount || challan.netPayable;
   }
-  if (paidDateRaw) qrParams.set('pd', paidDateRaw);
-  if (receiptNumber) qrParams.set('rc', receiptNumber);
-  if (paymentMethod) qrParams.set('pm', paymentMethod);
+  if (paidDateRaw) compactScanObj.pd = paidDateRaw;
+  if (receiptNumber) compactScanObj.rc = receiptNumber;
+  if (paymentMethod) compactScanObj.pm = paymentMethod;
   if (challan.academicSession && challan.academicSession !== '2026-27') {
-    qrParams.set('ss', challan.academicSession);
+    compactScanObj.ss = challan.academicSession;
   }
-  const qrVerifyUrl = `${verifyOrigin}/?${qrParams.toString()}`;
+
+  const qrVerifyUrl = `${verifyOrigin}/?s=${encodeBase64Url(JSON.stringify(compactScanObj))}`;
 
   const copies: Array<'BANK COPY' | 'STUDENT COPY' | 'INSTITUTION COPY'> = [
     'BANK COPY',
