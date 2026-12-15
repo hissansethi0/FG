@@ -311,7 +311,7 @@ export const TeacherArrangementsManagement: React.FC<TeacherArrangementsManageme
           <h1 className="font-display text-2xl font-extrabold text-white tracking-tight">
             Teachers Arrangements Board
           </h1>
-          <p className="text-xs text-emerald-100/80 max-w-2xl">
+          <p className="text-xs text-emerald-100 max-w-2xl">
             Assign substitute teachers for absent or on-leave faculty, detect uncovered timetable periods automatically, and print daily arrangement slips.
           </p>
         </div>
@@ -320,7 +320,7 @@ export const TeacherArrangementsManagement: React.FC<TeacherArrangementsManageme
           <button
             type="button"
             onClick={() => window.print()}
-            className="flex-1 sm:flex-none min-h-[40px] px-4 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="flex-1 sm:flex-none min-h-[40px] px-4 py-2 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] text-white border border-[rgba(255,255,255,0.22)] font-bold text-xs rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Printer className="w-4 h-4 text-[#D4AF37]" />
             <span>Print Daily Slip</span>
@@ -677,7 +677,7 @@ export const TeacherArrangementsManagement: React.FC<TeacherArrangementsManageme
 
       {/* Add / Edit Arrangement Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-4 shadow-2xl">
             <div className="flex justify-between items-center border-b border-slate-200 pb-3">
               <div>

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../../context/AuthContext';
 import { store } from '../../lib/store';
+import { OriginalFeeChallan } from '../common/OriginalFeeChallan';
 import {
   Student,
   ExamResult,
@@ -192,8 +193,15 @@ export const StudentDashboard: React.FC = () => {
   const unpaidChallansCount = activeFeeChallans.filter((c) => c.balanceDue > 0).length;
 
   const triggerFeePrint = () => {
+    const isChallan = printableFeeDoc?.kind === 'challan';
     document.body.classList.add('printing-fee-doc');
-    const cleanup = () => document.body.classList.remove('printing-fee-doc');
+    if (isChallan) {
+      document.body.classList.add('printing-challan-landscape');
+    }
+    const cleanup = () => {
+      document.body.classList.remove('printing-fee-doc');
+      document.body.classList.remove('printing-challan-landscape');
+    };
     window.addEventListener('afterprint', cleanup, { once: true });
     window.print();
     setTimeout(cleanup, 2500);
@@ -213,15 +221,15 @@ export const StudentDashboard: React.FC = () => {
             <img
               src={student.photoUrl || "https://images.unsplash.com/photo-1544717305-2782549b5136?w=400&auto=format&fit=crop&q=80"}
               alt={student.name}
-              className="w-20 h-20 rounded-2xl object-cover border-2 border-[#D4AF37]/60 shadow-md bg-[#072B1B]"
+              className="w-20 h-20 rounded-2xl object-cover border-2 border-[rgba(212,175,55,0.65)] shadow-md bg-[#072B1B]"
               referrerPolicy="no-referrer"
             />
             <div className="space-y-1">
-              <span className="px-2.5 py-0.5 bg-[#D4AF37]/20 text-[#F4E19C] font-mono text-[10px] uppercase font-bold tracking-wider rounded-md border border-[#D4AF37]/30">
+              <span className="px-2.5 py-0.5 bg-[rgba(212,175,55,0.20)] text-[#F4E19C] font-mono text-[10px] uppercase font-bold tracking-wider rounded-md border border-[rgba(212,175,55,0.35)]">
                 {student.studentId}
               </span>
               <h1 className="font-display text-xl md:text-2xl font-extrabold tracking-tight text-white">{student.name}</h1>
-              <p className="text-xs text-emerald-100/80 font-normal">
+              <p className="text-xs text-emerald-100 font-normal">
                 Class <span className="font-bold text-white">{student.classSection}</span> • Roll No: <span className="font-bold text-white font-mono">{student.rollNumber}</span> • Session: <span className="text-white font-medium">{student.academicSession}</span>
               </p>
             </div>
@@ -233,7 +241,7 @@ export const StudentDashboard: React.FC = () => {
                 setLoading(true);
                 setTimeout(loadStudentData, 300);
               }}
-              className="p-2.5 bg-white/10 hover:bg-white/20 text-white rounded-lg border border-white/20 transition-colors cursor-pointer"
+              className="p-2.5 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] text-white rounded-lg border border-[rgba(255,255,255,0.22)] transition-colors cursor-pointer"
               title="Refresh Records"
             >
               <RefreshCw className="w-4 h-4 text-[#D4AF37]" />
@@ -955,7 +963,7 @@ export const StudentDashboard: React.FC = () => {
                       {dayLessons.map((lesson, idx) => (
                         <div 
                           key={lesson.id} 
-                          className="bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-2 relative hover:border-[#0A5C36]/40 hover:bg-white transition-all"
+                          className="bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-2 relative hover:border-[rgba(10,92,54,0.42)] hover:bg-white transition-all"
                         >
                           <span className="absolute top-3 right-3 text-[10px] font-bold text-[#0A5C36] bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
                             Period {idx + 1}
@@ -987,19 +995,21 @@ export const StudentDashboard: React.FC = () => {
       {/* Printable Fee Challan / Payment Receipt Modal */}
       <AnimatePresence>
         {printableFeeDoc && (
-          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto print-modal-host">
+          <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto print-modal-host">
             <motion.div
               id="printable-fee-document"
               initial={{ opacity: 0, scale: 0.97, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97, y: 10 }}
               transition={{ duration: 0.18 }}
-              className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-xl w-full p-6 space-y-5 shadow-2xl my-8"
+              className={`bg-white border border-slate-200 text-slate-900 rounded-2xl w-full p-4 sm:p-6 space-y-4 shadow-2xl my-8 ${
+                printableFeeDoc.kind === 'challan' ? 'max-w-6xl' : 'max-w-xl'
+              }`}
             >
               <div className="flex justify-between items-center border-b border-slate-200 pb-3 no-print">
                 <h3 className="font-display font-bold text-base text-slate-900">
                   {printableFeeDoc.kind === 'challan'
-                    ? 'Official Student Fee Challan'
+                    ? 'Official Student Fee Challan (4-Copy Format)'
                     : 'Official Fee Payment Receipt'}
                 </h3>
                 <button
@@ -1011,102 +1021,24 @@ export const StudentDashboard: React.FC = () => {
                 </button>
               </div>
 
-              <div className="border-2 border-slate-800 rounded-xl p-5 space-y-4 bg-white">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
-                  <div>
-                    <div className="text-[10px] font-extrabold text-[#0A5C36] uppercase tracking-wider">
-                      FGEI (C/G) Directorate • Peshawar Cantt
+              {printableFeeDoc.kind === 'challan' ? (
+                <OriginalFeeChallan challan={printableFeeDoc.challan} />
+              ) : (
+                <div className="border-2 border-slate-800 rounded-xl p-5 space-y-4 bg-white">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                    <div>
+                      <div className="text-[10px] font-extrabold text-[#0A5C36] uppercase tracking-wider">
+                        FGEI (C/G) Directorate • Peshawar Cantt
+                      </div>
+                      <h4 className="font-display font-black text-base text-slate-900">
+                        FG PUBLIC HIGH SCHOOL (BOYS)
+                      </h4>
                     </div>
-                    <h4 className="font-display font-black text-base text-slate-900">
-                      FG PUBLIC HIGH SCHOOL (BOYS)
-                    </h4>
+                    <span className="inline-block px-2.5 py-1 rounded border border-[#0A5C36] bg-emerald-50 text-[#0A5C36] font-mono font-bold text-xs">
+                      {printableFeeDoc.payment.receiptNumber}
+                    </span>
                   </div>
-                  <span className="inline-block px-2.5 py-1 rounded border border-[#0A5C36] bg-emerald-50 text-[#0A5C36] font-mono font-bold text-xs">
-                    {printableFeeDoc.kind === 'challan'
-                      ? printableFeeDoc.challan.challanNumber
-                      : printableFeeDoc.payment.receiptNumber}
-                  </span>
-                </div>
 
-                {printableFeeDoc.kind === 'challan' ? (
-                  <>
-                    <div className="grid grid-cols-2 gap-3 text-xs bg-slate-50 p-3 rounded-lg border border-slate-200">
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Student</span>
-                        <span className="font-bold text-slate-900">{printableFeeDoc.challan.studentName}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Class &amp; ID</span>
-                        <span className="font-mono font-bold text-slate-900">
-                          {printableFeeDoc.challan.classSection} • {printableFeeDoc.challan.studentId}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Billing Month</span>
-                        <span className="font-bold text-slate-900">{printableFeeDoc.challan.billingLabel}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Due Date</span>
-                        <span className="font-mono font-bold text-rose-700">{printableFeeDoc.challan.dueDate}</span>
-                      </div>
-                    </div>
-
-                    <table className="w-full text-xs border-collapse border border-slate-200">
-                      <thead className="bg-slate-100 text-slate-700 text-[10px] uppercase font-bold">
-                        <tr>
-                          <th className="p-2 text-left border-b border-slate-200">Particular</th>
-                          <th className="p-2 text-right border-b border-slate-200">Amount (PKR)</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-200">
-                        {printableFeeDoc.challan.feeHeads.map((h, i) => (
-                          <tr key={i}>
-                            <td className="p-2 text-slate-800">{h.title}</td>
-                            <td className="p-2 text-right font-mono font-bold tabular-nums">
-                              {formatPKR(h.amount)}
-                            </td>
-                          </tr>
-                        ))}
-                        {printableFeeDoc.challan.discountAmount > 0 && (
-                          <tr>
-                            <td className="p-2 text-[#0A5C36]">
-                              Concession ({printableFeeDoc.challan.concessionPercent}%)
-                            </td>
-                            <td className="p-2 text-right font-mono font-bold text-[#0A5C36] tabular-nums">
-                              - {formatPKR(printableFeeDoc.challan.discountAmount)}
-                            </td>
-                          </tr>
-                        )}
-                        {printableFeeDoc.challan.lateFine > 0 && (
-                          <tr>
-                            <td className="p-2 text-rose-700">Late Fine</td>
-                            <td className="p-2 text-right font-mono font-bold text-rose-700 tabular-nums">
-                              + {formatPKR(printableFeeDoc.challan.lateFine)}
-                            </td>
-                          </tr>
-                        )}
-                        <tr className="bg-slate-100 font-bold">
-                          <td className="p-2">Net Payable</td>
-                          <td className="p-2 text-right font-mono tabular-nums">
-                            {formatPKR(printableFeeDoc.challan.netPayable)}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className="p-2 text-[#0A5C36]">Paid Amount</td>
-                          <td className="p-2 text-right font-mono font-bold text-[#0A5C36] tabular-nums">
-                            {formatPKR(printableFeeDoc.challan.paidAmount)}
-                          </td>
-                        </tr>
-                        <tr className="bg-amber-50 font-black">
-                          <td className="p-2 text-amber-900">Balance Due</td>
-                          <td className="p-2 text-right font-mono text-amber-900 tabular-nums">
-                            {formatPKR(printableFeeDoc.challan.balanceDue)}
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </>
-                ) : (
                   <div className="space-y-3 text-xs">
                     <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
                       <div>
@@ -1135,8 +1067,8 @@ export const StudentDashboard: React.FC = () => {
                       </span>
                     </div>
                   </div>
-                )}
-              </div>
+                </div>
+              )}
 
               <div className="flex justify-end gap-2 no-print">
                 <button

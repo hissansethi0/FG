@@ -96,7 +96,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
               Nurturing Leaders of Tomorrow, Rooted in Excellence
             </h1>
 
-            <p className="text-base sm:text-lg text-emerald-50/95 leading-relaxed font-normal max-w-xl">
+            <p className="text-base sm:text-lg text-emerald-50 leading-relaxed font-normal max-w-xl">
               Established to provide world-class education under FGEI (C/G)
             </p>
 
@@ -105,7 +105,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                 whileTap={{ scale: 0.97 }}
                 type="button"
                 onClick={() => scrollToSection('academics-section')}
-                className="px-6 py-3 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-bold text-sm rounded-lg shadow-lg shadow-black/20 transition-all cursor-pointer inline-flex items-center gap-2"
+                className="px-6 py-3 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-bold text-sm rounded-lg shadow-lg  transition-all cursor-pointer inline-flex items-center gap-2"
               >
                 <span>Explore Academics</span>
               </motion.button>
@@ -114,7 +114,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                 whileTap={{ scale: 0.97 }}
                 type="button"
                 onClick={() => scrollToSection('campus-tour-section')}
-                className="px-6 py-3 bg-white/10 hover:bg-white/20 text-white font-semibold text-sm rounded-lg border border-white/80 backdrop-blur-xs transition-all cursor-pointer"
+                className="px-6 py-3 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] text-white font-semibold text-sm rounded-lg border border-[rgba(255,255,255,0.82)] backdrop-blur-xs transition-all cursor-pointer"
               >
                 Campus Tour
               </motion.button>
@@ -135,10 +135,10 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: 0.05 }}
             whileTap={{ scale: 0.99 }}
-            className="bg-white border border-slate-200/90 text-slate-900 rounded-xl p-7 shadow-xl shadow-slate-900/10 flex flex-col items-center text-center justify-between gap-5 hover:-translate-y-1 transition-transform duration-200"
+            className="bg-white border border-slate-200 text-slate-900 rounded-xl p-7 shadow-xl  flex flex-col items-center text-center justify-between gap-5 hover:-translate-y-1 transition-transform duration-200"
           >
             <div className="space-y-3 flex flex-col items-center">
-              <div className="w-12 h-12 rounded-xl bg-[#0A5C36]/10 text-[#0A5C36] flex items-center justify-center">
+              <div className="w-12 h-12 rounded-xl bg-[rgba(10,92,54,0.10)] text-[#0A5C36] flex items-center justify-center">
                 <GraduationCap className="w-6 h-6 stroke-[2]" />
               </div>
               <h2 className="font-display font-extrabold text-base tracking-wide text-[#0A5C36] uppercase">
@@ -164,16 +164,16 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: 0.12 }}
             whileTap={{ scale: 0.99 }}
-            className="bg-[#0A5C36] border border-[#147A4B] text-white rounded-xl p-7 shadow-xl shadow-[#0A5C36]/25 flex flex-col items-center text-center justify-between gap-5 hover:-translate-y-1 transition-transform duration-200"
+            className="bg-[#0A5C36] border border-[#147A4B] text-white rounded-xl p-7 shadow-xl  flex flex-col items-center text-center justify-between gap-5 hover:-translate-y-1 transition-transform duration-200"
           >
             <div className="space-y-3 flex flex-col items-center">
-              <div className="w-12 h-12 rounded-xl bg-white/15 text-[#D4AF37] flex items-center justify-center">
+              <div className="w-12 h-12 rounded-xl bg-[rgba(255,255,255,0.15)] text-[#D4AF37] flex items-center justify-center">
                 <Presentation className="w-6 h-6 stroke-[2]" />
               </div>
               <h2 className="font-display font-extrabold text-base tracking-wide text-white uppercase">
                 TEACHERS PORTAL
               </h2>
-              <p className="text-xs sm:text-[13px] text-emerald-50/90 leading-relaxed max-w-[26ch]">
+              <p className="text-xs sm:text-[13px] text-emerald-50 leading-relaxed max-w-[26ch]">
                 Attendance Grading, Syllabus Planner &amp; Academic Portal
               </p>
             </div>
@@ -193,16 +193,16 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: 0.19 }}
             whileTap={{ scale: 0.99 }}
-            className="bg-[#0B2E22] border border-[#174A38] text-white rounded-xl p-7 shadow-xl shadow-slate-950/25 flex flex-col items-center text-center justify-between gap-5 hover:-translate-y-1 transition-transform duration-200"
+            className="bg-[#0B2E22] border border-[#174A38] text-white rounded-xl p-7 shadow-xl  flex flex-col items-center text-center justify-between gap-5 hover:-translate-y-1 transition-transform duration-200"
           >
             <div className="space-y-3 flex flex-col items-center">
-              <div className="w-12 h-12 rounded-xl bg-white/10 text-[#D4AF37] flex items-center justify-center">
+              <div className="w-12 h-12 rounded-xl bg-[rgba(255,255,255,0.10)] text-[#D4AF37] flex items-center justify-center">
                 <ShieldCheck className="w-6 h-6 stroke-[2]" />
               </div>
               <h2 className="font-display font-extrabold text-base tracking-wide text-white uppercase">
                 ADMINS PORTAL
               </h2>
-              <p className="text-xs sm:text-[13px] text-emerald-100/85 leading-relaxed max-w-[26ch]">
+              <p className="text-xs sm:text-[13px] text-emerald-100 leading-relaxed max-w-[26ch]">
                 Management, Admissions, Records &amp; Campus Governance
               </p>
             </div>
@@ -243,7 +243,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                   value={quickStudentId}
                   onChange={(e) => setQuickStudentId(e.target.value)}
                   placeholder="Enter Student ID (e.g. 950123)"
-                  className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-lg text-xs sm:text-sm font-mono font-semibold text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[#0A5C36] focus:ring-2 focus:ring-[#0A5C36]/15"
+                  className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-lg text-xs sm:text-sm font-mono font-semibold text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[#0A5C36] focus:ring-2 focus:ring-[rgba(10,92,54,0.16)]"
                 />
               </div>
               <button
@@ -265,12 +265,12 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
               <h2 className="font-display text-2xl font-extrabold text-white tracking-tight">
                 Class Notes &amp; Key Books Library
               </h2>
-              <p className="text-xs sm:text-sm text-emerald-50/90 leading-relaxed">
+              <p className="text-xs sm:text-sm text-emerald-50 leading-relaxed">
                 Access curated FBISE &amp; KPK textbook solutions, solved physics numericals, mathematics exercises, and exam prep guides for Classes 6 through 12.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-white/15">
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-[rgba(255,255,255,0.18)]">
               <span className="text-xs text-emerald-100 font-medium">
                 Classes 6–12 • Free Study PDFs
               </span>
@@ -323,7 +323,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
               }
               className="text-left bg-white border border-slate-200 hover:border-[#0A5C36] rounded-xl p-4 transition-all hover:shadow-md hover:-translate-y-0.5 cursor-pointer group"
             >
-              <div className="w-9 h-9 rounded-lg bg-[#0A5C36]/10 text-[#0A5C36] font-mono font-bold text-xs flex items-center justify-center mb-3 group-hover:bg-[#0A5C36] group-hover:text-white transition-colors">
+              <div className="w-9 h-9 rounded-lg bg-[rgba(10,92,54,0.10)] text-[#0A5C36] font-mono font-bold text-xs flex items-center justify-center mb-3 group-hover:bg-[#0A5C36] group-hover:text-white transition-colors">
                 {sec.id}
               </div>
               <h3 className="font-bold text-slate-900 text-sm group-hover:text-[#0A5C36]">
@@ -355,7 +355,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
               alt="FG Public High School Peshawar Cantt Campus Grounds"
               className="w-full h-full object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#072B1B]/80 via-transparent to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[rgba(7,43,27,0.82)] via-transparent to-transparent" />
             <div className="absolute bottom-4 left-4 right-4 text-white flex items-center gap-2 text-xs font-semibold">
               <MapPin className="w-4 h-4 text-[#D4AF37] shrink-0" />
               <span>Khyber Road, Opposite Army Stadium, Peshawar Cantt</span>
@@ -376,15 +376,15 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-semibold text-slate-700">
-              <div className="flex items-center gap-2 bg-[#F6F8F7] px-3.5 py-2.5 rounded-lg border border-slate-200/80">
+              <div className="flex items-center gap-2 bg-[#F6F8F7] px-3.5 py-2.5 rounded-lg border border-slate-200">
                 <CheckCircle2 className="w-4 h-4 text-[#0A5C36] shrink-0" />
                 <span>FBISE Affiliated</span>
               </div>
-              <div className="flex items-center gap-2 bg-[#F6F8F7] px-3.5 py-2.5 rounded-lg border border-slate-200/80">
+              <div className="flex items-center gap-2 bg-[#F6F8F7] px-3.5 py-2.5 rounded-lg border border-slate-200">
                 <CheckCircle2 className="w-4 h-4 text-[#0A5C36] shrink-0" />
                 <span>Modern Science Labs</span>
               </div>
-              <div className="flex items-center gap-2 bg-[#F6F8F7] px-3.5 py-2.5 rounded-lg border border-slate-200/80">
+              <div className="flex items-center gap-2 bg-[#F6F8F7] px-3.5 py-2.5 rounded-lg border border-slate-200">
                 <CheckCircle2 className="w-4 h-4 text-[#0A5C36] shrink-0" />
                 <span>Strict RBAC Portals</span>
               </div>
@@ -409,7 +409,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
               <button
                 type="button"
                 onClick={() => onNavigate('contact')}
-                className="px-5 py-2.5 bg-white hover:bg-slate-50 text-[#0A5C36] font-bold text-xs rounded-lg border border-[#0A5C36]/30 transition-colors cursor-pointer min-h-[40px]"
+                className="px-5 py-2.5 bg-white hover:bg-slate-50 text-[#0A5C36] font-bold text-xs rounded-lg border border-[rgba(10,92,54,0.32)] transition-colors cursor-pointer min-h-[40px]"
               >
                 Admissions &amp; Office Inquiry
               </button>
@@ -453,7 +453,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                     referrerPolicy="no-referrer"
                   />
                 ) : (
-                  <div className="w-full h-44 bg-[#0A5C36]/10 flex items-center justify-center text-[#0A5C36] font-display font-bold text-xs">
+                  <div className="w-full h-44 bg-[rgba(10,92,54,0.10)] flex items-center justify-center text-[#0A5C36] font-display font-bold text-xs">
                     FGEI (C/G) Notice
                   </div>
                 )}

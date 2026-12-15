@@ -191,21 +191,21 @@ export const AdmissionApplyPage: React.FC<AdmissionApplyPageProps> = ({ onBack }
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
               Apply for Admission (Classes 6–10)
             </h1>
-            <p className="text-xs sm:text-sm text-emerald-100/85 max-w-2xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-emerald-100 max-w-2xl leading-relaxed">
               Submit a new student admission application to FG Public High School (Boys), Khyber Road Peshawar Cantt.
             </p>
           </div>
         </div>
 
         {/* Mode Switcher */}
-        <div className="grid grid-cols-2 bg-white/10 p-1 rounded-xl border border-white/15 w-full sm:w-auto shrink-0">
+        <div className="grid grid-cols-2 bg-[rgba(255,255,255,0.10)] p-1 rounded-xl border border-[rgba(255,255,255,0.18)] w-full sm:w-auto shrink-0">
           <button
             type="button"
             onClick={() => setMode('apply')}
             className={`px-4 py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 ${
               mode === 'apply'
                 ? 'bg-[#D4AF37] text-[#072B1B] shadow-xs'
-                : 'text-emerald-50 hover:bg-white/10'
+                : 'text-emerald-50 hover:bg-[rgba(255,255,255,0.10)]'
             }`}
           >
             <UserPlus className="w-3.5 h-3.5" /> Apply Now
@@ -216,7 +216,7 @@ export const AdmissionApplyPage: React.FC<AdmissionApplyPageProps> = ({ onBack }
             className={`px-4 py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 ${
               mode === 'track'
                 ? 'bg-[#D4AF37] text-[#072B1B] shadow-xs'
-                : 'text-emerald-50 hover:bg-white/10'
+                : 'text-emerald-50 hover:bg-[rgba(255,255,255,0.10)]'
             }`}
           >
             <Search className="w-3.5 h-3.5" /> Track Status
@@ -603,7 +603,7 @@ export const AdmissionApplyPage: React.FC<AdmissionApplyPageProps> = ({ onBack }
               </div>
 
               {isSeniorApplying && (
-                <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 space-y-2.5">
+                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 space-y-2.5">
                   <div className="text-xs font-bold text-[#0A5C36]">
                     Science Elective Choice for {applyingClass} *
                   </div>
@@ -727,7 +727,7 @@ export const AdmissionApplyPage: React.FC<AdmissionApplyPageProps> = ({ onBack }
               <h3 className="font-display text-base font-bold text-[#D4AF37]">
                 Required Documents at Campus Test
               </h3>
-              <ul className="space-y-2 text-xs text-emerald-100/85 leading-relaxed">
+              <ul className="space-y-2 text-xs text-emerald-100 leading-relaxed">
                 <li>1. Printed Application Receipt with Reference ID</li>
                 <li>2. Copy of Student NADRA B-Form &amp; Father CNIC</li>
                 <li>3. School Leaving Certificate (SLC) from previous school</li>

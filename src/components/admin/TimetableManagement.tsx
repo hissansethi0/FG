@@ -173,7 +173,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
 
       {/* Add Slot Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
             <div className="flex justify-between items-center border-b border-slate-200 pb-3">
               <h3 className="font-display font-bold text-slate-900 text-base">Schedule Period Slot</h3>

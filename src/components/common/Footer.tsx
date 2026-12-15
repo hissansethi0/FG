@@ -4,7 +4,7 @@ import { FgeiCrestBadge } from './FgeiCrestBadge';
 
 export const Footer: React.FC<{ onNavigate: (tab: string, param?: string) => void }> = ({ onNavigate }) => {
   return (
-    <footer className="bg-[#072B1B] text-emerald-100/80 text-sm border-t-4 border-[#D4AF37]">
+    <footer className="bg-[#072B1B] text-emerald-100 text-sm border-t-4 border-[#D4AF37]">
       <div className="max-w-7xl mx-auto px-4 py-12 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8">
         {/* School Info */}
         <div className="space-y-4">
@@ -19,7 +19,7 @@ export const Footer: React.FC<{ onNavigate: (tab: string, param?: string) => voi
               </span>
             </div>
           </div>
-          <p className="text-xs text-emerald-100/75 leading-relaxed">
+          <p className="text-xs text-emerald-100 leading-relaxed">
             Dedicated to academic excellence, leadership development, and disciplined character building under the Federal Government Educational Institutions (C/G) Directorate.
           </p>
           <div className="flex items-center gap-2 text-xs text-[#D4AF37] font-medium">
@@ -30,7 +30,7 @@ export const Footer: React.FC<{ onNavigate: (tab: string, param?: string) => voi
 
         {/* Portals & Academics */}
         <div>
-          <h3 className="font-display font-bold text-white text-xs uppercase tracking-wider mb-4 border-b border-emerald-800/70 pb-2">
+          <h3 className="font-display font-bold text-white text-xs uppercase tracking-wider mb-4 border-b border-emerald-800 pb-2">
             Portals &amp; Academics
           </h3>
           <ul className="space-y-2.5 text-xs">
@@ -47,7 +47,7 @@ export const Footer: React.FC<{ onNavigate: (tab: string, param?: string) => voi
               <button
                 type="button"
                 onClick={() => onNavigate('check-result')}
-                className="hover:text-[#D4AF37] transition-colors cursor-pointer text-left"
+                className="text-emerald-100 hover:text-[#D4AF37] transition-colors cursor-pointer text-left"
               >
                 Check Student Result
               </button>
@@ -65,7 +65,7 @@ export const Footer: React.FC<{ onNavigate: (tab: string, param?: string) => voi
               <button
                 type="button"
                 onClick={() => onNavigate('news')}
-                className="hover:text-[#D4AF37] transition-colors cursor-pointer text-left"
+                className="text-emerald-100 hover:text-[#D4AF37] transition-colors cursor-pointer text-left"
               >
                 Announcements &amp; Campus Life
               </button>
@@ -74,7 +74,7 @@ export const Footer: React.FC<{ onNavigate: (tab: string, param?: string) => voi
               <button
                 type="button"
                 onClick={() => onNavigate('login')}
-                className="hover:text-[#D4AF37] transition-colors cursor-pointer text-left"
+                className="text-emerald-100 hover:text-[#D4AF37] transition-colors cursor-pointer text-left"
               >
                 Role-Based Portal Sign-In
               </button>
@@ -83,7 +83,7 @@ export const Footer: React.FC<{ onNavigate: (tab: string, param?: string) => voi
               <button
                 type="button"
                 onClick={() => onNavigate('security-tests')}
-                className="hover:text-[#D4AF37] transition-colors cursor-pointer text-left"
+                className="text-emerald-100 hover:text-[#D4AF37] transition-colors cursor-pointer text-left"
               >
                 Access Security Verification
               </button>
@@ -93,10 +93,10 @@ export const Footer: React.FC<{ onNavigate: (tab: string, param?: string) => voi
 
         {/* School Sections */}
         <div>
-          <h3 className="font-display font-bold text-white text-xs uppercase tracking-wider mb-4 border-b border-emerald-800/70 pb-2">
+          <h3 className="font-display font-bold text-white text-xs uppercase tracking-wider mb-4 border-b border-emerald-800 pb-2">
             Classes &amp; Sections
           </h3>
-          <p className="text-xs text-emerald-100/75 mb-2.5">
+          <p className="text-xs text-emerald-100 mb-2.5">
             Each class section maintains an independent performance and schedule dashboard:
           </p>
           <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px] text-[#D4AF37]">
@@ -110,7 +110,7 @@ export const Footer: React.FC<{ onNavigate: (tab: string, param?: string) => voi
 
         {/* Contact Info */}
         <div className="space-y-3 text-xs">
-          <h3 className="font-display font-bold text-white text-xs uppercase tracking-wider mb-4 border-b border-emerald-800/70 pb-2">
+          <h3 className="font-display font-bold text-white text-xs uppercase tracking-wider mb-4 border-b border-emerald-800 pb-2">
             Campus Address &amp; Contact
           </h3>
           <div className="flex items-start gap-2.5">
@@ -128,10 +128,10 @@ export const Footer: React.FC<{ onNavigate: (tab: string, param?: string) => voi
         </div>
       </div>
 
-      <div className="bg-[#051F13] border-t border-emerald-900/60 py-4 text-center text-xs text-emerald-200/70">
+      <div className="bg-[#051F13] border-t border-emerald-900 py-4 text-center text-xs text-emerald-200">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-2">
           <p>© 2026 FG PUBLIC HIGH SCHOOL (BOYS) KHYBER ROAD PESHAWAR CANTT. All rights reserved.</p>
-          <p className="text-[11px] text-emerald-200/60">FGEI (C/G) Directorate • Role-Based Academic Governance</p>
+          <p className="text-[11px] text-emerald-200">FGEI (C/G) Directorate • Role-Based Academic Governance</p>
         </div>
       </div>
     </footer>

@@ -75,7 +75,7 @@ export const ClassManagement: React.FC<ClassManagementProps> = ({ onOpenSection,
         <h1 className="font-display text-2xl font-extrabold text-white tracking-tight">
           Class &amp; Section Management
         </h1>
-        <p className="text-xs text-emerald-100/80">
+        <p className="text-xs text-emerald-100">
           Assign the designated Class Teacher for each of the {classes.length || 11} sections (6-A to 10-B). Only the designated Class Teacher can mark student attendance for that section.
         </p>
       </div>

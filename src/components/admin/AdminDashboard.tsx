@@ -117,7 +117,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight">
             FG Public High School Management Portal
           </h1>
-          <p className="text-xs text-emerald-100/80 mt-1">
+          <p className="text-xs text-emerald-100 mt-1">
             Managing {classes.length || 11} Class Sections (6-A to 10-B) • Strict Role-Based Access Governance
           </p>
         </div>
@@ -139,7 +139,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           <button
             type="button"
             onClick={() => onNavigateTab('admin-teacher-attendance')}
-            className="min-h-[40px] px-4 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-4 py-2 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] text-white border border-[rgba(255,255,255,0.22)] font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <ClipboardCheck className="w-4 h-4 text-[#D4AF37]" /> Teachers Attendance
           </button>
@@ -147,7 +147,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           <button
             type="button"
             onClick={() => onNavigateTab('admin-teacher-arrangements')}
-            className="min-h-[40px] px-4 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-4 py-2 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] text-white border border-[rgba(255,255,255,0.22)] font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <ArrowRightLeft className="w-4 h-4 text-[#D4AF37]" /> Arrangements
           </button>
@@ -155,7 +155,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           <button
             type="button"
             onClick={() => onNavigateTab('admin-students')}
-            className="min-h-[40px] px-4 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-4 py-2 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] text-white border border-[rgba(255,255,255,0.22)] font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-4 h-4 text-[#D4AF37] stroke-[2.5]" /> Students
           </button>
@@ -163,7 +163,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           <button
             type="button"
             onClick={() => onNavigateTab('admin-teachers')}
-            className="min-h-[40px] px-4 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-4 py-2 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] text-white border border-[rgba(255,255,255,0.22)] font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <UserCheck className="w-4 h-4 text-[#D4AF37]" /> Faculty
           </button>
@@ -171,7 +171,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           <button
             type="button"
             onClick={() => onNavigateTab('admin-timetables')}
-            className="min-h-[40px] px-4 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-4 py-2 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] text-white border border-[rgba(255,255,255,0.22)] font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <Calendar className="w-4 h-4 text-[#D4AF37]" /> Timetables
           </button>
@@ -179,7 +179,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           <button
             type="button"
             onClick={() => onNavigateTab('admin-fees')}
-            className="min-h-[40px] px-4 py-2 bg-white/10 hover:bg-white/20 active:scale-[0.98] text-white border border-white/20 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-4 py-2 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] active:scale-[0.98] text-white border border-[rgba(255,255,255,0.22)] font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <Wallet className="w-4 h-4 text-[#D4AF37]" /> Fees
             {pendingFeeChallansCount > 0 && (
@@ -192,7 +192,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           <button
             type="button"
             onClick={() => onNavigateTab('admin-users')}
-            className="min-h-[40px] px-4 py-2 bg-[#0A5C36] hover:bg-[#0D7243] active:scale-[0.98] text-white border border-[#D4AF37]/40 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-4 py-2 bg-[#0A5C36] hover:bg-[#0D7243] active:scale-[0.98] text-white border border-[rgba(212,175,55,0.45)] font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <Shield className="w-4 h-4 text-[#D4AF37]" /> User Access
           </button>
@@ -274,7 +274,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
               <div
                 key={cls.id}
                 onClick={() => onNavigateTab('admin-section-dashboard', cls.id)}
-                className="bg-slate-50 hover:bg-emerald-50/40 border border-slate-200 hover:border-[#0A5C36] p-4 rounded-xl transition-all cursor-pointer group shadow-xs hover:shadow-md hover:-translate-y-0.5"
+                className="bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-[#0A5C36] p-4 rounded-xl transition-all cursor-pointer group shadow-xs hover:shadow-md hover:-translate-y-0.5"
               >
                 <div className="flex justify-between items-center mb-2">
                   <span className="font-mono font-extrabold text-[#0A5C36] text-lg">
@@ -305,7 +305,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           className="bg-white border border-slate-200 p-6 rounded-2xl hover:border-[#0A5C36] transition-all cursor-pointer group shadow-xs hover:shadow-md space-y-3"
         >
           <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-lg bg-[#D4AF37]/15 text-[#9B7B16] font-bold flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg bg-[rgba(212,175,55,0.16)] text-[#9B7B16] font-bold flex items-center justify-center">
               <ClipboardPlus className="w-5 h-5" />
             </div>
             {pendingApplicationsCount > 0 && (
@@ -327,7 +327,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           className="bg-white border border-slate-200 p-6 rounded-2xl hover:border-[#0A5C36] transition-all cursor-pointer group shadow-xs hover:shadow-md space-y-3"
         >
           <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-lg bg-[#0A5C36]/10 text-[#0A5C36] font-bold flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg bg-[rgba(10,92,54,0.10)] text-[#0A5C36] font-bold flex items-center justify-center">
               <ClipboardCheck className="w-5 h-5" />
             </div>
             <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[#0A5C36] text-[11px] font-bold tabular-nums">
@@ -347,7 +347,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           className="bg-white border border-slate-200 p-6 rounded-2xl hover:border-[#0A5C36] transition-all cursor-pointer group shadow-xs hover:shadow-md hover:-translate-y-0.5 space-y-3"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="w-10 h-10 rounded-lg bg-[#0A5C36]/10 text-[#0A5C36] font-bold flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg bg-[rgba(10,92,54,0.10)] text-[#0A5C36] font-bold flex items-center justify-center">
               <Wallet className="w-5 h-5" />
             </div>
             <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[#0A5C36] text-[11px] font-mono font-bold tabular-nums">
@@ -368,7 +368,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           className="bg-white border border-slate-200 p-6 rounded-2xl hover:border-[#0A5C36] transition-all cursor-pointer group shadow-xs hover:shadow-md hover:-translate-y-0.5 space-y-3"
         >
           <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-lg bg-[#D4AF37]/15 text-[#9B7B16] font-bold flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg bg-[rgba(212,175,55,0.16)] text-[#9B7B16] font-bold flex items-center justify-center">
               <ArrowRightLeft className="w-5 h-5" />
             </div>
             <span className="px-2.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold tabular-nums">
@@ -387,7 +387,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           onClick={() => onNavigateTab('admin-students')}
           className="bg-white border border-slate-200 p-6 rounded-2xl hover:border-[#0A5C36] transition-all cursor-pointer group shadow-xs hover:shadow-md space-y-3"
         >
-          <div className="w-10 h-10 rounded-lg bg-[#0A5C36]/10 text-[#0A5C36] font-bold flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-[rgba(10,92,54,0.10)] text-[#0A5C36] font-bold flex items-center justify-center">
             <Users className="w-5 h-5" />
           </div>
           <h3 className="font-bold text-slate-900 text-base group-hover:text-[#0A5C36]">
@@ -402,7 +402,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           onClick={() => onNavigateTab('admin-teachers')}
           className="bg-white border border-slate-200 p-6 rounded-2xl hover:border-[#0A5C36] transition-all cursor-pointer group shadow-xs hover:shadow-md space-y-3"
         >
-          <div className="w-10 h-10 rounded-lg bg-[#0A5C36]/10 text-[#0A5C36] font-bold flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-[rgba(10,92,54,0.10)] text-[#0A5C36] font-bold flex items-center justify-center">
             <UserCheck className="w-5 h-5" />
           </div>
           <h3 className="font-bold text-slate-900 text-base group-hover:text-[#0A5C36]">
@@ -417,7 +417,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           onClick={() => onNavigateTab('admin-results')}
           className="bg-white border border-slate-200 p-6 rounded-2xl hover:border-[#0A5C36] transition-all cursor-pointer group shadow-xs hover:shadow-md space-y-3"
         >
-          <div className="w-10 h-10 rounded-lg bg-[#D4AF37]/15 text-[#9B7B16] font-bold flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-[rgba(212,175,55,0.16)] text-[#9B7B16] font-bold flex items-center justify-center">
             <Award className="w-5 h-5" />
           </div>
           <h3 className="font-bold text-slate-900 text-base group-hover:text-[#0A5C36]">
@@ -432,7 +432,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           onClick={() => onNavigateTab('admin-news')}
           className="bg-white border border-slate-200 p-6 rounded-2xl hover:border-[#0A5C36] transition-all cursor-pointer group shadow-xs hover:shadow-md space-y-3"
         >
-          <div className="w-10 h-10 rounded-lg bg-[#0A5C36]/10 text-[#0A5C36] font-bold flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-[rgba(10,92,54,0.10)] text-[#0A5C36] font-bold flex items-center justify-center">
             <Bell className="w-5 h-5" />
           </div>
           <h3 className="font-bold text-slate-900 text-base group-hover:text-[#0A5C36]">
@@ -447,7 +447,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           onClick={() => onNavigateTab('admin-timetables')}
           className="bg-white border border-slate-200 p-6 rounded-2xl hover:border-[#0A5C36] transition-all cursor-pointer group shadow-xs hover:shadow-md space-y-3"
         >
-          <div className="w-10 h-10 rounded-lg bg-[#0A5C36]/10 text-[#0A5C36] font-bold flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-[rgba(10,92,54,0.10)] text-[#0A5C36] font-bold flex items-center justify-center">
             <Calendar className="w-5 h-5" />
           </div>
           <h3 className="font-bold text-slate-900 text-base group-hover:text-[#0A5C36]">
@@ -556,7 +556,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
       </div>
 
       {confirmWipeOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white border border-rose-200 text-slate-900 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">

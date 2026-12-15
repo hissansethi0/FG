@@ -33,7 +33,7 @@ export const SecurityTestPage: React.FC = () => {
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight">
               Security Scenario Test Bench
             </h1>
-            <p className="text-xs text-emerald-100/80 mt-1">
+            <p className="text-xs text-emerald-100 mt-1">
               Verifies zero trust server authorization, role isolation, and privilege escalation guards.
             </p>
           </div>
@@ -91,7 +91,7 @@ export const SecurityTestPage: React.FC = () => {
             <div
               key={res.scenarioId}
               className={`bg-white border rounded-2xl p-5 shadow-sm space-y-3 transition-all ${
-                res.passed ? 'border-emerald-200 hover:border-emerald-300' : 'border-rose-200 bg-rose-50/30'
+                res.passed ? 'border-emerald-200 hover:border-emerald-300' : 'border-rose-200 bg-rose-50'
               }`}
             >
               <div className="flex justify-between items-start">

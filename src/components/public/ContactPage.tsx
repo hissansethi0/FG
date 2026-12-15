@@ -25,7 +25,7 @@ export const ContactPage: React.FC = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
         <div className="md:col-span-5 bg-[#0B2E22] text-emerald-50 rounded-2xl p-6 sm:p-8 space-y-6 shadow-lg border border-[#164A37]">
-          <h2 className="font-display text-lg font-bold border-b border-white/15 pb-3 text-white">
+          <h2 className="font-display text-lg font-bold border-b border-[rgba(255,255,255,0.18)] pb-3 text-white">
             School Address &amp; Office Hours
           </h2>
 
@@ -34,7 +34,7 @@ export const ContactPage: React.FC = () => {
               <MapPin className="w-5 h-5 text-[#D4AF37] shrink-0 mt-0.5" />
               <div>
                 <strong className="block text-white text-sm">FG Public High School (Boys)</strong>
-                <span className="text-emerald-100/80">
+                <span className="text-emerald-100">
                   Khyber Road, Opposite Army Stadium, Peshawar Cantt, Khyber Pakhtunkhwa, Pakistan
                 </span>
               </div>
@@ -44,7 +44,7 @@ export const ContactPage: React.FC = () => {
               <Phone className="w-5 h-5 text-[#D4AF37] shrink-0" />
               <div>
                 <strong className="block text-white">Telephone / UAN</strong>
-                <span className="text-emerald-100/80">+92 (091) 921-2472 / 921-2235</span>
+                <span className="text-emerald-100">+92 (091) 921-2472 / 921-2235</span>
               </div>
             </div>
 
@@ -60,7 +60,7 @@ export const ContactPage: React.FC = () => {
               <Clock className="w-5 h-5 text-[#D4AF37] shrink-0" />
               <div>
                 <strong className="block text-white">Office Hours</strong>
-                <span className="text-emerald-100/80">Monday – Saturday: 07:30 AM to 02:00 PM</span>
+                <span className="text-emerald-100">Monday – Saturday: 07:30 AM to 02:00 PM</span>
               </div>
             </div>
           </div>
@@ -95,7 +95,7 @@ export const ContactPage: React.FC = () => {
                     type="text"
                     required
                     placeholder="Full name"
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0A5C36]/20 focus:border-[#0A5C36] transition-all"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[rgba(10,92,54,0.20)] focus:border-[#0A5C36] transition-all"
                   />
                 </div>
                 <div>
@@ -104,7 +104,7 @@ export const ContactPage: React.FC = () => {
                     type="tel"
                     required
                     placeholder="+92 300 0000000"
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0A5C36]/20 focus:border-[#0A5C36] transition-all"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[rgba(10,92,54,0.20)] focus:border-[#0A5C36] transition-all"
                   />
                 </div>
               </div>
@@ -114,7 +114,7 @@ export const ContactPage: React.FC = () => {
                 <input
                   type="text"
                   placeholder="e.g. 950123"
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono uppercase text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0A5C36]/20 focus:border-[#0A5C36] transition-all"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono uppercase text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[rgba(10,92,54,0.20)] focus:border-[#0A5C36] transition-all"
                 />
               </div>
 
@@ -124,7 +124,7 @@ export const ContactPage: React.FC = () => {
                   rows={4}
                   required
                   placeholder="Type your message regarding admissions, fee slips, or result verification..."
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0A5C36]/20 focus:border-[#0A5C36] transition-all"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[rgba(10,92,54,0.20)] focus:border-[#0A5C36] transition-all"
                 />
               </div>
 

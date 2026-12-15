@@ -22,6 +22,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { store } from '../../lib/store';
 import { formatErrorMessage } from '../../lib/firebase';
+import { OriginalFeeChallan } from '../common/OriginalFeeChallan';
 import { ALL_CLASS_SECTIONS, DEFAULT_FEE_STRUCTURES } from '../../lib/initialData';
 import {
   FeeChallan,
@@ -435,8 +436,15 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
   };
 
   const triggerFeePrint = () => {
+    const isChallan = printableDoc?.kind === 'challan';
     document.body.classList.add('printing-fee-doc');
-    const cleanup = () => document.body.classList.remove('printing-fee-doc');
+    if (isChallan) {
+      document.body.classList.add('printing-challan-landscape');
+    }
+    const cleanup = () => {
+      document.body.classList.remove('printing-fee-doc');
+      document.body.classList.remove('printing-challan-landscape');
+    };
     window.addEventListener('afterprint', cleanup, { once: true });
     window.print();
     setTimeout(cleanup, 2500);
@@ -470,7 +478,7 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight">
             Students Fee &amp; Challan System
           </h1>
-          <p className="text-xs text-emerald-100/80">
+          <p className="text-xs text-emerald-100">
             Configure class fee heads, issue single or bulk monthly challans, collect payments, and print official vouchers.
           </p>
         </div>
@@ -486,7 +494,7 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
           <button
             type="button"
             onClick={() => openGenerateModal('single')}
-            className="min-h-[42px] px-4 py-2 bg-white/10 hover:bg-white/20 active:scale-[0.98] text-white border border-white/20 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[42px] px-4 py-2 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] active:scale-[0.98] text-white border border-[rgba(255,255,255,0.22)] font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <FileSpreadsheet className="w-4 h-4 text-[#D4AF37]" /> Single Student Challan
           </button>
@@ -737,7 +745,7 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
                     </thead>
                     <tbody className="divide-y divide-slate-200">
                       {filteredChallans.map((ch) => (
-                        <tr key={ch.id} className="hover:bg-slate-50/80 transition-colors">
+                        <tr key={ch.id} className="hover:bg-slate-50 transition-colors">
                           <td className="p-3.5 font-mono font-bold text-[#0A5C36] whitespace-nowrap">
                             {ch.challanNumber}
                           </td>
@@ -1292,7 +1300,7 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
       {/* MODAL 1: GENERATE FEE CHALLANS */}
       <AnimatePresence>
         {isGenerateOpen && (
-          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -1548,7 +1556,7 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
       {/* MODAL 2: COLLECT PAYMENT */}
       <AnimatePresence>
         {collectingChallan && (
-          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -1712,7 +1720,7 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
       {/* MODAL 3: EDIT / WAIVE CHALLAN */}
       <AnimatePresence>
         {editingChallan && (
-          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -1820,7 +1828,7 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
       {/* MODAL 4: CONFIRM DELETE CHALLAN */}
       <AnimatePresence>
         {deletingChallan && (
-          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -1864,20 +1872,22 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
       {/* MODAL 5: PRINTABLE FEE CHALLAN / PAYMENT RECEIPT */}
       <AnimatePresence>
         {printableDoc && (
-          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto print-modal-host">
+          <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto print-modal-host">
             <motion.div
               id="printable-fee-document"
               initial={{ opacity: 0, scale: 0.97, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97, y: 10 }}
               transition={{ duration: 0.18 }}
-              className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-2xl w-full p-6 sm:p-8 space-y-5 shadow-2xl my-8"
+              className={`bg-white border border-slate-200 text-slate-900 rounded-2xl w-full p-4 sm:p-6 space-y-4 shadow-2xl my-8 ${
+                printableDoc.kind === 'challan' ? 'max-w-6xl' : 'max-w-2xl'
+              }`}
             >
               {/* Modal Close Header */}
               <div className="flex justify-between items-center border-b border-slate-200 pb-3 no-print">
                 <h3 className="font-display font-bold text-base text-slate-900">
                   {printableDoc.kind === 'challan'
-                    ? 'Official School Fee Challan Voucher'
+                    ? 'Official School Fee Challan Voucher (4-Copy Format)'
                     : 'Official Fee Payment Receipt'}
                 </h3>
                 <button
@@ -1889,189 +1899,89 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
                 </button>
               </div>
 
-              {/* Official School Header */}
-              <div className="border-2 border-slate-800 rounded-xl p-5 space-y-4 bg-white">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-slate-200 pb-3.5">
-                  <div>
-                    <div className="text-[10px] font-extrabold text-[#0A5C36] uppercase tracking-widest">
-                      Federal Government Educational Institutions (C/G) Directorate
+              {printableDoc.kind === 'challan' ? (
+                <OriginalFeeChallan challan={printableDoc.challan} />
+              ) : (
+                <div className="border-2 border-slate-800 rounded-xl p-5 space-y-4 bg-white">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-slate-200 pb-3.5">
+                    <div>
+                      <div className="text-[10px] font-extrabold text-[#0A5C36] uppercase tracking-widest">
+                        Federal Government Educational Institutions (C/G) Directorate
+                      </div>
+                      <h4 className="font-display font-black text-lg text-slate-900">
+                        FG PUBLIC HIGH SCHOOL (BOYS) PESHAWAR CANTT
+                      </h4>
+                      <p className="text-[11px] text-slate-500">
+                        Khyber Road, Opposite Army Stadium • Accounts &amp; Fee Section
+                      </p>
                     </div>
-                    <h4 className="font-display font-black text-lg text-slate-900">
-                      FG PUBLIC HIGH SCHOOL (BOYS) PESHAWAR CANTT
-                    </h4>
-                    <p className="text-[11px] text-slate-500">
-                      Khyber Road, Opposite Army Stadium • Accounts &amp; Fee Section
-                    </p>
+                    <div className="text-left sm:text-right">
+                      <span className="inline-block px-3 py-1 rounded border border-[#0A5C36] bg-emerald-50 text-[#0A5C36] font-mono font-extrabold text-xs">
+                        {printableDoc.payment.receiptNumber}
+                      </span>
+                      <div className="text-[10px] font-bold uppercase text-slate-500 mt-1">
+                        Paid Official Receipt
+                      </div>
+                    </div>
                   </div>
-                  <div className="text-left sm:text-right">
-                    <span className="inline-block px-3 py-1 rounded border border-[#0A5C36] bg-emerald-50 text-[#0A5C36] font-mono font-extrabold text-xs">
-                      {printableDoc.kind === 'challan'
-                        ? printableDoc.challan.challanNumber
-                        : printableDoc.payment.receiptNumber}
-                    </span>
-                    <div className="text-[10px] font-bold uppercase text-slate-500 mt-1">
-                      {printableDoc.kind === 'challan' ? 'Student / Accounts Copy' : 'Paid Official Receipt'}
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs bg-slate-50 p-3.5 rounded-lg border border-slate-200">
+                    <div>
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Student Name</span>
+                      <span className="font-bold text-slate-900">{printableDoc.payment.studentName}</span>
                     </div>
+                    <div>
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Student ID</span>
+                      <span className="font-mono font-bold text-[#0A5C36]">{printableDoc.payment.studentId}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Class Section</span>
+                      <span className="font-bold text-slate-900">{printableDoc.payment.classSection}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Challan Number</span>
+                      <span className="font-mono font-bold text-slate-900">{printableDoc.payment.challanNumber}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Billing Month</span>
+                      <span className="font-bold text-slate-900">{printableDoc.payment.billingLabel}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Payment Date</span>
+                      <span className="font-mono font-bold text-slate-900">{printableDoc.payment.paymentDate}</span>
+                    </div>
+                  </div>
+
+                  <div className="border border-emerald-200 bg-emerald-50 rounded-xl p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                    <div className="space-y-0.5">
+                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#0A5C36]">
+                        Amount Received ({printableDoc.payment.paymentMethod})
+                      </div>
+                      <div className="text-2xl font-black font-mono text-[#0A5C36] tabular-nums">
+                        {formatPKR(printableDoc.payment.amountPaid)}
+                      </div>
+                      {printableDoc.payment.referenceNumber && (
+                        <div className="text-[11px] font-mono text-slate-600">
+                          Reference: {printableDoc.payment.referenceNumber}
+                        </div>
+                      )}
+                    </div>
+                    {printableDoc.challan && (
+                      <div className="text-left sm:text-right text-xs">
+                        <div className="text-slate-500">Remaining Challan Balance</div>
+                        <div className="font-mono font-extrabold text-slate-900 tabular-nums">
+                          {formatPKR(printableDoc.challan.balanceDue)}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex justify-between items-center text-[11px] text-slate-600 pt-2 border-t border-slate-200">
+                    <span>Collected By: {printableDoc.payment.collectedBy}</span>
+                    <span>Authorized Signature / Stamp: ______________________</span>
                   </div>
                 </div>
-
-                {printableDoc.kind === 'challan' ? (
-                  <>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs bg-slate-50 p-3.5 rounded-lg border border-slate-200">
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Student Name</span>
-                        <span className="font-bold text-slate-900">{printableDoc.challan.studentName}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Father / Guardian</span>
-                        <span className="font-bold text-slate-900">{printableDoc.challan.guardianName}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Student ID</span>
-                        <span className="font-mono font-bold text-[#0A5C36]">{printableDoc.challan.studentId}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Class &amp; Roll No.</span>
-                        <span className="font-bold text-slate-900">
-                          {printableDoc.challan.classSection} (Roll #{printableDoc.challan.rollNumber})
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Billing Month</span>
-                        <span className="font-bold text-slate-900">{printableDoc.challan.billingLabel}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Due Date</span>
-                        <span className="font-mono font-bold text-rose-700">{printableDoc.challan.dueDate}</span>
-                      </div>
-                    </div>
-
-                    <table className="w-full text-xs border-collapse border border-slate-200">
-                      <thead className="bg-slate-100 text-slate-700 text-[10px] uppercase font-bold">
-                        <tr>
-                          <th className="p-2.5 text-left border-b border-slate-200">Fee Particular</th>
-                          <th className="p-2.5 text-right border-b border-slate-200">Amount (PKR)</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-200">
-                        {printableDoc.challan.feeHeads.map((h, i) => (
-                          <tr key={i}>
-                            <td className="p-2.5 text-slate-800 font-medium">{h.title}</td>
-                            <td className="p-2.5 text-right font-mono font-bold text-slate-900 tabular-nums">
-                              {formatPKR(h.amount)}
-                            </td>
-                          </tr>
-                        ))}
-                        {printableDoc.challan.discountAmount > 0 && (
-                          <tr className="bg-emerald-50/50">
-                            <td className="p-2.5 text-[#0A5C36] font-semibold">
-                              Fee Concession ({printableDoc.challan.concessionPercent}%)
-                            </td>
-                            <td className="p-2.5 text-right font-mono font-bold text-[#0A5C36] tabular-nums">
-                              - {formatPKR(printableDoc.challan.discountAmount)}
-                            </td>
-                          </tr>
-                        )}
-                        {printableDoc.challan.lateFine > 0 && (
-                          <tr className="bg-rose-50/40">
-                            <td className="p-2.5 text-rose-700 font-semibold">Late Fine / Arrears</td>
-                            <td className="p-2.5 text-right font-mono font-bold text-rose-700 tabular-nums">
-                              + {formatPKR(printableDoc.challan.lateFine)}
-                            </td>
-                          </tr>
-                        )}
-                        <tr className="bg-slate-100 font-bold">
-                          <td className="p-2.5 text-slate-900">Net Payable Total</td>
-                          <td className="p-2.5 text-right font-mono text-slate-900 tabular-nums">
-                            {formatPKR(printableDoc.challan.netPayable)}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className="p-2.5 text-[#0A5C36] font-semibold">Amount Paid</td>
-                          <td className="p-2.5 text-right font-mono font-bold text-[#0A5C36] tabular-nums">
-                            {formatPKR(printableDoc.challan.paidAmount)}
-                          </td>
-                        </tr>
-                        <tr className="bg-amber-50 font-black">
-                          <td className="p-2.5 text-amber-900">Balance Due</td>
-                          <td className="p-2.5 text-right font-mono text-amber-900 tabular-nums">
-                            {formatPKR(printableDoc.challan.balanceDue)}
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-
-                    <div className="flex flex-wrap justify-between items-center gap-2 text-[11px] text-slate-600 pt-1">
-                      <span>
-                        Status:{' '}
-                        <strong className="uppercase text-slate-900">{printableDoc.challan.status}</strong>
-                      </span>
-                      {printableDoc.challan.remarks && (
-                        <span>Note: {printableDoc.challan.remarks}</span>
-                      )}
-                      <span>Issued: {printableDoc.challan.generatedAt}</span>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs bg-slate-50 p-3.5 rounded-lg border border-slate-200">
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Student Name</span>
-                        <span className="font-bold text-slate-900">{printableDoc.payment.studentName}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Student ID</span>
-                        <span className="font-mono font-bold text-[#0A5C36]">{printableDoc.payment.studentId}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Class Section</span>
-                        <span className="font-bold text-slate-900">{printableDoc.payment.classSection}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Challan Number</span>
-                        <span className="font-mono font-bold text-slate-900">{printableDoc.payment.challanNumber}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Billing Month</span>
-                        <span className="font-bold text-slate-900">{printableDoc.payment.billingLabel}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Payment Date</span>
-                        <span className="font-mono font-bold text-slate-900">{printableDoc.payment.paymentDate}</span>
-                      </div>
-                    </div>
-
-                    <div className="border border-emerald-200 bg-emerald-50/70 rounded-xl p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                      <div className="space-y-0.5">
-                        <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#0A5C36]">
-                          Amount Received ({printableDoc.payment.paymentMethod})
-                        </div>
-                        <div className="text-2xl font-black font-mono text-[#0A5C36] tabular-nums">
-                          {formatPKR(printableDoc.payment.amountPaid)}
-                        </div>
-                        {printableDoc.payment.referenceNumber && (
-                          <div className="text-[11px] font-mono text-slate-600">
-                            Reference: {printableDoc.payment.referenceNumber}
-                          </div>
-                        )}
-                      </div>
-                      {printableDoc.challan && (
-                        <div className="text-left sm:text-right text-xs">
-                          <div className="text-slate-500">Remaining Challan Balance</div>
-                          <div className="font-mono font-extrabold text-slate-900 tabular-nums">
-                            {formatPKR(printableDoc.challan.balanceDue)}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex justify-between items-center text-[11px] text-slate-600 pt-2 border-t border-slate-200">
-                      <span>Collected By: {printableDoc.payment.collectedBy}</span>
-                      <span>Authorized Signature / Stamp: ______________________</span>
-                    </div>
-                  </>
-                )}
-              </div>
+              )}
 
               <div className="flex justify-end gap-2 no-print">
                 <button

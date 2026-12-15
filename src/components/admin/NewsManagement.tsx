@@ -114,7 +114,7 @@ export const NewsManagement: React.FC<NewsManagementProps> = ({ onBack }) => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-[#0B2E22] text-white p-6 rounded-2xl border border-[#174A38] shadow-md">
         <div>
           <h1 className="font-display text-2xl font-extrabold text-white tracking-tight">News &amp; Announcements Management</h1>
-          <p className="text-xs text-emerald-100/80 mt-0.5">
+          <p className="text-xs text-emerald-100 mt-0.5">
             Publish school events, FBISE examination date sheets, and official notices to the public portal.
           </p>
         </div>
@@ -187,7 +187,7 @@ export const NewsManagement: React.FC<NewsManagementProps> = ({ onBack }) => {
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[rgba(15,23,42,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl overflow-y-auto max-h-[90vh]">
             <div className="flex justify-between items-center border-b border-slate-100 pb-3">
               <h3 className="font-bold text-slate-900 text-base">New School Announcement</h3>
@@ -329,7 +329,7 @@ export const NewsManagement: React.FC<NewsManagementProps> = ({ onBack }) => {
       )}
 
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[rgba(15,23,42,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white border border-rose-200 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">

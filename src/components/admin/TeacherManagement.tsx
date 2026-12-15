@@ -176,7 +176,7 @@ export const TeacherManagement: React.FC<TeacherManagementProps> = ({ onBack }) 
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-[#0B2E22] text-white p-6 rounded-2xl border border-[#174A38] shadow-md">
         <div>
           <h1 className="font-display text-2xl font-extrabold text-white tracking-tight">Faculty &amp; Teacher Assignments</h1>
-          <p className="text-xs text-emerald-100/80 mt-0.5 font-normal">
+          <p className="text-xs text-emerald-100 mt-0.5 font-normal">
             Control teacher permissions by mapping specific class sections and subjects. Teachers can only access assigned students.
           </p>
         </div>
@@ -211,7 +211,7 @@ export const TeacherManagement: React.FC<TeacherManagementProps> = ({ onBack }) 
       {/* Teachers Directory Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {teachers.map((tch) => (
-          <div key={tch.id} className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4 hover:border-[#0A5C36]/40 transition-all">
+          <div key={tch.id} className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4 hover:border-[rgba(10,92,54,0.42)] transition-all">
             <div className="flex justify-between items-start gap-3">
               <div>
                 <h3 className="font-display font-bold text-slate-900 text-base">{tch.name}</h3>
@@ -296,7 +296,7 @@ export const TeacherManagement: React.FC<TeacherManagementProps> = ({ onBack }) 
 
       {/* Add / Edit Teacher Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[rgba(15,23,42,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-6 shadow-2xl">
             <div className="flex justify-between items-center border-b border-slate-200 pb-3">
               <h2 className="font-display text-lg font-extrabold text-slate-900">
@@ -435,7 +435,7 @@ export const TeacherManagement: React.FC<TeacherManagementProps> = ({ onBack }) 
 
       {/* Custom Delete Confirmation Modal */}
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
+        <div className="fixed inset-0 z-50 bg-[rgba(15,23,42,0.62)] backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
           <div className="bg-white border border-rose-200 text-slate-900 rounded-2xl max-w-md w-full p-6 space-y-6 shadow-2xl relative">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">

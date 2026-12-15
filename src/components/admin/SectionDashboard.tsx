@@ -92,7 +92,7 @@ export const SectionDashboard: React.FC<SectionDashboardProps> = ({ sectionId, o
           <button
             type="button"
             onClick={onBack}
-            className="px-3.5 py-2 bg-white/10 hover:bg-white/20 text-white text-xs font-bold rounded-lg border border-white/15 flex items-center gap-1.5 transition-all cursor-pointer"
+            className="px-3.5 py-2 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] text-white text-xs font-bold rounded-lg border border-[rgba(255,255,255,0.18)] flex items-center gap-1.5 transition-all cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5 text-[#D4AF37]" /> Back to Dashboard
           </button>
@@ -109,7 +109,7 @@ export const SectionDashboard: React.FC<SectionDashboardProps> = ({ sectionId, o
             </h1>
             {isEditingTeacher ? (
               <div className="mt-2 space-y-2 max-w-lg">
-                <form onSubmit={handleSaveTeacher} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-white/10 p-2.5 rounded-xl border border-white/15">
+                <form onSubmit={handleSaveTeacher} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-[rgba(255,255,255,0.10)] p-2.5 rounded-xl border border-[rgba(255,255,255,0.18)]">
                   <select
                     value={selectedTeacherId}
                     onChange={(e) => {
@@ -147,7 +147,7 @@ export const SectionDashboard: React.FC<SectionDashboardProps> = ({ sectionId, o
                     <button
                       type="button"
                       onClick={() => { setIsEditingTeacher(false); setTeacherError(null); }}
-                      className="px-3 py-2 min-h-[38px] bg-white/15 hover:bg-white/25 text-white font-bold text-xs rounded-lg transition-colors cursor-pointer"
+                      className="px-3 py-2 min-h-[38px] bg-[rgba(255,255,255,0.15)] hover:bg-[rgba(255,255,255,0.25)] text-white font-bold text-xs rounded-lg transition-colors cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -156,7 +156,7 @@ export const SectionDashboard: React.FC<SectionDashboardProps> = ({ sectionId, o
                 {teacherError && <div className="text-[11px] text-rose-300">{teacherError}</div>}
               </div>
             ) : (
-              <div className="text-xs text-emerald-100/90 mt-2 flex flex-wrap items-center gap-2">
+              <div className="text-xs text-emerald-100 mt-2 flex flex-wrap items-center gap-2">
                 <span>
                   Designated Class Teacher (Student Attendance):{' '}
                   <strong className="text-[#D4AF37] font-bold">{sectionInfo.classTeacherName || 'Unassigned'}</strong>
@@ -175,7 +175,7 @@ export const SectionDashboard: React.FC<SectionDashboardProps> = ({ sectionId, o
                       setSelectedTeacherId(matched?.id || '');
                       setTeacherInputName(sectionInfo.classTeacherName || '');
                     }}
-                    className="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-[#D4AF37] text-[10px] font-black rounded border border-white/15 uppercase tracking-wider transition-colors inline-flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] text-[#D4AF37] text-[10px] font-black rounded border border-[rgba(255,255,255,0.18)] uppercase tracking-wider transition-colors inline-flex items-center gap-1 cursor-pointer"
                     title="Assign Designated Class Teacher"
                   >
                     <Edit className="w-2.5 h-2.5" /> Assign / Change

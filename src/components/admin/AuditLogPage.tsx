@@ -44,11 +44,11 @@ export const AuditLogPage: React.FC<AuditLogPageProps> = ({ onBack }) => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-[#0B2E22] text-white p-6 rounded-2xl border border-[#174A38] shadow-md">
         <div>
           <h1 className="font-display text-2xl font-extrabold text-white tracking-tight">Security &amp; Administrative Audit Log</h1>
-          <p className="text-xs text-emerald-100/80 mt-0.5">
+          <p className="text-xs text-emerald-100 mt-0.5">
             Real-time security trail recording state mutations, role access checks, and teacher activity.
           </p>
         </div>
-        <div className="flex items-center gap-1.5 px-3 py-1.5 bg-[#D4AF37]/20 text-[#F4E19C] rounded-lg font-bold text-xs border border-[#D4AF37]/30 shrink-0">
+        <div className="flex items-center gap-1.5 px-3 py-1.5 bg-[rgba(212,175,55,0.20)] text-[#F4E19C] rounded-lg font-bold text-xs border border-[rgba(212,175,55,0.35)] shrink-0">
           <ShieldCheck className="w-4 h-4" /> System Guard Active
         </div>
       </div>

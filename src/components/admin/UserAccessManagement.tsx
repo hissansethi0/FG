@@ -356,7 +356,7 @@ export const UserAccessManagement: React.FC<UserAccessManagementProps> = ({ onBa
 
       {/* Create Portal Account Modal */}
       {isCreateOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl">
             <div className="flex justify-between items-center border-b border-slate-200 pb-3">
               <h2 className="font-display text-lg font-bold text-slate-900">Create Portal Login Account</h2>
@@ -508,7 +508,7 @@ export const UserAccessManagement: React.FC<UserAccessManagementProps> = ({ onBa
 
       {/* Edit Role Access Modal */}
       {editingUser && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
             <div className="flex justify-between items-center border-b border-slate-200 pb-3">
               <h2 className="font-display text-lg font-bold text-slate-900">Grant / Update Access Role</h2>
@@ -602,7 +602,7 @@ export const UserAccessManagement: React.FC<UserAccessManagementProps> = ({ onBa
 
       {/* Delete Confirmation */}
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white border border-rose-200 text-slate-900 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">

@@ -168,7 +168,7 @@ export const CheckResultPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsPrintView(false)}
-              className="px-3.5 py-1.5 bg-white/15 hover:bg-white/25 text-white font-bold rounded-lg transition-all cursor-pointer"
+              className="px-3.5 py-1.5 bg-[rgba(255,255,255,0.15)] hover:bg-[rgba(255,255,255,0.25)] text-white font-bold rounded-lg transition-all cursor-pointer"
             >
               Exit Layout
             </button>
@@ -238,7 +238,7 @@ export const CheckResultPage: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-slate-200">
                   {selectedExam.scores.map((score, idx) => (
-                    <tr key={idx} className="hover:bg-slate-50/50">
+                    <tr key={idx} className="hover:bg-slate-50">
                       <td className="py-3 pr-3 font-bold text-slate-900">{score.subjectName}</td>
                       <td className="py-3 px-3 text-right font-mono font-bold text-slate-900">
                         {score.obtainedMarks}
@@ -355,7 +355,7 @@ export const CheckResultPage: React.FC = () => {
                 value={studentIdInput}
                 onChange={(e) => setStudentIdInput(e.target.value)}
                 placeholder="e.g. 950123"
-                className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-mono font-bold text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0A5C36]/20 focus:border-[#0A5C36] uppercase tracking-wider transition-all"
+                className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-mono font-bold text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[rgba(10,92,54,0.20)] focus:border-[#0A5C36] uppercase tracking-wider transition-all"
                 required
               />
               <Search className="w-5 h-5 text-slate-400 absolute left-3 top-3.5" />
@@ -371,7 +371,7 @@ export const CheckResultPage: React.FC = () => {
                 type="date"
                 value={dobInput}
                 onChange={(e) => setDobInput(e.target.value)}
-                className="w-full h-[46px] min-h-[46px] block px-3.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0A5C36]/20 focus:border-[#0A5C36] transition-all cursor-pointer appearance-none text-left"
+                className="w-full h-[46px] min-h-[46px] block px-3.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-[rgba(10,92,54,0.20)] focus:border-[#0A5C36] transition-all cursor-pointer appearance-none text-left"
               />
             </div>
             <div>
@@ -383,7 +383,7 @@ export const CheckResultPage: React.FC = () => {
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value)}
                 placeholder="e.g. 1234"
-                className="w-full h-[46px] min-h-[46px] block px-3.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0A5C36]/20 focus:border-[#0A5C36] font-mono transition-all"
+                className="w-full h-[46px] min-h-[46px] block px-3.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-[rgba(10,92,54,0.20)] focus:border-[#0A5C36] font-mono transition-all"
               />
             </div>
           </div>
@@ -454,7 +454,7 @@ export const CheckResultPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsPrintView(true)}
-                  className="px-4 py-2 bg-white/15 hover:bg-white/25 text-white font-bold text-xs rounded-lg flex items-center gap-1.5 transition-all cursor-pointer border border-white/25"
+                  className="px-4 py-2 bg-[rgba(255,255,255,0.15)] hover:bg-[rgba(255,255,255,0.25)] text-white font-bold text-xs rounded-lg flex items-center gap-1.5 transition-all cursor-pointer border border-[rgba(255,255,255,0.28)]"
                 >
                   <FileText className="w-4 h-4 text-[#D4AF37]" /> View Print-Ready Layout
                 </button>
@@ -467,7 +467,7 @@ export const CheckResultPage: React.FC = () => {
                 </button>
               </div>
               {printError && (
-                <div className="bg-white/10 border border-white/20 text-emerald-50 px-3 py-1.5 rounded-lg text-[10px] font-semibold max-w-xs text-left sm:text-right">
+                <div className="bg-[rgba(255,255,255,0.10)] border border-[rgba(255,255,255,0.22)] text-emerald-50 px-3 py-1.5 rounded-lg text-[10px] font-semibold max-w-xs text-left sm:text-right">
                   {printError}
                 </div>
               )}
@@ -481,7 +481,7 @@ export const CheckResultPage: React.FC = () => {
                   <img
                     src={resultCard.photoUrl}
                     alt={resultCard.studentName}
-                    className="w-28 h-28 rounded-xl object-cover border-2 border-[#0A5C36]/30 shadow-sm bg-white"
+                    className="w-28 h-28 rounded-xl object-cover border-2 border-[rgba(10,92,54,0.32)] shadow-sm bg-white"
                     referrerPolicy="no-referrer"
                   />
                 ) : (
@@ -556,7 +556,7 @@ export const CheckResultPage: React.FC = () => {
                         </thead>
                         <tbody className="divide-y divide-slate-200">
                           {selectedExam.scores.map((score, idx) => (
-                            <tr key={idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'}>
+                            <tr key={idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}>
                               <td className="p-3 font-bold text-slate-900">{score.subjectName}</td>
                               <td className="p-3 text-right font-mono font-bold text-slate-900">{score.obtainedMarks}</td>
                               <td className="p-3 text-right font-mono text-slate-500">{score.totalMarks}</td>
@@ -564,7 +564,7 @@ export const CheckResultPage: React.FC = () => {
                                 <span
                                   className={`inline-block px-2 py-0.5 rounded font-mono font-bold text-[11px] ${
                                     score.grade.startsWith('A')
-                                      ? 'bg-[#0A5C36]/10 text-[#0A5C36]'
+                                      ? 'bg-[rgba(10,92,54,0.10)] text-[#0A5C36]'
                                       : 'bg-slate-100 text-slate-800'
                                   }`}
                                 >

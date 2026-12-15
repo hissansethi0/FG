@@ -28,17 +28,17 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({ activeTab, setActive
     `px-3 py-2 text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer border-b-2 ${
       isActive
         ? 'text-[#0A5C36] border-[#D4AF37] font-bold'
-        : 'text-slate-700 border-transparent hover:text-[#0A5C36] hover:border-[#0A5C36]/40'
+        : 'text-slate-700 border-transparent hover:text-[#0A5C36] hover:border-[rgba(10,92,54,0.42)]'
     }`;
 
   return (
-    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs">
+    <header className="sticky top-0 z-50 bg-white backdrop-blur-md border-b border-slate-200 shadow-xs">
       {/* Top Emerald Announcement Strip */}
       <div className="bg-[#0A5C36] text-white px-4 py-1.5 text-[11px] sm:text-xs">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-1.5">
           <div className="flex items-center gap-2 font-medium tracking-wide text-center sm:text-left">
             <Megaphone className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
-            <span className="text-emerald-50/95">
+            <span className="text-emerald-50">
               Federal Government Educational Institutions (C/G) Directorate • Official Academic Portal
             </span>
           </div>
@@ -102,21 +102,21 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({ activeTab, setActive
                   <button
                     type="button"
                     onClick={() => navigate('check-result')}
-                    className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-[#0A5C36]/8 hover:text-[#0A5C36] transition-colors cursor-pointer"
+                    className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-[rgba(10,92,54,0.08)] hover:text-[#0A5C36] transition-colors cursor-pointer"
                   >
                     Check Student Result
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate('study-notes')}
-                    className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-[#0A5C36]/8 hover:text-[#0A5C36] transition-colors cursor-pointer"
+                    className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-[rgba(10,92,54,0.08)] hover:text-[#0A5C36] transition-colors cursor-pointer"
                   >
                     Study Notes &amp; Key Books
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate('home', 'scroll:sections-showcase')}
-                    className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-[#0A5C36]/8 hover:text-[#0A5C36] transition-colors cursor-pointer"
+                    className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-[rgba(10,92,54,0.08)] hover:text-[#0A5C36] transition-colors cursor-pointer"
                   >
                     11 Class Sections (6-A to 10-B)
                   </button>
@@ -138,14 +138,14 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({ activeTab, setActive
                   <button
                     type="button"
                     onClick={() => navigate('apply-admission')}
-                    className="w-full text-left px-4 py-2.5 text-xs font-bold text-[#0A5C36] hover:bg-[#0A5C36]/8 transition-colors cursor-pointer"
+                    className="w-full text-left px-4 py-2.5 text-xs font-bold text-[#0A5C36] hover:bg-[rgba(10,92,54,0.08)] transition-colors cursor-pointer"
                   >
                     Apply for Admission (Online)
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate('home', 'scroll:admissions-section')}
-                    className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-[#0A5C36]/8 hover:text-[#0A5C36] transition-colors cursor-pointer"
+                    className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-[rgba(10,92,54,0.08)] hover:text-[#0A5C36] transition-colors cursor-pointer"
                   >
                     Admissions &amp; Campus Overview
                   </button>
@@ -269,7 +269,7 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({ activeTab, setActive
           <button
             type="button"
             onClick={() => navigate('apply-admission')}
-            className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold text-[#0A5C36] bg-emerald-50/70 hover:bg-emerald-50 cursor-pointer"
+            className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold text-[#0A5C36] bg-emerald-50 hover:bg-emerald-50 cursor-pointer"
           >
             Admissions — Apply Online (New Students)
           </button>

@@ -88,7 +88,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate, initial
 
   return (
     <div className="max-w-md mx-auto px-4 py-12">
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xl shadow-slate-900/5 space-y-6">
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xl  space-y-6">
         <div className="text-center space-y-2">
           <FgeiCrestBadge className="w-14 h-14 mx-auto" />
           <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#0A5C36] tracking-tight">
@@ -134,7 +134,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate, initial
         </div>
 
         {loginTab === 'staff' ? (
-          <div className="bg-[#0A5C36]/5 border border-[#0A5C36]/20 rounded-xl p-4 text-xs space-y-1.5">
+          <div className="bg-[rgba(10,92,54,0.06)] border border-[rgba(10,92,54,0.22)] rounded-xl p-4 text-xs space-y-1.5">
             <div className="font-bold flex items-center gap-1.5 text-[#0A5C36]">
               <UserCheck className="w-4 h-4 shrink-0" />
               Admin &amp; Faculty Sign-In
@@ -144,7 +144,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate, initial
             </p>
           </div>
         ) : (
-          <div className="bg-[#0A5C36]/5 border border-[#0A5C36]/20 rounded-xl p-4 text-xs space-y-2">
+          <div className="bg-[rgba(10,92,54,0.06)] border border-[rgba(10,92,54,0.22)] rounded-xl p-4 text-xs space-y-2">
             <div className="font-bold flex items-center gap-1.5 text-[#0A5C36]">
               <Award className="w-4 h-4 shrink-0" />
               Student Academic Hub
@@ -232,7 +232,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate, initial
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="your.email@domain.com"
-                  className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0A5C36]/20 focus:border-[#0A5C36] transition-all"
+                  className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[rgba(10,92,54,0.20)] focus:border-[#0A5C36] transition-all"
                 />
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
               </div>
@@ -258,7 +258,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate, initial
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="teacher@fgps.edu.pk"
-                  className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0A5C36]/20 focus:border-[#0A5C36] transition-all"
+                  className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[rgba(10,92,54,0.20)] focus:border-[#0A5C36] transition-all"
                 />
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
               </div>
@@ -273,7 +273,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate, initial
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0A5C36]/20 focus:border-[#0A5C36] transition-all"
+                  className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[rgba(10,92,54,0.20)] focus:border-[#0A5C36] transition-all"
                 />
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
               </div>
@@ -298,7 +298,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate, initial
                   value={studentIdentifier}
                   onChange={(e) => setStudentIdentifier(e.target.value)}
                   placeholder="e.g. ahmad@gmail.com or 950123"
-                  className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 placeholder-slate-400 font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0A5C36]/20 focus:border-[#0A5C36] transition-all"
+                  className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 placeholder-slate-400 font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-[rgba(10,92,54,0.20)] focus:border-[#0A5C36] transition-all"
                 />
                 <UserCheck className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
               </div>
@@ -313,7 +313,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate, initial
                   value={studentPassword}
                   onChange={(e) => setStudentPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0A5C36]/20 focus:border-[#0A5C36] transition-all"
+                  className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[rgba(10,92,54,0.20)] focus:border-[#0A5C36] transition-all"
                 />
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
               </div>

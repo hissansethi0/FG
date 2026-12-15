@@ -42,7 +42,7 @@ export const NewsPage: React.FC = () => {
             className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               filterCategory === cat
                 ? 'bg-[#0A5C36] text-white shadow-sm'
-                : 'bg-white border border-slate-200 text-slate-700 hover:border-[#0A5C36]/40 hover:text-[#0A5C36]'
+                : 'bg-white border border-slate-200 text-slate-700 hover:border-[rgba(10,92,54,0.42)] hover:text-[#0A5C36]'
             }`}
           >
             {cat}

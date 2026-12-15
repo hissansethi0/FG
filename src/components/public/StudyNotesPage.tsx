@@ -182,7 +182,7 @@ export const StudyNotesPage: React.FC<StudyNotesPageProps> = ({ onBack }) => {
           <button
             type="button"
             onClick={onBack}
-            className="group px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-lg border border-slate-200 hover:border-[#0A5C36]/40 flex items-center gap-2 transition-all cursor-pointer shadow-xs"
+            className="group px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-lg border border-slate-200 hover:border-[rgba(10,92,54,0.42)] flex items-center gap-2 transition-all cursor-pointer shadow-xs"
           >
             <ArrowLeft className="w-4 h-4 text-[#0A5C36] group-hover:-translate-x-0.5 transition-transform" />
             Back to School Home Portal
@@ -201,7 +201,7 @@ export const StudyNotesPage: React.FC<StudyNotesPageProps> = ({ onBack }) => {
             Comprehensive Class Notes &amp; Key Books Library
           </h1>
 
-          <p className="text-emerald-50/90 text-sm sm:text-base leading-relaxed">
+          <p className="text-emerald-50 text-sm sm:text-base leading-relaxed">
             Direct, authorized links to textbook solutions, chapter guides, and key booklets indexing the curriculum database from Download Class Notes for exam preparation.
           </p>
 
@@ -226,7 +226,7 @@ export const StudyNotesPage: React.FC<StudyNotesPageProps> = ({ onBack }) => {
 
       {/* Resource Disclaimer Notice */}
       <div className="bg-white border border-slate-200 rounded-xl p-5 text-slate-800 text-xs sm:text-sm flex flex-col sm:flex-row items-start gap-4 shadow-xs">
-        <div className="w-10 h-10 rounded-lg bg-[#0A5C36]/10 flex items-center justify-center shrink-0">
+        <div className="w-10 h-10 rounded-lg bg-[rgba(10,92,54,0.10)] flex items-center justify-center shrink-0">
           <AlertCircle className="w-5 h-5 text-[#0A5C36]" />
         </div>
         <div className="space-y-1">
@@ -267,7 +267,7 @@ export const StudyNotesPage: React.FC<StudyNotesPageProps> = ({ onBack }) => {
                     onClick={() => setSelectedSubject(sub)}
                     className={`w-full text-left px-3 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-between cursor-pointer ${
                       selectedSubject === sub
-                        ? 'bg-[#0A5C36]/10 text-[#0A5C36]'
+                        ? 'bg-[rgba(10,92,54,0.10)] text-[#0A5C36]'
                         : 'text-slate-600 hover:bg-slate-50'
                     }`}
                   >
@@ -284,7 +284,7 @@ export const StudyNotesPage: React.FC<StudyNotesPageProps> = ({ onBack }) => {
               <Award className="w-4 h-4" />
               Board Preparation Tips
             </div>
-            <div className="text-xs text-emerald-100/85 space-y-2.5 leading-relaxed">
+            <div className="text-xs text-emerald-100 space-y-2.5 leading-relaxed">
               <p>1. <strong>Solve Past Papers:</strong> Cross-reference textbook questions with past KPK and Federal Board examinations.</p>
               <p>2. <strong>Understand Theorems:</strong> In Class 9 &amp; 10 Mathematics, theorem proofs carry significant weightage.</p>
               <p>3. <strong>Practise Numericals:</strong> Physics numerical questions follow standard formula patterns—keep formula sheets handy.</p>
@@ -322,8 +322,8 @@ export const StudyNotesPage: React.FC<StudyNotesPageProps> = ({ onBack }) => {
               filteredResources.map((res) => (
                 <div
                   key={res.id}
-                  className={`bg-white border rounded-xl p-5 shadow-xs transition-all hover:shadow-md hover:border-[#0A5C36]/40 flex flex-col justify-between space-y-4 ${
-                    res.isPopular ? 'border-[#D4AF37]/70' : 'border-slate-200'
+                  className={`bg-white border rounded-xl p-5 shadow-xs transition-all hover:shadow-md hover:border-[rgba(10,92,54,0.42)] flex flex-col justify-between space-y-4 ${
+                    res.isPopular ? 'border-[rgba(212,175,55,0.75)]' : 'border-slate-200'
                   }`}
                 >
                   <div className="flex justify-between items-start gap-2">
@@ -384,7 +384,7 @@ export const StudyNotesPage: React.FC<StudyNotesPageProps> = ({ onBack }) => {
                 <Bookmark className="w-5 h-5 text-[#D4AF37]" />
                 Need More Textbook Solutions?
               </h3>
-              <p className="text-xs text-emerald-50/90 max-w-xl leading-relaxed">
+              <p className="text-xs text-emerald-50 max-w-xl leading-relaxed">
                 Search the full Download Class Notes database directly for additional matriculation keys, past papers, and solved manuals.
               </p>
             </div>

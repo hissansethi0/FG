@@ -185,6 +185,21 @@
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
+
+  body.printing-challan-landscape #printable-fee-document {
+    page: feeChallanPage;
+    padding: 4px !important;
+  }
+
+  body.printing-challan-landscape #printable-fee-document * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+@page feeChallanPage {
+  size: A4 landscape;
+  margin: 6mm;
 }
 
 /* Hide header and footer when custom full-screen print view is active */

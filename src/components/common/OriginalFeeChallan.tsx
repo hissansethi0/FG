@@ -1,0 +1,423 @@
+import React from 'react';
+import { QRCodeSVG } from 'qrcode.react';
+import { FeeChallan } from '../../types';
+import { FgeiCrestBadge } from './FgeiCrestBadge';
+
+interface OriginalFeeChallanProps {
+  challan: FeeChallan;
+}
+
+const ONES = [
+  '',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'eleven',
+  'twelve',
+  'thirteen',
+  'fourteen',
+  'fifteen',
+  'sixteen',
+  'seventeen',
+  'eighteen',
+  'nineteen',
+];
+
+const TENS = [
+  '',
+  '',
+  'twenty',
+  'thirty',
+  'forty',
+  'fifty',
+  'sixty',
+  'seventy',
+  'eighty',
+  'ninety',
+];
+
+function convertBelowThousand(n: number): string {
+  if (n === 0) return '';
+  if (n < 20) return ONES[n];
+  if (n < 100) {
+    const t = Math.floor(n / 10);
+    const r = n % 10;
+    return r ? `${TENS[t]}-${ONES[r]}` : TENS[t];
+  }
+  const h = Math.floor(n / 100);
+  const rem = n % 100;
+  return rem ? `${ONES[h]} hundred and ${convertBelowThousand(rem)}` : `${ONES[h]} hundred`;
+}
+
+function numberToRupeesWords(amount: number): string {
+  const safe = Math.max(0, Math.round(Number(amount) || 0));
+  if (safe === 0) return 'Zero Rupees Only';
+
+  const parts: string[] = [];
+  let rem = safe;
+
+  const crore = Math.floor(rem / 10000000);
+  rem %= 10000000;
+  if (crore > 0) parts.push(`${convertBelowThousand(crore)} crore`);
+
+  const lakh = Math.floor(rem / 100000);
+  rem %= 100000;
+  if (lakh > 0) parts.push(`${convertBelowThousand(lakh)} lakh`);
+
+  const thousand = Math.floor(rem / 1000);
+  rem %= 1000;
+  if (thousand > 0) parts.push(`${convertBelowThousand(thousand)} thousand`);
+
+  if (rem > 0) parts.push(convertBelowThousand(rem));
+
+  const joined = parts.join(' ').trim();
+  const capitalized = joined.charAt(0).toUpperCase() + joined.slice(1);
+  return `${capitalized} Rupees Only`;
+}
+
+const MONTH_ABBR = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function formatDueDateDmy(isoDate: string): string {
+  const match = String(isoDate || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return isoDate || '20-Dec-2026';
+  const [, yyyy, mm, dd] = match;
+  const monthIdx = Math.max(0, Math.min(11, parseInt(mm, 10) - 1));
+  return `${dd}-${MONTH_ABBR[monthIdx]}-${yyyy}`;
+}
+
+const CLASS_WORDS: Record<string, string> = {
+  '6': 'Six',
+  '7': 'Seven',
+  '8': 'Eight',
+  '9': 'Nine',
+  '10': 'Ten',
+};
+
+function formatClassWord(classSection: string): string {
+  const parts = String(classSection || '').split('-');
+  if (parts.length !== 2) return classSection;
+  const word = CLASS_WORDS[parts[0].trim()] || parts[0].trim();
+  return `${word} - ${parts[1].trim()}`;
+}
+
+function deterministicDigits(seed: string, length: number): string {
+  let h1 = 2166136261;
+  let h2 = 3735928559;
+  for (let i = 0; i < seed.length; i++) {
+    const ch = seed.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 16777619);
+    h2 ^= ch + i;
+    h2 = Math.imul(h2, 2246822519);
+  }
+  let out = '';
+  let state = (h1 >>> 0).toString() + (h2 >>> 0).toString();
+  while (out.length < length) {
+    h1 = Math.imul(h1 ^ 0x9e3779b9, 16777619);
+    state += String(Math.abs(h1 >>> 0));
+    out = state.replace(/\D/g, '');
+  }
+  return out.slice(0, length);
+}
+
+export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan }) => {
+  const consumerNumber = deterministicDigits(`CON:${challan.studentId}:${challan.billingMonth}`, 11);
+  const challanNo20 = deterministicDigits(`CH:${challan.challanNumber}:${challan.studentId}`, 20);
+  const askariAppId = `474024${consumerNumber}`;
+  const oneLinkPsid = `111787${askariAppId}`;
+
+  const payableAmount = challan.balanceDue > 0 ? challan.balanceDue : challan.netPayable;
+  const formattedDue = formatDueDateDmy(challan.dueDate);
+  const formattedClass = formatClassWord(challan.classSection);
+  const amountWords = numberToRupeesWords(payableAmount);
+
+  const qrPayload = JSON.stringify({
+    school: 'FG PUBLIC SCHOOL (BOYS) KHYBER ROAD PESHAWAR CANTT',
+    challan: challan.challanNumber,
+    challanNo: challanNo20,
+    consumer: consumerNumber,
+    psid: oneLinkPsid,
+    studentId: challan.studentId,
+    student: challan.studentName,
+    month: challan.billingLabel,
+    payable: payableAmount,
+    status: challan.status,
+  });
+
+  const copies: Array<'BANK COPY' | 'STUDENT COPY' | 'INSTITUTION COPY'> = [
+    'BANK COPY',
+    'STUDENT COPY',
+    'INSTITUTION COPY',
+  ];
+
+  return (
+    <div className="w-full overflow-x-auto bg-white text-black print:overflow-visible">
+      <div className="min-w-[1040px] w-full print:min-w-0 grid grid-cols-4 border border-[#334155] bg-white text-black select-text">
+        {copies.map((copyLabel) => (
+          <div
+            key={copyLabel}
+            className="relative overflow-hidden border-r border-dashed border-[#475569] p-3 flex flex-col justify-between min-h-[690px] print:min-h-[640px] bg-white"
+          >
+            {/* Subtle Diagonal Watermark */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0"
+            >
+              <div className="flex flex-col justify-between h-full py-4 -ml-6">
+                {Array.from({ length: 7 }).map((_, rowIdx) => (
+                  <div
+                    key={rowIdx}
+                    className="font-mono font-bold text-[15px] tracking-widest text-[#e2e8f0] whitespace-nowrap -rotate-[26deg] opacity-75"
+                  >
+                    {rowIdx === 0
+                      ? `6365${consumerNumber.slice(0, 6)}${challanNo20.slice(-6)}`
+                      : challanNo20}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Foreground Voucher Content */}
+            <div className="relative z-10 flex flex-col flex-1">
+              {/* Top School Crest + Header */}
+              <div className="flex items-start gap-2 mb-2">
+                <FgeiCrestBadge className="w-8 h-8 shrink-0" />
+                <div className="flex-1 text-center leading-tight">
+                  <div className="text-[9.5px] font-extrabold text-black uppercase tracking-tight">
+                    FG PUBLIC SCHOOL (BOYS) KHYBER
+                    <br />
+                    ROAD PESHAWAR CANTT
+                  </div>
+                  <div className="text-[8.5px] font-semibold text-[#1e293b] mt-0.5">
+                    {challan.billingLabel}
+                  </div>
+                </div>
+              </div>
+
+              {/* Copy Label Divider Pill */}
+              <div className="relative flex items-center justify-center my-1.5">
+                <div className="absolute inset-x-0 top-1/2 border-t border-[#1e293b]" />
+                <span className="relative z-10 bg-black text-white font-extrabold text-[8px] tracking-wider uppercase px-3 py-0.5 rounded-full">
+                  {copyLabel}
+                </span>
+              </div>
+
+              {/* QR Code + Consumer/Challan/PSID/Askari Identifiers */}
+              <div className="flex items-start justify-between gap-2 my-2">
+                <div className="flex flex-col items-center shrink-0">
+                  <div className="p-0.5 bg-white border border-[#e2e8f0]">
+                    <QRCodeSVG
+                      value={qrPayload}
+                      size={56}
+                      level="M"
+                      bgColor="#ffffff"
+                      fgColor="#000000"
+                    />
+                  </div>
+                  <span className="text-[6.5px] font-extrabold uppercase text-black text-center leading-tight mt-1">
+                    SCAN TO CHECK
+                    <br />
+                    PAYMENT STATUS
+                  </span>
+                </div>
+
+                <div className="text-right space-y-0.5 leading-tight flex-1 min-w-0">
+                  <div>
+                    <div className="text-[6.5px] font-semibold uppercase text-[#475569]">
+                      CONSUMER NUMBER
+                    </div>
+                    <div className="text-[8.5px] font-extrabold font-mono text-black tabular-nums">
+                      {consumerNumber}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[6.5px] font-semibold uppercase text-[#475569]">
+                      CHALLAN NO
+                    </div>
+                    <div className="text-[8px] font-extrabold font-mono text-black tabular-nums break-all">
+                      {challanNo20}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[6.5px] font-semibold uppercase text-[#475569]">
+                      1LINK PSID
+                    </div>
+                    <div className="text-[8px] font-extrabold font-mono text-[#2563EB] tabular-nums break-all">
+                      {oneLinkPsid}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[6.5px] font-semibold uppercase text-[#475569]">
+                      ASKARI APP
+                    </div>
+                    <div className="text-[8px] font-extrabold font-mono text-black tabular-nums">
+                      {askariAppId}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Student & Fee Summary Table */}
+              <table className="w-full border-collapse border border-[#334155] text-[8.5px] bg-white">
+                <tbody>
+                  <tr>
+                    <td className="border border-[#334155] px-1.5 py-1 font-bold text-black w-[36%]">
+                      Student
+                    </td>
+                    <td className="border border-[#334155] px-1.5 py-1 font-semibold text-black">
+                      {challan.studentName}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="border border-[#334155] px-1.5 py-1 font-bold text-black">
+                      Father
+                    </td>
+                    <td className="border border-[#334155] px-1.5 py-1 text-black">
+                      {challan.guardianName}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="border border-[#334155] px-1.5 py-1 font-bold text-black">
+                      Class / Section
+                    </td>
+                    <td className="border border-[#334155] px-1.5 py-1 text-black">
+                      {formattedClass}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="border border-[#334155] px-1.5 py-1 font-bold text-black">
+                      Session
+                    </td>
+                    <td className="border border-[#334155] px-1.5 py-1 font-mono text-black">
+                      {challan.academicSession || '2026-27'}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="border border-[#334155] px-1.5 py-1 font-bold text-black">
+                      Due Date
+                    </td>
+                    <td className="border border-[#334155] px-1.5 py-1 font-bold font-mono text-[#DC2626]">
+                      {formattedDue}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="border border-[#334155] px-1.5 py-1 font-bold text-black">
+                      Payable
+                    </td>
+                    <td className="border border-[#334155] px-1.5 py-1 font-extrabold font-mono text-black tabular-nums">
+                      Rs. {payableAmount.toLocaleString('en-PK')}/-
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              {/* 1Bill Service Charge Note */}
+              <p className="text-[7.5px] text-[#475569] text-center leading-snug mt-2 px-1">
+                Note: Rs. 18/- Service Charges apply if paid via 1Bill / Bank Apps.
+              </p>
+
+              {/* Amount In Words */}
+              <p className="text-[8.5px] italic text-black mt-2 leading-snug">
+                <span className="font-bold">In Words:</span> {amountWords}
+              </p>
+
+              {/* Spacer + Bank Stamp + Signature Footer */}
+              <div className="mt-auto pt-10 space-y-4">
+                <div className="w-11 h-11 rounded-full border border-dashed border-[#94a3b8] flex items-center justify-center text-[6px] text-[#94a3b8] text-center mx-auto">
+                  Bank Stamp
+                </div>
+
+                <div className="flex justify-between gap-3 pt-1">
+                  <div className="flex-1 border-t border-[#334155] pt-0.5 text-center text-[6.5px] font-bold uppercase text-black">
+                    OFFICER SIGNATURE
+                  </div>
+                  <div className="flex-1 border-t border-[#334155] pt-0.5 text-center text-[6.5px] font-bold uppercase text-black">
+                    DEPOSITOR SIGNATURE
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+
+        {/* Column 4: PAYMENT INSTRUCTIONS */}
+        <div className="p-3 flex flex-col bg-white">
+          <div className="flex items-start gap-2 mb-2">
+            <FgeiCrestBadge className="w-8 h-8 shrink-0" />
+            <div className="flex-1 text-center leading-tight">
+              <div className="text-[9.5px] font-extrabold text-black uppercase tracking-tight">
+                HOW TO PAY YOUR FEE
+              </div>
+              <div className="text-[8px] font-semibold text-[#334155] mt-0.5">
+                Step-by-Step Guide
+              </div>
+            </div>
+          </div>
+
+          <div className="relative flex items-center justify-center my-1.5">
+            <div className="absolute inset-x-0 top-1/2 border-t border-[#1e293b]" />
+            <span className="relative z-10 bg-black text-white font-extrabold text-[8px] tracking-wider uppercase px-3 py-0.5 rounded-full">
+              PAYMENT INSTRUCTIONS
+            </span>
+          </div>
+
+          <div className="space-y-2.5 mt-2">
+            {/* Method 1 */}
+            <div className="bg-[#ECFDF5] border border-[#A7F3D0] rounded-lg p-2.5 text-[7.5px] leading-relaxed text-[#064E3B]">
+              <div className="font-extrabold text-[#047857] uppercase mb-1">
+                METHOD 1: ASKARI MOBILE BANKING APP / OVER-THE-COUNTER
+              </div>
+              <div className="space-y-0.5">
+                <div>
+                  • App: Login → One Bill/ 1link → Select Askari Smart Collection → Enter Id:{' '}
+                  <strong className="font-mono text-black">{askariAppId}</strong>
+                </div>
+                <div>
+                  • OTC: Visit any Askari Bank branch, Pay &ldquo;FGEI Fee&rdquo; using ID:{' '}
+                  <strong className="font-mono text-black">{askariAppId}</strong>
+                </div>
+              </div>
+            </div>
+
+            {/* Method 2 */}
+            <div className="bg-[#EFF6FF] border border-[#BFDBFE] rounded-lg p-2.5 text-[7.5px] leading-relaxed text-[#1E3A8A]">
+              <div className="font-extrabold text-[#1D4ED8] uppercase mb-1">
+                METHOD 2: ALL OTHER BANKING APPS / MOBILE WALLETS
+              </div>
+              <div className="text-[#334155] mb-1">
+                (EasyPaisa, JazzCash, HBL, Bank Alfalah, UBL, etc.)
+              </div>
+              <div className="space-y-0.5 text-[#0F172A]">
+                <div>1. Open App → Bill Payment → 1Bill → Invoice/Challan</div>
+                <div>
+                  2. Enter PSID:{' '}
+                  <strong className="font-mono font-extrabold text-[#DB2777]">
+                    {oneLinkPsid}
+                  </strong>
+                </div>
+              </div>
+            </div>
+
+            {/* Method 3 */}
+            <div className="bg-[#EEF2FF] border border-[#C7D2FE] rounded-lg p-2.5 text-[7.5px] leading-relaxed text-[#1E293B]">
+              <div className="font-extrabold text-[#1E3A8A] uppercase mb-1">
+                METHOD 3: OVER-THE-COUNTER (OTHER THAN ASKARI BANK)
+              </div>
+              <div>
+                Visit any other bank branch and pay 1Bill Invoice using PSID:{' '}
+                <strong className="font-mono text-black">{oneLinkPsid}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

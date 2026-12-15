@@ -271,38 +271,38 @@ export const TeacherDashboard: React.FC = () => {
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
               Welcome, {teacherProfile?.name || user?.name || 'Faculty Member'}
             </h1>
-            <p className="text-xs text-emerald-100/80 mt-1 font-normal">
+            <p className="text-xs text-emerald-100 mt-1 font-normal">
               {teacherProfile?.qualification || 'Senior Educator'} • Faculty Access Level • <span className="font-mono text-[#D4AF37]">{user?.email}</span>
             </p>
           </div>
 
-          <div className="bg-white/10 border border-white/15 p-3.5 rounded-xl text-xs space-y-2 min-w-[240px]">
+          <div className="bg-[rgba(255,255,255,0.10)] border border-[rgba(255,255,255,0.18)] p-3.5 rounded-xl text-xs space-y-2 min-w-[240px]">
             <div>
-              <span className="text-[10px] text-emerald-100/80 uppercase font-bold block tracking-wide mb-1">
+              <span className="text-[10px] text-emerald-100 uppercase font-bold block tracking-wide mb-1">
                 Assigned Teaching Classes:
               </span>
               <div className="flex flex-wrap gap-1.5 font-bold">
                 {effectiveAssignedClasses.map((cls) => (
-                  <span key={cls} className="bg-white/15 text-white px-2.5 py-0.5 rounded-md text-[10px] border border-white/20">
+                  <span key={cls} className="bg-[rgba(255,255,255,0.15)] text-white px-2.5 py-0.5 rounded-md text-[10px] border border-[rgba(255,255,255,0.22)]">
                     {cls}
                   </span>
                 ))}
               </div>
             </div>
             <div>
-              <span className="text-[10px] text-emerald-100/80 uppercase font-bold block tracking-wide mb-1">
+              <span className="text-[10px] text-emerald-100 uppercase font-bold block tracking-wide mb-1">
                 Class Teacher For (Attendance):
               </span>
               {classTeacherSectionIds.length > 0 ? (
                 <div className="flex flex-wrap gap-1.5 font-bold">
                   {classTeacherSectionIds.map((cls) => (
-                    <span key={cls} className="bg-[#D4AF37]/25 text-[#F4E19C] px-2.5 py-0.5 rounded-md text-[10px] border border-[#D4AF37]/40">
+                    <span key={cls} className="bg-[rgba(212,175,55,0.25)] text-[#F4E19C] px-2.5 py-0.5 rounded-md text-[10px] border border-[rgba(212,175,55,0.45)]">
                       Class {cls}
                     </span>
                   ))}
                 </div>
               ) : (
-                <span className="text-[11px] text-emerald-100/75">Subject Teacher Only</span>
+                <span className="text-[11px] text-emerald-100">Subject Teacher Only</span>
               )}
             </div>
           </div>
@@ -591,7 +591,7 @@ export const TeacherDashboard: React.FC = () => {
                 </div>
               </div>
 
-              <div className="p-3.5 bg-emerald-50/70 text-slate-700 rounded-xl border border-emerald-200 text-[11px] space-y-1">
+              <div className="p-3.5 bg-emerald-50 text-slate-700 rounded-xl border border-emerald-200 text-[11px] space-y-1">
                 <span className="font-bold flex items-center gap-1 text-[#0A5C36]">
                   <Shield className="w-3.5 h-3.5" /> Designated Class Teacher Authority
                 </span>
@@ -896,7 +896,7 @@ export const TeacherDashboard: React.FC = () => {
                   <tbody className="divide-y divide-slate-200">
                     {filteredDiaryStudents.length > 0 ? (
                       filteredDiaryStudents.map((st) => (
-                        <tr key={st.id} className={`hover:bg-slate-50 transition-colors ${viewingHistoryStudent?.id === st.id ? 'bg-emerald-50/50' : ''}`}>
+                        <tr key={st.id} className={`hover:bg-slate-50 transition-colors ${viewingHistoryStudent?.id === st.id ? 'bg-emerald-50' : ''}`}>
                           <td className="p-3.5">
                             <div className="flex items-center gap-3">
                               <img src={st.photoUrl} alt={st.name} className="w-9 h-9 rounded-lg object-cover border border-slate-200" referrerPolicy="no-referrer" />
@@ -953,7 +953,7 @@ export const TeacherDashboard: React.FC = () => {
               <div className="md:hidden divide-y divide-slate-200">
                 {filteredDiaryStudents.length > 0 ? (
                   filteredDiaryStudents.map((st) => (
-                    <div key={st.id} className={`p-4 space-y-3 ${viewingHistoryStudent?.id === st.id ? 'bg-emerald-50/40' : ''}`}>
+                    <div key={st.id} className={`p-4 space-y-3 ${viewingHistoryStudent?.id === st.id ? 'bg-emerald-50' : ''}`}>
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
                           <img src={st.photoUrl} alt={st.name} className="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0" referrerPolicy="no-referrer" />
@@ -1016,7 +1016,7 @@ export const TeacherDashboard: React.FC = () => {
                   ) : (
                     <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
                       {studentRemarksHistory.map((rem) => (
-                        <div key={rem.id} className="relative pl-4 border-l-2 border-[#0A5C36]/30 pb-2 space-y-1">
+                        <div key={rem.id} className="relative pl-4 border-l-2 border-[rgba(10,92,54,0.32)] pb-2 space-y-1">
                           <div className="absolute -left-[5px] top-1.5 w-2 h-2 bg-[#0A5C36] rounded-full"></div>
                           <div className="flex justify-between items-start text-[10px] text-slate-500">
                             <span className="font-bold text-[#0A5C36] bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
@@ -1037,7 +1037,7 @@ export const TeacherDashboard: React.FC = () => {
                 </div>
               ) : (
                 <div className="p-8 text-center text-slate-500 text-xs italic bg-slate-50 border border-dashed border-slate-200 rounded-xl space-y-2">
-                  <HelpCircle className="w-8 h-8 text-[#0A5C36]/60 mx-auto" />
+                  <HelpCircle className="w-8 h-8 text-[#0A5C36] mx-auto" />
                   <p className="font-normal text-slate-600 leading-relaxed">Please select a student and click <strong>History</strong> on the left to see their complete Diary timeline record.</p>
                 </div>
               )}
@@ -1141,7 +1141,7 @@ export const TeacherDashboard: React.FC = () => {
 
       {/* Submit Remark & Diary Entry Modal */}
       {isRemarkModalOpen && (targetStudent || isBulkWrite) && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[rgba(15,23,42,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
             <div className="flex justify-between items-center border-b border-slate-200 pb-3">
               <h3 className="font-display font-bold text-slate-900 text-base">
