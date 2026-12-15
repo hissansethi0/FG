@@ -37,6 +37,15 @@ export const Footer: React.FC<{ onNavigate: (tab: string, param?: string) => voi
             <li>
               <button
                 type="button"
+                onClick={() => onNavigate('apply-admission')}
+                className="text-[#D4AF37] font-semibold hover:underline transition-colors cursor-pointer text-left"
+              >
+                Apply Online for Admission
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
                 onClick={() => onNavigate('check-result')}
                 className="hover:text-[#D4AF37] transition-colors cursor-pointer text-left"
               >

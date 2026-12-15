@@ -2,11 +2,19 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { store } from '../../lib/store';
 import { formatErrorMessage } from '../../lib/firebase';
-import { Student, Teacher, ClassSection, AuditLog } from '../../types';
+import {
+  Student,
+  Teacher,
+  ClassSection,
+  AuditLog,
+  AdmissionApplication,
+  TeacherAttendance,
+  TeacherArrangement,
+} from '../../types';
 import {
   Users, UserCheck, School, BookOpen, Award, Bell, Shield,
   Plus, Activity, ChevronRight, Calendar, ClipboardPlus,
-  Database, Trash2, RefreshCw, ShieldAlert
+  Database, Trash2, RefreshCw, ShieldAlert, ArrowRightLeft, ClipboardCheck
 } from 'lucide-react';
 
 interface AdminDashboardProps {
@@ -19,17 +27,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [classes, setClasses] = useState<ClassSection[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [applications, setApplications] = useState<AdmissionApplication[]>([]);
+  const [teacherAttendance, setTeacherAttendance] = useState<TeacherAttendance[]>([]);
+  const [teacherArrangements, setTeacherArrangements] = useState<TeacherArrangement[]>([]);
   const [dbMsg, setDbMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [dbBusy, setDbBusy] = useState(false);
   const [confirmWipeOpen, setConfirmWipeOpen] = useState(false);
 
   useEffect(() => {
     if (!user || user.role !== 'ADMIN') return;
+    const todayStr = new Date().toISOString().split('T')[0];
     const updateData = () => {
       setStudents(store.getStudents(user));
       setTeachers(store.getTeachers(user));
       setClasses(store.getClassSections());
       setAuditLogs(store.getAuditLogs(user).slice(0, 5));
+      setApplications(store.getAdmissionApplications(user));
+      setTeacherAttendance(store.getTeacherAttendanceByDate(user, todayStr));
+      setTeacherArrangements(store.getTeacherArrangementsByDate(user, todayStr));
     };
 
     updateData();
@@ -71,6 +86,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
   const totalStudents = students.length;
   const activeStudents = students.filter((s) => s.status === 'active').length;
   const totalTeachers = teachers.length;
+  const pendingApplicationsCount = applications.filter(
+    (a) => a.status === 'Pending Review' || a.status === 'Test Scheduled'
+  ).length;
+  const presentTeachersToday = teacherAttendance.filter((t) => t.status === 'Present' || t.status === 'Late').length;
+  const absentTeachersToday = teacherAttendance.filter((t) => t.status === 'Absent' || t.status === 'On Leave').length;
+  const activeArrangementsToday = teacherArrangements.filter((a) => a.status !== 'Cancelled').length;
 
   return (
     <div className="space-y-8 text-slate-900">
@@ -88,43 +109,56 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 w-full xl:w-auto">
           <button
             type="button"
             onClick={() => onNavigateTab('admin-admissions')}
-            className="px-4 py-2.5 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-bold text-xs rounded-lg shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-4 py-2 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-bold text-xs rounded-lg shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
           >
-            <ClipboardPlus className="w-4 h-4 stroke-[2.5]" /> Admissions &amp; Old Records
+            <ClipboardPlus className="w-4 h-4 stroke-[2.5]" /> Admissions
+            {pendingApplicationsCount > 0 && (
+              <span className="ml-1 px-1.5 py-0.5 bg-[#072B1B] text-[#D4AF37] rounded font-mono text-[10px] tabular-nums">
+                {pendingApplicationsCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateTab('admin-teacher-attendance')}
+            className="min-h-[40px] px-4 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+          >
+            <ClipboardCheck className="w-4 h-4 text-[#D4AF37]" /> Teachers Attendance
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateTab('admin-teacher-arrangements')}
+            className="min-h-[40px] px-4 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+          >
+            <ArrowRightLeft className="w-4 h-4 text-[#D4AF37]" /> Arrangements
           </button>
 
           <button
             type="button"
             onClick={() => onNavigateTab('admin-students')}
-            className="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-4 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
           >
-            <Plus className="w-4 h-4 text-[#D4AF37] stroke-[2.5]" /> Add New Student
+            <Plus className="w-4 h-4 text-[#D4AF37] stroke-[2.5]" /> Students
           </button>
 
           <button
             type="button"
             onClick={() => onNavigateTab('admin-teachers')}
-            className="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-4 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
           >
-            <UserCheck className="w-4 h-4 text-[#D4AF37]" /> Assign Teacher
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigateTab('admin-news')}
-            className="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
-          >
-            <Bell className="w-4 h-4 text-[#D4AF37]" /> News &amp; Notices
+            <UserCheck className="w-4 h-4 text-[#D4AF37]" /> Faculty
           </button>
 
           <button
             type="button"
             onClick={() => onNavigateTab('admin-timetables')}
-            className="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-4 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <Calendar className="w-4 h-4 text-[#D4AF37]" /> Timetables
           </button>
@@ -132,9 +166,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           <button
             type="button"
             onClick={() => onNavigateTab('admin-users')}
-            className="px-4 py-2.5 bg-[#0A5C36] hover:bg-[#0D7243] text-white border border-[#D4AF37]/40 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-4 py-2 bg-[#0A5C36] hover:bg-[#0D7243] text-white border border-[#D4AF37]/40 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
           >
-            <Shield className="w-4 h-4 text-[#D4AF37]" /> User Access Control
+            <Shield className="w-4 h-4 text-[#D4AF37]" /> User Access
           </button>
         </div>
       </div>
@@ -146,20 +180,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
             <span>Total Enrolled</span>
             <Users className="w-5 h-5 text-[#0A5C36]" />
           </div>
-          <div className="text-3xl font-black text-slate-900 font-mono">{totalStudents}</div>
+          <div className="text-3xl font-black text-slate-900 font-mono tabular-nums">{totalStudents}</div>
           <p className="text-[11px] text-[#0A5C36] font-semibold">
-            {activeStudents} Active Profiles Across {classes.length || 11} Sections
+            {activeStudents} Active • {pendingApplicationsCount} Pending Applications
           </p>
         </div>
 
         <div className="bg-white border border-slate-200 p-5 rounded-xl shadow-xs space-y-2">
           <div className="flex justify-between items-center text-slate-500 text-xs font-bold uppercase">
-            <span>Faculty Teachers</span>
+            <span>Faculty Today</span>
             <UserCheck className="w-5 h-5 text-[#0A5C36]" />
           </div>
-          <div className="text-3xl font-black text-slate-900 font-mono">{totalTeachers}</div>
+          <div className="text-3xl font-black text-slate-900 font-mono tabular-nums">
+            {presentTeachersToday}
+            <span className="text-sm font-sans font-semibold text-slate-400"> / {totalTeachers}</span>
+          </div>
           <p className="text-[11px] text-slate-600 font-medium">
-            Assigned to Specific Classes &amp; Subjects
+            {absentTeachersToday > 0
+              ? `${absentTeachersToday} Absent/Leave • ${activeArrangementsToday} Covered`
+              : `${activeArrangementsToday} Substitute Arrangements Today`}
           </p>
         </div>
 
@@ -168,7 +207,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
             <span>Class Sections</span>
             <School className="w-5 h-5 text-[#0A5C36]" />
           </div>
-          <div className="text-3xl font-black text-slate-900 font-mono">{classes.length || 11}</div>
+          <div className="text-3xl font-black text-slate-900 font-mono tabular-nums">{classes.length || 11}</div>
           <p className="text-[11px] text-[#0A5C36] font-semibold">
             Independent Dashboard for 6A to 10B (incl. 9C)
           </p>
@@ -179,7 +218,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
             <span>Active Subjects</span>
             <BookOpen className="w-5 h-5 text-[#0A5C36]" />
           </div>
-          <div className="text-3xl font-black text-slate-900 font-mono">8</div>
+          <div className="text-3xl font-black text-slate-900 font-mono tabular-nums">8</div>
           <p className="text-[11px] text-slate-600 font-medium">
             FBISE Federal Board Syllabus
           </p>
@@ -202,7 +241,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
           {classes.map((cls) => {
             const sectionStudents = students.filter((s) => s.classSection === cls.id);
             return (
@@ -234,19 +273,66 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
       </div>
 
       {/* Admin Management Quick Navigation Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <div
           onClick={() => onNavigateTab('admin-admissions')}
           className="bg-white border border-slate-200 p-6 rounded-2xl hover:border-[#0A5C36] transition-all cursor-pointer group shadow-xs hover:shadow-md space-y-3"
         >
-          <div className="w-10 h-10 rounded-lg bg-[#D4AF37]/15 text-[#9B7B16] font-bold flex items-center justify-center">
-            <ClipboardPlus className="w-5 h-5" />
+          <div className="flex items-center justify-between">
+            <div className="w-10 h-10 rounded-lg bg-[#D4AF37]/15 text-[#9B7B16] font-bold flex items-center justify-center">
+              <ClipboardPlus className="w-5 h-5" />
+            </div>
+            {pendingApplicationsCount > 0 && (
+              <span className="px-2.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold tabular-nums">
+                {pendingApplicationsCount} Pending Applications
+              </span>
+            )}
           </div>
           <h3 className="font-bold text-slate-900 text-base group-hover:text-[#0A5C36]">
-            Admissions &amp; Old Student Records
+            Admissions, Applications &amp; Old Records
           </h3>
           <p className="text-xs text-slate-600 leading-relaxed font-normal">
-            Admit new students or enter missing legacy admission records with Class 6–8 and 9–10 subject streams.
+            Review online student admission applications, approve &amp; admit new students, or backfill missing legacy G.R. records.
+          </p>
+        </div>
+
+        <div
+          onClick={() => onNavigateTab('admin-teacher-attendance')}
+          className="bg-white border border-slate-200 p-6 rounded-2xl hover:border-[#0A5C36] transition-all cursor-pointer group shadow-xs hover:shadow-md space-y-3"
+        >
+          <div className="flex items-center justify-between">
+            <div className="w-10 h-10 rounded-lg bg-[#0A5C36]/10 text-[#0A5C36] font-bold flex items-center justify-center">
+              <ClipboardCheck className="w-5 h-5" />
+            </div>
+            <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[#0A5C36] text-[11px] font-bold tabular-nums">
+              {presentTeachersToday}/{totalTeachers} Today
+            </span>
+          </div>
+          <h3 className="font-bold text-slate-900 text-base group-hover:text-[#0A5C36]">
+            Teachers Attendance Register
+          </h3>
+          <p className="text-xs text-slate-600 leading-relaxed font-normal">
+            Mark daily faculty attendance (Present, Absent, Late, On Leave, Half Day), arrival times, and leave notes.
+          </p>
+        </div>
+
+        <div
+          onClick={() => onNavigateTab('admin-teacher-arrangements')}
+          className="bg-white border border-slate-200 p-6 rounded-2xl hover:border-[#0A5C36] transition-all cursor-pointer group shadow-xs hover:shadow-md space-y-3"
+        >
+          <div className="flex items-center justify-between">
+            <div className="w-10 h-10 rounded-lg bg-[#D4AF37]/15 text-[#9B7B16] font-bold flex items-center justify-center">
+              <ArrowRightLeft className="w-5 h-5" />
+            </div>
+            <span className="px-2.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold tabular-nums">
+              {activeArrangementsToday} Today
+            </span>
+          </div>
+          <h3 className="font-bold text-slate-900 text-base group-hover:text-[#0A5C36]">
+            Teachers Arrangements &amp; Substitutes
+          </h3>
+          <p className="text-xs text-slate-600 leading-relaxed font-normal">
+            Detect uncovered timetable periods for absent teachers, assign substitute coverage, and print daily relief slips.
           </p>
         </div>
 
@@ -273,10 +359,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
             <UserCheck className="w-5 h-5" />
           </div>
           <h3 className="font-bold text-slate-900 text-base group-hover:text-[#0A5C36]">
-            Teacher Assignments &amp; Restrictions
+            Teacher Assignments &amp; Class Teachers
           </h3>
           <p className="text-xs text-slate-600 leading-relaxed font-normal">
-            Assign teachers to specific classes and subjects. Control permissions so teachers only access assigned students.
+            Assign teachers to specific classes and subjects. Designate Class Teachers authorized to mark student attendance.
           </p>
         </div>
 

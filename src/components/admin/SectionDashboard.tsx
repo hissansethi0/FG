@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { store } from '../../lib/store';
 import { formatErrorMessage } from '../../lib/firebase';
-import { ClassSection, Student, ExamResult, TimetableEntry, TeacherRemark } from '../../types';
+import { ClassSection, Student, ExamResult, TimetableEntry, TeacherRemark, Teacher } from '../../types';
 import { Users, Calendar, ArrowLeft, Edit } from 'lucide-react';
 
 interface SectionDashboardProps {
@@ -17,18 +17,28 @@ export const SectionDashboard: React.FC<SectionDashboardProps> = ({ sectionId, o
   const [results, setResults] = useState<ExamResult[]>([]);
   const [timetable, setTimetable] = useState<TimetableEntry[]>([]);
   const [remarks, setRemarks] = useState<TeacherRemark[]>([]);
+  const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [isEditingTeacher, setIsEditingTeacher] = useState(false);
+  const [selectedTeacherId, setSelectedTeacherId] = useState('');
   const [teacherInputName, setTeacherInputName] = useState('');
   const [teacherError, setTeacherError] = useState<string | null>(null);
   const [savingTeacher, setSavingTeacher] = useState(false);
 
   const handleSaveTeacher = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!teacherInputName.trim()) return;
+    const chosenTeacher = teachers.find((t) => t.id === selectedTeacherId);
+    const finalName = (chosenTeacher?.name || teacherInputName).trim();
+    if (!finalName) {
+      setTeacherError('Please select a faculty member or enter a Class Teacher name.');
+      return;
+    }
     setTeacherError(null);
     setSavingTeacher(true);
     try {
-      await store.updateClassTeacherName(user, sectionId, teacherInputName.trim());
+      await store.updateClassTeacher(user, sectionId, {
+        teacherId: chosenTeacher?.id,
+        teacherName: finalName,
+      });
       setIsEditingTeacher(false);
     } catch (err: unknown) {
       setTeacherError(formatErrorMessage(err, 'Error updating class teacher.'));
@@ -41,6 +51,7 @@ export const SectionDashboard: React.FC<SectionDashboardProps> = ({ sectionId, o
     if (!user || user.role !== 'ADMIN') return;
     const refreshData = () => {
       setSectionInfo(store.getClassSectionById(sectionId));
+      setTeachers(store.getTeachers(user));
       const allStudents = store.getStudents(user);
       setStudents(allStudents.filter((s) => s.classSection === sectionId));
       setResults(store.getResultsForClass(user, sectionId));
@@ -97,37 +108,58 @@ export const SectionDashboard: React.FC<SectionDashboardProps> = ({ sectionId, o
               {sectionInfo.className.toLowerCase().includes('class') ? sectionInfo.className : `Class ${sectionInfo.className}`} — Section {sectionInfo.section}
             </h1>
             {isEditingTeacher ? (
-              <div className="mt-2 space-y-1.5 max-w-sm">
-                <form onSubmit={handleSaveTeacher} className="flex items-center gap-2 bg-white/10 p-2 rounded-lg border border-white/15">
-                  <input
-                    type="text"
-                    required
-                    value={teacherInputName}
-                    onChange={(e) => setTeacherInputName(e.target.value)}
-                    placeholder="Enter Class Teacher Name"
-                    className="px-3 py-1 bg-white border border-slate-300 text-slate-900 rounded text-xs font-bold focus:outline-none w-full"
-                  />
-                  <button
-                    type="submit"
-                    disabled={savingTeacher}
-                    className="px-2.5 py-1 bg-[#D4AF37] hover:bg-[#C29B27] disabled:opacity-50 text-[#072B1B] font-bold text-xs rounded transition-colors cursor-pointer"
+              <div className="mt-2 space-y-2 max-w-lg">
+                <form onSubmit={handleSaveTeacher} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-white/10 p-2.5 rounded-xl border border-white/15">
+                  <select
+                    value={selectedTeacherId}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSelectedTeacherId(val);
+                      const found = teachers.find((t) => t.id === val);
+                      if (found) setTeacherInputName(found.name);
+                    }}
+                    className="px-3 py-2 bg-white border border-slate-300 text-slate-900 rounded-lg text-xs font-bold focus:outline-none flex-1 min-h-[38px]"
                   >
-                    {savingTeacher ? 'Saving...' : 'Save'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setIsEditingTeacher(false); setTeacherError(null); }}
-                    className="px-2.5 py-1 bg-white/15 hover:bg-white/25 text-white font-bold text-xs rounded transition-colors cursor-pointer"
-                  >
-                    Cancel
-                  </button>
+                    <option value="">-- Select Registered Faculty (Recommended) --</option>
+                    {teachers.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name} ({t.assignedClasses.join(', ') || 'Faculty'})
+                      </option>
+                    ))}
+                  </select>
+                  {!selectedTeacherId && (
+                    <input
+                      type="text"
+                      value={teacherInputName}
+                      onChange={(e) => setTeacherInputName(e.target.value)}
+                      placeholder="Or enter name manually"
+                      className="px-3 py-2 bg-white border border-slate-300 text-slate-900 rounded-lg text-xs font-bold focus:outline-none flex-1 min-h-[38px]"
+                    />
+                  )}
+                  <div className="flex gap-1.5">
+                    <button
+                      type="submit"
+                      disabled={savingTeacher}
+                      className="px-3 py-2 min-h-[38px] bg-[#D4AF37] hover:bg-[#C29B27] disabled:opacity-50 text-[#072B1B] font-bold text-xs rounded-lg transition-colors cursor-pointer"
+                    >
+                      {savingTeacher ? 'Saving...' : 'Save'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setIsEditingTeacher(false); setTeacherError(null); }}
+                      className="px-3 py-2 min-h-[38px] bg-white/15 hover:bg-white/25 text-white font-bold text-xs rounded-lg transition-colors cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
                 </form>
                 {teacherError && <div className="text-[11px] text-rose-300">{teacherError}</div>}
               </div>
             ) : (
               <div className="text-xs text-emerald-100/90 mt-2 flex flex-wrap items-center gap-2">
                 <span>
-                  Class Teacher: <strong className="text-[#D4AF37] font-bold">{sectionInfo.classTeacherName || 'Unassigned'}</strong>
+                  Designated Class Teacher (Student Attendance):{' '}
+                  <strong className="text-[#D4AF37] font-bold">{sectionInfo.classTeacherName || 'Unassigned'}</strong>
                 </span>
                 {user?.role === 'ADMIN' && (
                   <button
@@ -135,12 +167,18 @@ export const SectionDashboard: React.FC<SectionDashboardProps> = ({ sectionId, o
                     onClick={() => {
                       setIsEditingTeacher(true);
                       setTeacherError(null);
+                      const matched = teachers.find(
+                        (t) =>
+                          t.id === sectionInfo.classTeacherId ||
+                          t.name.toLowerCase() === (sectionInfo.classTeacherName || '').toLowerCase()
+                      );
+                      setSelectedTeacherId(matched?.id || '');
                       setTeacherInputName(sectionInfo.classTeacherName || '');
                     }}
-                    className="px-2 py-0.5 bg-white/10 hover:bg-white/20 text-[#D4AF37] text-[10px] font-black rounded border border-white/15 uppercase tracking-wider transition-colors inline-flex items-center gap-1 cursor-pointer"
-                    title="Change Class Teacher"
+                    className="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-[#D4AF37] text-[10px] font-black rounded border border-white/15 uppercase tracking-wider transition-colors inline-flex items-center gap-1 cursor-pointer"
+                    title="Assign Designated Class Teacher"
                   >
-                    <Edit className="w-2.5 h-2.5" /> Change
+                    <Edit className="w-2.5 h-2.5" /> Assign / Change
                   </button>
                 )}
                 <span>• Enrolled Students: {students.length}</span>

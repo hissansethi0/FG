@@ -1,4 +1,4 @@
-import { UserProfile, Student, Teacher, ExamResult, TeacherRemark, StudentProgressEntry } from '../types';
+import { UserProfile, Student, Teacher, ClassSection, ExamResult, TeacherRemark, StudentProgressEntry } from '../types';
 
 export interface TestResult {
   scenarioId: number;
@@ -24,6 +24,61 @@ export function canTeacherAccessStudent(teacher: UserProfile, student: Student):
   if (!teacher.assignedClasses || teacher.assignedClasses.length === 0) return false;
   
   return teacher.assignedClasses.includes(student.classSection);
+}
+
+/**
+ * Checks whether a user is the designated Class Teacher of a given class section.
+ * Only Class Teachers are permitted to mark daily Student Attendance.
+ */
+export function isUserClassTeacherForSection(
+  user: UserProfile | null,
+  classSection: ClassSection | undefined,
+  teachers: Teacher[] = []
+): boolean {
+  if (!user || user.role !== 'TEACHER' || !classSection) return false;
+
+  const matchedTeacher = teachers.find(
+    (t) =>
+      (user.teacherId && t.id === user.teacherId) ||
+      t.email.toLowerCase() === user.email.toLowerCase()
+  );
+
+  if (classSection.classTeacherId) {
+    if (user.teacherId && classSection.classTeacherId === user.teacherId) return true;
+    if (matchedTeacher && classSection.classTeacherId === matchedTeacher.id) return true;
+    return false;
+  }
+
+  const normalizedSectionTeacher = (classSection.classTeacherName || '').trim().toLowerCase();
+  if (!normalizedSectionTeacher || normalizedSectionTeacher === 'unassigned') return false;
+
+  const candidateNames = [user.name, matchedTeacher?.name]
+    .filter((n): n is string => Boolean(n && n.trim()))
+    .map((n) => n.trim().toLowerCase());
+
+  return candidateNames.includes(normalizedSectionTeacher);
+}
+
+export function enforceClassTeacherAttendanceAccess(
+  user: UserProfile | null,
+  classSectionId: string,
+  classSection: ClassSection | undefined,
+  teachers: Teacher[] = []
+): void {
+  if (!user) {
+    throw new AccessDeniedError('ACCESS DENIED: Authentication required.');
+  }
+  if (user.role !== 'TEACHER') {
+    throw new AccessDeniedError(
+      'ACCESS DENIED: Only the designated Class Teacher of a section is authorized to mark student attendance.'
+    );
+  }
+  if (!isUserClassTeacherForSection(user, classSection, teachers)) {
+    const holder = classSection?.classTeacherName ? ` (${classSection.classTeacherName})` : '';
+    throw new AccessDeniedError(
+      `ACCESS DENIED: Only the assigned Class Teacher${holder} of Class ${classSectionId} can mark student attendance.`
+    );
+  }
 }
 
 /**

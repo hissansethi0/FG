@@ -206,3 +206,84 @@ export interface SecurityTestScenario {
   attemptAction: () => Promise<{ success: boolean; message: string }>;
   expectedResult: 'ACCESS DENIED' | 'ACCESS ALLOWED';
 }
+
+export type AdmissionApplicationStatus =
+  | 'Pending Review'
+  | 'Test Scheduled'
+  | 'Approved'
+  | 'Rejected';
+
+export interface AdmissionApplication {
+  id: string;
+  applicationNumber: string;
+  studentName: string;
+  guardianName: string;
+  dateOfBirth: string;
+  bFormNumber?: string;
+  applyingClass: string;
+  preferredSection?: string;
+  electiveGroup?: 'Computer Science' | 'Biology';
+  subjects: string[];
+  guardianPhone: string;
+  guardianEmail?: string;
+  address: string;
+  previousSchool?: string;
+  lastClassPassed?: string;
+  photoUrl?: string;
+  remarks?: string;
+  status: AdmissionApplicationStatus;
+  adminNote?: string;
+  submittedAt: string;
+  admittedStudentId?: string;
+}
+
+export interface PublicAdmissionStatus {
+  applicationNumber: string;
+  applicantName: string;
+  applyingClass: string;
+  electiveGroup?: string;
+  status: AdmissionApplicationStatus;
+  submittedAt: string;
+  adminNote?: string;
+  admittedStudentId?: string;
+}
+
+export type TeacherAttendanceStatus =
+  | 'Present'
+  | 'Absent'
+  | 'Late'
+  | 'On Leave'
+  | 'Half Day';
+
+export interface TeacherAttendance {
+  id: string;
+  teacherId: string;
+  teacherName: string;
+  date: string; // YYYY-MM-DD
+  status: TeacherAttendanceStatus;
+  checkInTime?: string;
+  note?: string;
+  markedBy: string;
+  markedByUid?: string;
+}
+
+export interface TeacherArrangement {
+  id: string;
+  date: string; // YYYY-MM-DD
+  day: string;
+  periodLabel: string;
+  startTime: string;
+  endTime: string;
+  classSection: string;
+  subject: string;
+  room?: string;
+  absentTeacherId: string;
+  absentTeacherName: string;
+  substituteTeacherId: string;
+  substituteTeacherName: string;
+  instructions?: string;
+  status: 'Assigned' | 'Completed' | 'Cancelled';
+  createdBy: string;
+  createdAt: string;
+}
+

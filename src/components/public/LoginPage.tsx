@@ -150,15 +150,24 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccessNavigate, initial
               Student Academic Hub
             </div>
             <p className="leading-relaxed text-slate-600 font-normal">
-              Sign in using the Student Email/ID and Password provisioned by the School Administrator, or look up results publicly without signing in.
+              Sign in using the Student Email/ID and Password provisioned by the School Administrator, or look up results publicly without signing in. New applicants cannot self-create accounts and must submit an admission application first.
             </p>
-            <button
-              type="button"
-              onClick={() => onSuccessNavigate('check-result')}
-              className="text-xs font-bold text-[#0A5C36] hover:underline flex items-center gap-1 cursor-pointer outline-none"
-            >
-              Go to Public Results Check Screen <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => onSuccessNavigate('apply-admission')}
+                className="px-3.5 py-2 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-extrabold text-xs rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                New student? Apply for Admission <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onSuccessNavigate('check-result')}
+                className="text-xs font-bold text-[#0A5C36] hover:underline flex items-center gap-1 cursor-pointer outline-none"
+              >
+                Public Results Lookup <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         )}
 

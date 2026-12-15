@@ -10,18 +10,21 @@ import {
 } from '../../lib/initialData';
 import { formatErrorMessage } from '../../lib/firebase';
 import { uploadToCloudinary } from '../../lib/cloudinary';
-import { Student } from '../../types';
+import { AdmissionApplication, AdmissionApplicationStatus, Student } from '../../types';
 import {
   ArrowLeft,
   BookOpen,
   CheckCircle2,
+  ClipboardCheck,
   ClipboardPlus,
   Edit,
   FileText,
   Filter,
   History,
+  Inbox,
   Printer,
   Search,
+  Trash2,
   Upload,
   UserPlus,
   X,
@@ -37,9 +40,21 @@ const DEFAULT_PHOTO =
 export const AdmissionsManagement: React.FC<AdmissionsManagementProps> = ({ onBack }) => {
   const { user } = useAuth();
   const [students, setStudents] = useState<Student[]>([]);
+  const [applications, setApplications] = useState<AdmissionApplication[]>([]);
+  const [activeView, setActiveView] = useState<'register' | 'applications'>('register');
+
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'old_record' | 'new_admission'>('ALL');
   const [sectionFilter, setSectionFilter] = useState('ALL');
+
+  // Online applications filters & review modal
+  const [appSearchQuery, setAppSearchQuery] = useState('');
+  const [appStatusFilter, setAppStatusFilter] = useState<'ALL' | AdmissionApplicationStatus>('ALL');
+  const [reviewingApp, setReviewingApp] = useState<AdmissionApplication | null>(null);
+  const [reviewStatus, setReviewStatus] = useState<AdmissionApplicationStatus>('Pending Review');
+  const [reviewNote, setReviewNote] = useState('');
+  const [savingReview, setSavingReview] = useState(false);
+  const [convertingAppId, setConvertingAppId] = useState<string | null>(null);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
@@ -74,7 +89,10 @@ export const AdmissionsManagement: React.FC<AdmissionsManagementProps> = ({ onBa
 
   useEffect(() => {
     if (!user || user.role !== 'ADMIN') return;
-    const refresh = () => setStudents(store.getStudents(user));
+    const refresh = () => {
+      setStudents(store.getStudents(user));
+      setApplications(store.getAdmissionApplications(user));
+    };
     refresh();
     return store.subscribe(refresh);
   }, [user]);
@@ -86,6 +104,7 @@ export const AdmissionsManagement: React.FC<AdmissionsManagementProps> = ({ onBa
   const todayStr = new Date().toISOString().split('T')[0];
 
   const openNewAdmissionModal = (mode: 'old_record' | 'new_admission') => {
+    setConvertingAppId(null);
     setEditingStudent(null);
     setAdmissionType(mode);
     setCustomStudentId('');
@@ -112,6 +131,89 @@ export const AdmissionsManagement: React.FC<AdmissionsManagementProps> = ({ onBa
     setErrorMsg(null);
     setSuccessMsg(null);
     setIsModalOpen(true);
+  };
+
+  const openApproveAndAdmitModal = (app: AdmissionApplication) => {
+    const gradeDigit = app.applyingClass.replace('Class ', '').trim() || '6';
+    const validTargetSection =
+      app.preferredSection && ALL_CLASS_SECTIONS.some((c) => c.id === app.preferredSection)
+        ? app.preferredSection
+        : ALL_CLASS_SECTIONS.find((c) => c.id.startsWith(`${gradeDigit}-`))?.id || '6-A';
+    const senior = isSeniorClassSection(validTargetSection);
+    const chosenElective: 'Computer Science' | 'Biology' = app.electiveGroup || 'Computer Science';
+
+    setConvertingAppId(app.id);
+    setEditingStudent(null);
+    setAdmissionType('new_admission');
+    setCustomStudentId('');
+    setAdmissionNumber(`ADM-${new Date().getFullYear()}-${String(students.length + 101).padStart(4, '0')}`);
+    setAdmissionDate(todayStr);
+    setAdmittedClass(app.applyingClass || `Class ${gradeDigit}`);
+    setPreviousSchool(app.previousSchool || '');
+    setBFormNumber(app.bFormNumber || '');
+    setName(app.studentName);
+    setGuardianName(app.guardianName);
+    setPhoneNumber(app.guardianPhone || '');
+    setAddress(app.address || '');
+    setClassSection(validTargetSection);
+    setElectiveGroup(chosenElective);
+    setSubjects(
+      app.subjects && app.subjects.length > 0
+        ? app.subjects
+        : getDefaultSubjectsForClass(validTargetSection, senior ? chosenElective : undefined)
+    );
+    const sectionRosterCount = students.filter((s) => s.classSection === validTargetSection).length;
+    setRollNumber(String(sectionRosterCount + 1).padStart(2, '0'));
+    setDateOfBirth(app.dateOfBirth || '2013-01-01');
+    setAcademicSession('2025-2026');
+    setPhotoUrl(app.photoUrl || DEFAULT_PHOTO);
+    setVerifiedPin('1234');
+    setEmail(app.guardianEmail || '');
+    setAdmissionRemarks(
+      `Admitted from Online Application ${app.applicationNumber}${app.remarks ? ` — ${app.remarks}` : ''}`
+    );
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setIsModalOpen(true);
+  };
+
+  const openReviewModal = (app: AdmissionApplication) => {
+    setReviewingApp(app);
+    setReviewStatus(app.status);
+    setReviewNote(app.adminNote || '');
+    setErrorMsg(null);
+  };
+
+  const handleSaveApplicationReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reviewingApp) return;
+    setSavingReview(true);
+    setErrorMsg(null);
+    try {
+      await store.updateAdmissionApplicationStatus(
+        user,
+        reviewingApp.id,
+        reviewStatus,
+        reviewNote.trim() || undefined,
+        reviewingApp.admittedStudentId
+      );
+      setSuccessMsg(`Updated application ${reviewingApp.applicationNumber} status to ${reviewStatus}.`);
+      setReviewingApp(null);
+    } catch (err: unknown) {
+      setErrorMsg(formatErrorMessage(err, 'Failed to update application status.'));
+    } finally {
+      setSavingReview(false);
+    }
+  };
+
+  const handleDeleteApplication = async (app: AdmissionApplication) => {
+    setErrorMsg(null);
+    try {
+      await store.deleteAdmissionApplication(user, app.id);
+      setSuccessMsg(`Removed application ${app.applicationNumber}.`);
+    } catch (err: unknown) {
+      setErrorMsg(formatErrorMessage(err, 'Failed to delete application.'));
+    }
   };
 
   const openEditAdmissionModal = (st: Student) => {
@@ -252,6 +354,18 @@ export const AdmissionsManagement: React.FC<AdmissionsManagementProps> = ({ onBa
           electiveGroup: senior ? electiveGroup : undefined,
           admissionRemarks: admissionRemarks.trim() || undefined,
         });
+
+        if (convertingAppId) {
+          await store.updateAdmissionApplicationStatus(
+            user,
+            convertingAppId,
+            'Approved',
+            `Admitted to Class ${created.classSection} (Student ID: ${created.studentId}).`,
+            created.studentId
+          );
+          setConvertingAppId(null);
+        }
+
         setSuccessMsg(
           `${
             admissionType === 'old_record' ? 'Old student admission record added' : 'New student admitted'
@@ -286,6 +400,23 @@ export const AdmissionsManagement: React.FC<AdmissionsManagementProps> = ({ onBa
       (typeFilter === 'new_admission' && st.admissionType !== 'old_record');
     const matchesSection = sectionFilter === 'ALL' || st.classSection === sectionFilter;
     return matchesSearch && matchesType && matchesSection;
+  });
+
+  const pendingApplicationsCount = applications.filter(
+    (a) => a.status === 'Pending Review' || a.status === 'Test Scheduled'
+  ).length;
+
+  const filteredApplications = applications.filter((app) => {
+    const q = appSearchQuery.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      app.applicationNumber.toLowerCase().includes(q) ||
+      app.studentName.toLowerCase().includes(q) ||
+      app.guardianName.toLowerCase().includes(q) ||
+      app.guardianPhone.toLowerCase().includes(q) ||
+      (app.bFormNumber || '').toLowerCase().includes(q);
+    const matchesStatus = appStatusFilter === 'ALL' || app.status === appStatusFilter;
+    return matchesSearch && matchesStatus;
   });
 
   const availableSubjectsForForm = isSeniorClassSection(classSection) ? SUBJECTS_9_TO_10_ALL : SUBJECTS_6_TO_8;
@@ -337,6 +468,46 @@ export const AdmissionsManagement: React.FC<AdmissionsManagementProps> = ({ onBa
         </div>
       </div>
 
+      {/* Segmented View Switcher */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-1.5 shadow-xs inline-flex flex-wrap gap-1.5 w-full sm:w-auto">
+        <button
+          type="button"
+          onClick={() => setActiveView('register')}
+          className={`flex-1 sm:flex-none min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center justify-center gap-2 ${
+            activeView === 'register'
+              ? 'bg-[#0A5C36] text-white shadow-xs'
+              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+          }`}
+        >
+          <FileText className="w-4 h-4" />
+          <span>Admitted Student Register</span>
+          <span className="font-mono text-[11px] tabular-nums opacity-85">({students.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveView('applications')}
+          className={`flex-1 sm:flex-none min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center justify-center gap-2 ${
+            activeView === 'applications'
+              ? 'bg-[#0A5C36] text-white shadow-xs'
+              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+          }`}
+        >
+          <Inbox className="w-4 h-4" />
+          <span>Online Applications</span>
+          <span
+            className={`px-2 py-0.5 rounded-md font-mono text-[10px] tabular-nums ${
+              pendingApplicationsCount > 0
+                ? 'bg-[#D4AF37] text-[#072B1B] font-extrabold'
+                : activeView === 'applications'
+                ? 'bg-white/20 text-white'
+                : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            {pendingApplicationsCount > 0 ? `${pendingApplicationsCount} Pending` : applications.length}
+          </span>
+        </button>
+      </div>
+
       {/* Feedback Alerts */}
       {successMsg && !isModalOpen && (
         <div className="bg-emerald-50 border border-emerald-200 text-[#0A5C36] px-4 py-3 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 shadow-xs">
@@ -357,6 +528,280 @@ export const AdmissionsManagement: React.FC<AdmissionsManagementProps> = ({ onBa
           </button>
         </div>
       )}
+
+      {activeView === 'applications' ? (
+        <div className="space-y-6">
+          {/* Online Applications Search & Filter */}
+          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row gap-3">
+            <div className="relative flex-1">
+              <input
+                type="text"
+                value={appSearchQuery}
+                onChange={(e) => setAppSearchQuery(e.target.value)}
+                placeholder="Search applications by Ref ID (APP-...), Applicant Name, Guardian, or Phone..."
+                className="w-full min-h-[40px] pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 text-slate-900 rounded-xl text-xs placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[#0A5C36]"
+              />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Filter className="w-4 h-4 text-[#0A5C36] hidden sm:block" />
+              <select
+                value={appStatusFilter}
+                onChange={(e) => setAppStatusFilter(e.target.value as 'ALL' | AdmissionApplicationStatus)}
+                className="min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 text-slate-900 rounded-xl text-xs font-semibold focus:outline-none focus:border-[#0A5C36]"
+              >
+                <option value="ALL">All Application Statuses ({applications.length})</option>
+                <option value="Pending Review">Pending Review</option>
+                <option value="Test Scheduled">Test Scheduled</option>
+                <option value="Approved">Approved</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+            <div className="p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2 text-xs">
+              <span className="font-bold text-slate-900 flex items-center gap-2">
+                <ClipboardCheck className="w-4 h-4 text-[#0A5C36]" />
+                Public Admission Applications Queue ({filteredApplications.length})
+              </span>
+              <span className="text-[11px] text-slate-500">
+                Apply-Only Intake • Portal logins are only issued by Admin after admission
+              </span>
+            </div>
+
+            {filteredApplications.length === 0 ? (
+              <div className="p-10 text-center space-y-2">
+                <p className="text-xs text-slate-500">
+                  No online admission applications match the current filter.
+                </p>
+              </div>
+            ) : (
+              <>
+                {/* Desktop Table */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#0A5C36] text-white uppercase text-[10px] tracking-wider">
+                      <tr>
+                        <th className="p-3.5">Ref No. &amp; Submitted</th>
+                        <th className="p-3.5">Applicant &amp; B-Form</th>
+                        <th className="p-3.5">Applying Class &amp; Stream</th>
+                        <th className="p-3.5">Guardian &amp; Contact</th>
+                        <th className="p-3.5">Application Status</th>
+                        <th className="p-3.5 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {filteredApplications.map((app) => (
+                        <tr key={app.id} className="hover:bg-slate-50 transition-colors">
+                          <td className="p-3.5 space-y-1">
+                            <span className="font-mono font-bold text-[#0A5C36] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 tabular-nums">
+                              {app.applicationNumber}
+                            </span>
+                            <div className="text-[11px] font-mono text-slate-500 tabular-nums">
+                              {app.submittedAt}
+                            </div>
+                          </td>
+                          <td className="p-3.5">
+                            <div className="flex items-center gap-3">
+                              {app.photoUrl ? (
+                                <img
+                                  src={app.photoUrl}
+                                  alt={app.studentName}
+                                  className="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0"
+                                  referrerPolicy="no-referrer"
+                                />
+                              ) : (
+                                <div className="w-10 h-10 rounded-lg bg-[#0A5C36] text-white font-bold text-sm flex items-center justify-center shrink-0">
+                                  {app.studentName.charAt(0).toUpperCase()}
+                                </div>
+                              )}
+                              <div>
+                                <div className="font-bold text-slate-900">{app.studentName}</div>
+                                <div className="text-[11px] text-slate-500 font-mono tabular-nums">
+                                  DOB: {app.dateOfBirth} {app.bFormNumber ? `• ${app.bFormNumber}` : ''}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="p-3.5 space-y-1">
+                            <div className="font-bold text-slate-900">
+                              {app.applyingClass}
+                              {app.preferredSection ? ` (${app.preferredSection})` : ''}
+                            </div>
+                            {app.electiveGroup && (
+                              <span className="inline-block text-[10px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                                {app.electiveGroup} Group
+                              </span>
+                            )}
+                            {app.previousSchool && (
+                              <div className="text-[11px] text-slate-500 truncate max-w-[200px]">
+                                Prev: {app.previousSchool}
+                              </div>
+                            )}
+                          </td>
+                          <td className="p-3.5 space-y-0.5">
+                            <div className="font-semibold text-slate-800">{app.guardianName}</div>
+                            <div className="text-[11px] font-mono text-slate-600 tabular-nums">
+                              {app.guardianPhone}
+                            </div>
+                          </td>
+                          <td className="p-3.5 space-y-1">
+                            <span
+                              className={`inline-block px-2.5 py-0.5 rounded-md text-[10px] font-bold border ${
+                                app.status === 'Approved'
+                                  ? 'bg-emerald-50 text-[#0A5C36] border-emerald-200'
+                                  : app.status === 'Test Scheduled'
+                                  ? 'bg-sky-50 text-sky-800 border-sky-200'
+                                  : app.status === 'Rejected'
+                                  ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                  : 'bg-amber-50 text-amber-800 border-amber-200'
+                              }`}
+                            >
+                              {app.status}
+                            </span>
+                            {app.admittedStudentId && (
+                              <div className="text-[11px] font-mono font-bold text-[#0A5C36] tabular-nums">
+                                Student ID: {app.admittedStudentId}
+                              </div>
+                            )}
+                            {app.adminNote && (
+                              <div className="text-[11px] text-slate-500 max-w-[200px] truncate" title={app.adminNote}>
+                                {app.adminNote}
+                              </div>
+                            )}
+                          </td>
+                          <td className="p-3.5 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5">
+                              {!app.admittedStudentId && (
+                                <button
+                                  type="button"
+                                  onClick={() => openApproveAndAdmitModal(app)}
+                                  className="px-2.5 py-1.5 min-h-[36px] bg-[#0A5C36] hover:bg-[#074227] text-white rounded-lg font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                                >
+                                  <UserPlus className="w-3.5 h-3.5" /> Approve &amp; Admit
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => openReviewModal(app)}
+                                className="px-2.5 py-1.5 min-h-[36px] bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-bold text-[11px] inline-flex items-center gap-1 border border-slate-200 cursor-pointer"
+                              >
+                                <Edit className="w-3.5 h-3.5" /> Status
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleDeleteApplication(app)}
+                                className="p-2 min-h-[36px] bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg border border-rose-200 cursor-pointer"
+                                title="Delete Application"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile Cards */}
+                <div className="md:hidden divide-y divide-slate-200">
+                  {filteredApplications.map((app) => (
+                    <div key={app.id} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          {app.photoUrl ? (
+                            <img
+                              src={app.photoUrl}
+                              alt={app.studentName}
+                              className="w-11 h-11 rounded-lg object-cover border border-slate-200 shrink-0"
+                              referrerPolicy="no-referrer"
+                            />
+                          ) : (
+                            <div className="w-11 h-11 rounded-lg bg-[#0A5C36] text-white font-bold flex items-center justify-center shrink-0">
+                              {app.studentName.charAt(0).toUpperCase()}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <div className="font-bold text-slate-900 text-sm truncate">{app.studentName}</div>
+                            <div className="font-mono text-[11px] font-bold text-[#0A5C36] tabular-nums">
+                              {app.applicationNumber} • {app.submittedAt}
+                            </div>
+                          </div>
+                        </div>
+                        <span
+                          className={`shrink-0 px-2 py-0.5 rounded text-[10px] font-bold border ${
+                            app.status === 'Approved'
+                              ? 'bg-emerald-50 text-[#0A5C36] border-emerald-200'
+                              : app.status === 'Test Scheduled'
+                              ? 'bg-sky-50 text-sky-800 border-sky-200'
+                              : app.status === 'Rejected'
+                              ? 'bg-rose-50 text-rose-700 border-rose-200'
+                              : 'bg-amber-50 text-amber-800 border-amber-200'
+                          }`}
+                        >
+                          {app.status}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <div>
+                          <span className="text-[10px] uppercase font-bold text-slate-400 block">Applying For</span>
+                          <span className="font-bold text-slate-900">
+                            {app.applyingClass}
+                            {app.preferredSection ? ` (${app.preferredSection})` : ''}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] uppercase font-bold text-slate-400 block">Guardian &amp; Phone</span>
+                          <span className="font-semibold text-slate-800 block truncate">{app.guardianName}</span>
+                          <span className="font-mono text-[11px] text-slate-600 tabular-nums">{app.guardianPhone}</span>
+                        </div>
+                      </div>
+
+                      {app.adminNote && (
+                        <p className="text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
+                          Note: {app.adminNote}
+                        </p>
+                      )}
+
+                      <div className="flex flex-wrap gap-2">
+                        {!app.admittedStudentId && (
+                          <button
+                            type="button"
+                            onClick={() => openApproveAndAdmitModal(app)}
+                            className="flex-1 min-h-[40px] px-3 py-2 bg-[#0A5C36] hover:bg-[#074227] text-white rounded-lg font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <UserPlus className="w-4 h-4" /> Approve &amp; Admit
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => openReviewModal(app)}
+                          className="min-h-[40px] px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-bold text-xs inline-flex items-center justify-center gap-1.5 border border-slate-200 cursor-pointer"
+                        >
+                          <Edit className="w-3.5 h-3.5" /> Update Status
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteApplication(app)}
+                          className="min-h-[40px] px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg border border-rose-200 cursor-pointer"
+                          title="Delete Application"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      ) : (
+        <>
 
       {/* Metrics & Curriculum Summary */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -482,7 +927,8 @@ export const AdmissionsManagement: React.FC<AdmissionsManagementProps> = ({ onBa
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-[#0A5C36] text-white uppercase text-[10px] tracking-wider">
                 <tr>
@@ -581,8 +1027,74 @@ export const AdmissionsManagement: React.FC<AdmissionsManagementProps> = ({ onBa
               </tbody>
             </table>
           </div>
+
+          {/* Mobile Card Register */}
+          <div className="md:hidden divide-y divide-slate-200">
+            {filteredStudents.map((st) => (
+              <div key={st.id} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img
+                      src={st.photoUrl || DEFAULT_PHOTO}
+                      alt={st.name}
+                      className="w-11 h-11 rounded-lg object-cover border border-slate-200 shrink-0"
+                      referrerPolicy="no-referrer"
+                    />
+                    <div className="min-w-0">
+                      <div className="font-bold text-slate-900 text-sm truncate">{st.name}</div>
+                      <div className="font-mono text-[11px] font-bold text-[#0A5C36] tabular-nums">
+                        ID: {st.studentId} • Roll: {st.rollNumber}
+                      </div>
+                    </div>
+                  </div>
+                  <span
+                    className={`shrink-0 px-2 py-0.5 rounded text-[10px] font-bold border ${
+                      st.admissionType === 'old_record'
+                        ? 'bg-amber-50 text-amber-800 border-amber-200'
+                        : 'bg-emerald-50 text-[#0A5C36] border-emerald-200'
+                    }`}
+                  >
+                    {st.admissionType === 'old_record' ? 'OLD RECORD' : 'NEW'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Class &amp; G.R. No.</span>
+                    <span className="font-bold text-slate-900">Class {st.classSection}</span>
+                    <div className="font-mono text-[11px] text-slate-500">{st.admissionNumber || 'No G.R.'}</div>
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Guardian</span>
+                    <span className="font-semibold text-slate-800 block truncate">{st.guardianName}</span>
+                    <span className="font-mono text-[11px] text-slate-500 tabular-nums">{st.phoneNumber || '—'}</span>
+                  </div>
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openEditAdmissionModal(st)}
+                    className="flex-1 min-h-[40px] px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-[#0A5C36] rounded-lg font-bold text-xs inline-flex items-center justify-center gap-1.5 border border-emerald-200 cursor-pointer"
+                  >
+                    <Edit className="w-3.5 h-3.5" /> Edit Record
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSlipStudent(st)}
+                    className="min-h-[40px] px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-bold text-xs inline-flex items-center justify-center gap-1.5 border border-slate-200 cursor-pointer"
+                  >
+                    <Printer className="w-3.5 h-3.5" /> Slip
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+          </>
         )}
       </div>
+        </>
+      )}
 
       {/* Add / Edit Admission Modal */}
       {isModalOpen && (
@@ -1085,6 +1597,77 @@ export const AdmissionsManagement: React.FC<AdmissionsManagementProps> = ({ onBa
                 <Printer className="w-4 h-4" /> Print Admission Slip
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Update Online Application Status Modal */}
+      {reviewingApp && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div className="flex justify-between items-center border-b border-slate-200 pb-3">
+              <div>
+                <h3 className="font-display font-bold text-base text-slate-900">
+                  Update Application Status
+                </h3>
+                <p className="text-[11px] font-mono text-[#0A5C36] font-bold">
+                  {reviewingApp.applicationNumber} • {reviewingApp.studentName}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReviewingApp(null)}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveApplicationReview} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Application Decision Status</label>
+                <select
+                  value={reviewStatus}
+                  onChange={(e) => setReviewStatus(e.target.value as AdmissionApplicationStatus)}
+                  className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-[#0A5C36]"
+                >
+                  <option value="Pending Review">Pending Review</option>
+                  <option value="Test Scheduled">Test Scheduled</option>
+                  <option value="Approved">Approved</option>
+                  <option value="Rejected">Rejected</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Admission Office Note (Visible on Public Tracker)
+                </label>
+                <textarea
+                  rows={3}
+                  value={reviewNote}
+                  onChange={(e) => setReviewNote(e.target.value)}
+                  placeholder="e.g. Entry test scheduled for Monday at 9:00 AM in Room 102 with original B-Form."
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-[#0A5C36]"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setReviewingApp(null)}
+                  className="min-h-[40px] px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-lg cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingReview}
+                  className="min-h-[40px] px-5 py-2 bg-[#0A5C36] hover:bg-[#074227] disabled:opacity-50 text-white font-bold text-xs rounded-lg cursor-pointer"
+                >
+                  {savingReview ? 'Saving...' : 'Save Status'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

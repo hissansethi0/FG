@@ -285,7 +285,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
           </button>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
           {classes.map((sec) => (
             <button
               type="button"
@@ -367,15 +367,23 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             <div className="flex flex-wrap gap-3 pt-1">
               <button
                 type="button"
+                onClick={() => onNavigate('apply-admission')}
+                className="px-5 py-2.5 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-extrabold text-xs rounded-lg shadow-sm transition-colors cursor-pointer inline-flex items-center gap-1.5 min-h-[40px]"
+              >
+                <span>Apply for Admission</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
                 onClick={() => onNavigate('about')}
-                className="px-5 py-2.5 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold text-xs rounded-lg transition-colors cursor-pointer"
+                className="px-5 py-2.5 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold text-xs rounded-lg transition-colors cursor-pointer min-h-[40px]"
               >
                 About Our School
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('contact')}
-                className="px-5 py-2.5 bg-white hover:bg-slate-50 text-[#0A5C36] font-bold text-xs rounded-lg border border-[#0A5C36]/30 transition-colors cursor-pointer"
+                className="px-5 py-2.5 bg-white hover:bg-slate-50 text-[#0A5C36] font-bold text-xs rounded-lg border border-[#0A5C36]/30 transition-colors cursor-pointer min-h-[40px]"
               >
                 Admissions &amp; Office Inquiry
               </button>

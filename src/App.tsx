@@ -14,6 +14,7 @@ import { AboutPage } from './components/public/AboutPage';
 import { ContactPage } from './components/public/ContactPage';
 import { LoginPage } from './components/public/LoginPage';
 import { StudyNotesPage } from './components/public/StudyNotesPage';
+import { AdmissionApplyPage } from './components/public/AdmissionApplyPage';
 
 // Admin Components
 import { AdminDashboard } from './components/admin/AdminDashboard';
@@ -27,6 +28,8 @@ import { NewsManagement } from './components/admin/NewsManagement';
 import { AuditLogPage } from './components/admin/AuditLogPage';
 import { UserAccessManagement } from './components/admin/UserAccessManagement';
 import { AdmissionsManagement } from './components/admin/AdmissionsManagement';
+import { TeacherAttendanceManagement } from './components/admin/TeacherAttendanceManagement';
+import { TeacherArrangementsManagement } from './components/admin/TeacherArrangementsManagement';
 
 // Teacher Components
 import { TeacherDashboard } from './components/teacher/TeacherDashboard';
@@ -206,6 +209,18 @@ const MainContent: React.FC = () => {
               transition={{ duration: 0.22, ease: 'easeOut' }}
             >
               <StudyNotesPage onBack={() => handleNavigateTab('home')} />
+            </motion.div>
+          )}
+
+          {activeTab === 'apply-admission' && (
+            <motion.div
+              key="apply-admission"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+            >
+              <AdmissionApplyPage onBack={() => handleNavigateTab('home')} onNavigate={handleNavigateTab} />
             </motion.div>
           )}
 
@@ -427,6 +442,35 @@ const MainContent: React.FC = () => {
               className="max-w-7xl mx-auto px-4 py-8"
             >
               <AdmissionsManagement onBack={() => handleNavigateTab('admin-dashboard')} />
+            </motion.div>
+          )}
+
+          {activeTab === 'admin-teacher-attendance' && (
+            <motion.div
+              key="admin-teacher-attendance"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              className="max-w-7xl mx-auto px-4 py-8"
+            >
+              <TeacherAttendanceManagement
+                onBack={() => handleNavigateTab('admin-dashboard')}
+                onOpenArrangements={() => handleNavigateTab('admin-teacher-arrangements')}
+              />
+            </motion.div>
+          )}
+
+          {activeTab === 'admin-teacher-arrangements' && (
+            <motion.div
+              key="admin-teacher-arrangements"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              className="max-w-7xl mx-auto px-4 py-8"
+            >
+              <TeacherArrangementsManagement onBack={() => handleNavigateTab('admin-dashboard')} />
             </motion.div>
           )}
 

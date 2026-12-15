@@ -12,6 +12,12 @@ import {
   StudentAttendance,
   PublicResultCard,
   AcademicProgressStatus,
+  AdmissionApplication,
+  AdmissionApplicationStatus,
+  PublicAdmissionStatus,
+  TeacherAttendance,
+  TeacherAttendanceStatus,
+  TeacherArrangement,
 } from '../types';
 import { ALL_CLASS_SECTIONS, INITIAL_ANNOUNCEMENTS } from './initialData';
 import {
@@ -21,6 +27,8 @@ import {
   enforceRemarkEdit,
   AccessDeniedError,
   enforceDiaryAccess,
+  enforceClassTeacherAttendanceAccess,
+  isUserClassTeacherForSection,
 } from './security';
 import {
   ref,
@@ -185,6 +193,9 @@ class SchoolDataStore {
   private auditLogs: AuditLog[] = [];
   private attendance: StudentAttendance[] = [];
   private portalUsers: UserProfile[] = [];
+  private admissionApplications: AdmissionApplication[] = [];
+  private teacherAttendance: TeacherAttendance[] = [];
+  private teacherArrangements: TeacherArrangement[] = [];
 
   private listeners: Set<() => void> = new Set();
   private publicUnsubs: Unsubscribe[] = [];
@@ -296,6 +307,9 @@ class SchoolDataStore {
       this.attendance = [];
       this.auditLogs = [];
       this.portalUsers = [];
+      this.admissionApplications = [];
+      this.teacherAttendance = [];
+      this.teacherArrangements = [];
       this.setupNewsListener(false);
       this.notify();
       return;
@@ -446,6 +460,30 @@ class SchoolDataStore {
           this.notify();
         },
         onErr('attendance')
+      ),
+      onValue(
+        ref(rtdb, 'teacherAttendance'),
+        (snap) => {
+          this.teacherAttendance = mapSnapshotValues<Record<string, unknown>>(snap.val()).map(([id, raw]) => ({
+            ...(raw as unknown as TeacherAttendance),
+            id: String(raw.id || id),
+          }));
+          this.notify();
+        },
+        onErr('teacherAttendance')
+      ),
+      onValue(
+        ref(rtdb, 'teacherArrangements'),
+        (snap) => {
+          const list = mapSnapshotValues<Record<string, unknown>>(snap.val()).map(([id, raw]) => ({
+            ...(raw as unknown as TeacherArrangement),
+            id: String(raw.id || id),
+          }));
+          list.sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
+          this.teacherArrangements = list;
+          this.notify();
+        },
+        onErr('teacherArrangements')
       )
     );
 
@@ -474,6 +512,22 @@ class SchoolDataStore {
             this.notify();
           },
           onErr('users')
+        ),
+        onValue(
+          ref(rtdb, 'admissionApplications'),
+          (snap) => {
+            const apps = mapSnapshotValues<Record<string, unknown>>(snap.val()).map(([id, raw]) => ({
+              ...(raw as unknown as AdmissionApplication),
+              id: String(raw.id || id),
+              applicationNumber: String(raw.applicationNumber || id),
+              subjects: Array.isArray(raw.subjects) ? (raw.subjects as string[]) : [],
+              submittedAt: String(raw.submittedAt || formatDateValue(raw.createdAt)),
+            }));
+            apps.sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+            this.admissionApplications = apps;
+            this.notify();
+          },
+          onErr('admissionApplications')
         )
       );
     }
@@ -1308,25 +1362,58 @@ class SchoolDataStore {
     return this.classes.find((cs) => cs.id === classSectionId);
   }
 
-  public async updateClassTeacherName(
+  public getClassTeacherSections(currentUser: UserProfile | null): ClassSection[] {
+    if (!currentUser || currentUser.role !== 'TEACHER') return [];
+    return this.classes.filter((cls) => isUserClassTeacherForSection(currentUser, cls, this.teachers));
+  }
+
+  public isClassTeacherForSection(currentUser: UserProfile | null, classSectionId: string): boolean {
+    const cls = this.getClassSectionById(classSectionId);
+    return isUserClassTeacherForSection(currentUser, cls, this.teachers);
+  }
+
+  public async updateClassTeacher(
     currentUser: UserProfile | null,
     classSectionId: string,
-    teacherName: string
+    input: { teacherId?: string; teacherName: string }
   ): Promise<void> {
     enforceAdmin(currentUser, 'change class teacher assignment');
     const existing = this.classes.find((cs) => cs.id === classSectionId);
     if (!existing) throw new Error(`Class section ${classSectionId} not found.`);
 
-    const cleanName = clampStr(teacherName, 120);
+    const matchedTeacher = input.teacherId
+      ? this.teachers.find((t) => t.id === input.teacherId)
+      : this.teachers.find((t) => t.name.trim().toLowerCase() === input.teacherName.trim().toLowerCase());
+
+    const cleanName = clampStr(matchedTeacher?.name || input.teacherName, 120);
+    if (!cleanName) {
+      throw new Error('Please provide or select a Class Teacher name.');
+    }
+
     try {
-      await set(
-        ref(rtdb, `classes/${classSectionId}`),
-        stripUndefined({
+      const updates: Record<string, unknown> = {
+        [`classes/${classSectionId}`]: stripUndefined({
           ...existing,
+          classTeacherId: matchedTeacher?.id || undefined,
           classTeacherName: cleanName,
           updatedAt: serverTimestamp(),
-        })
-      );
+        }),
+      };
+
+      // Ensure designated Class Teacher also has this section in their assignedClasses
+      if (matchedTeacher && !matchedTeacher.assignedClasses.includes(classSectionId)) {
+        const nextClasses = [...matchedTeacher.assignedClasses, classSectionId].slice(0, 10);
+        updates[`teachers/${matchedTeacher.id}/assignedClasses`] = nextClasses;
+        updates[`teachers/${matchedTeacher.id}/updatedAt`] = serverTimestamp();
+        this.portalUsers
+          .filter((u) => u.teacherId === matchedTeacher.id)
+          .forEach((u) => {
+            updates[`users/${u.uid}/assignedClasses`] = nextClasses;
+            updates[`users/${u.uid}/updatedAt`] = serverTimestamp();
+          });
+      }
+
+      await update(ref(rtdb), updates);
       await this.logAction(
         currentUser,
         'UPDATE_CLASS_TEACHER',
@@ -1336,6 +1423,14 @@ class SchoolDataStore {
     } catch (error) {
       handleDatabaseError(error, OperationType.UPDATE, `classes/${classSectionId}`);
     }
+  }
+
+  public async updateClassTeacherName(
+    currentUser: UserProfile | null,
+    classSectionId: string,
+    teacherName: string
+  ): Promise<void> {
+    await this.updateClassTeacher(currentUser, classSectionId, { teacherName });
   }
 
   // --- EXAM RESULTS METHODS ---
@@ -1745,15 +1840,14 @@ class SchoolDataStore {
     status: 'Present' | 'Absent' | 'Late' | 'Leave',
     markedBy: string
   ): Promise<StudentAttendance> {
-    if (!currentUser || (currentUser.role !== 'ADMIN' && currentUser.role !== 'TEACHER')) {
-      throw new Error('Only teachers or admins are permitted to mark attendance.');
-    }
-
     const student = this.getStudentByUniqueId(studentId);
     if (!student) throw new Error(`Student ${studentId} not found.`);
 
-    if (currentUser.role === 'TEACHER' && !canTeacherAccessStudent(currentUser, student)) {
-      throw new AccessDeniedError(`ACCESS DENIED: You are not assigned to Class ${student.classSection}.`);
+    const classSectionObj = this.getClassSectionById(student.classSection);
+    enforceClassTeacherAttendanceAccess(currentUser, student.classSection, classSectionObj, this.teachers);
+
+    if (!currentUser) {
+      throw new AccessDeniedError('ACCESS DENIED: Authentication required.');
     }
 
     const attId = sanitizeId(`att-${student.studentId}-${date}`).slice(0, 96);
@@ -1794,6 +1888,367 @@ class SchoolDataStore {
     }
   }
 
+  // --- PUBLIC ADMISSION APPLICATION METHODS (APPLY ONLY, NO ACCOUNT CREATION) ---
+  public async submitAdmissionApplication(input: {
+    studentName: string;
+    guardianName: string;
+    dateOfBirth: string;
+    bFormNumber?: string;
+    applyingClass: string;
+    preferredSection?: string;
+    electiveGroup?: 'Computer Science' | 'Biology';
+    subjects: string[];
+    guardianPhone: string;
+    guardianEmail?: string;
+    address: string;
+    previousSchool?: string;
+    lastClassPassed?: string;
+    photoUrl?: string;
+    remarks?: string;
+  }): Promise<AdmissionApplication> {
+    const cleanName = clampStr(input.studentName, 120);
+    const cleanGuardian = clampStr(input.guardianName, 120);
+    const cleanPhone = clampStr(input.guardianPhone, 32);
+    const cleanAddress = clampStr(input.address, 300);
+
+    if (!cleanName || !cleanGuardian || !cleanPhone || !cleanAddress) {
+      throw new Error('Please fill in all required student, guardian, phone, and address fields.');
+    }
+
+    const year = new Date().getFullYear();
+    const randDigits = String(Math.floor(1000 + Math.random() * 9000));
+    const appNumber = sanitizeId(`APP-${year}-${randDigits}`);
+    const submittedAt = new Date().toISOString().split('T')[0];
+
+    const application: AdmissionApplication = {
+      id: appNumber,
+      applicationNumber: appNumber,
+      studentName: cleanName,
+      guardianName: cleanGuardian,
+      dateOfBirth: clampStr(input.dateOfBirth, 32),
+      bFormNumber: input.bFormNumber ? clampStr(input.bFormNumber, 32) : undefined,
+      applyingClass: clampStr(input.applyingClass, 32),
+      preferredSection: input.preferredSection ? clampStr(input.preferredSection, 16) : undefined,
+      electiveGroup: input.electiveGroup,
+      subjects: (input.subjects || []).slice(0, 15).map((s) => clampStr(s, 64)).filter(Boolean),
+      guardianPhone: cleanPhone,
+      guardianEmail: input.guardianEmail ? clampStr(input.guardianEmail.toLowerCase(), 120) : undefined,
+      address: cleanAddress,
+      previousSchool: input.previousSchool ? clampStr(input.previousSchool, 160) : undefined,
+      lastClassPassed: input.lastClassPassed ? clampStr(input.lastClassPassed, 48) : undefined,
+      photoUrl: input.photoUrl ? input.photoUrl.slice(0, 80000) : undefined,
+      remarks: input.remarks ? clampStr(input.remarks, 500) : undefined,
+      status: 'Pending Review',
+      submittedAt,
+    };
+
+    const publicCard: PublicAdmissionStatus = {
+      applicationNumber: application.applicationNumber,
+      applicantName: application.studentName,
+      applyingClass: application.applyingClass,
+      electiveGroup: application.electiveGroup,
+      status: 'Pending Review',
+      submittedAt,
+    };
+
+    try {
+      await update(ref(rtdb), {
+        [`admissionApplications/${appNumber}`]: stripUndefined({
+          ...application,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        }),
+        [`public_admission_status/${appNumber}`]: stripUndefined({
+          ...publicCard,
+          updatedAt: serverTimestamp(),
+        }),
+      });
+      return application;
+    } catch (error) {
+      handleDatabaseError(error, OperationType.CREATE, `admissionApplications/${appNumber}`);
+    }
+  }
+
+  public async fetchPublicAdmissionStatus(applicationNumber: string): Promise<PublicAdmissionStatus | null> {
+    const cleanId = sanitizeId(applicationNumber.trim().toUpperCase(), 'APP');
+    if (!cleanId) return null;
+    try {
+      const snap = await get(ref(rtdb, `public_admission_status/${cleanId}`));
+      if (!snap.exists()) return null;
+      return snap.val() as PublicAdmissionStatus;
+    } catch (error) {
+      handleDatabaseError(error, OperationType.GET, `public_admission_status/${cleanId}`);
+    }
+  }
+
+  public getAdmissionApplications(currentUser: UserProfile | null): AdmissionApplication[] {
+    if (!currentUser || currentUser.role !== 'ADMIN') return [];
+    return this.admissionApplications;
+  }
+
+  public async updateAdmissionApplicationStatus(
+    currentUser: UserProfile | null,
+    appId: string,
+    status: AdmissionApplicationStatus,
+    adminNote?: string,
+    admittedStudentId?: string
+  ): Promise<void> {
+    enforceAdmin(currentUser, 'update admission application status');
+    const cleanId = sanitizeId(appId);
+    const existing = this.admissionApplications.find((a) => a.id === cleanId);
+    if (!existing) throw new Error('Admission application not found.');
+
+    const cleanNote = adminNote ? clampStr(adminNote, 400) : undefined;
+    const cleanStudentId = admittedStudentId ? clampStr(admittedStudentId, 32) : undefined;
+
+    try {
+      await update(ref(rtdb), {
+        [`admissionApplications/${cleanId}/status`]: status,
+        [`admissionApplications/${cleanId}/adminNote`]: cleanNote || null,
+        [`admissionApplications/${cleanId}/admittedStudentId`]: cleanStudentId || existing.admittedStudentId || null,
+        [`admissionApplications/${cleanId}/updatedAt`]: serverTimestamp(),
+        [`public_admission_status/${existing.applicationNumber}`]: stripUndefined({
+          applicationNumber: existing.applicationNumber,
+          applicantName: existing.studentName,
+          applyingClass: existing.applyingClass,
+          electiveGroup: existing.electiveGroup,
+          status,
+          submittedAt: existing.submittedAt,
+          adminNote: cleanNote || undefined,
+          admittedStudentId: cleanStudentId || existing.admittedStudentId || undefined,
+          updatedAt: serverTimestamp(),
+        }),
+      });
+      await this.logAction(
+        currentUser,
+        'UPDATE_ADMISSION_APPLICATION',
+        existing.applicationNumber,
+        `Status set to ${status}${cleanStudentId ? ` (Admitted ID: ${cleanStudentId})` : ''}`
+      );
+    } catch (error) {
+      handleDatabaseError(error, OperationType.UPDATE, `admissionApplications/${cleanId}`);
+    }
+  }
+
+  public async deleteAdmissionApplication(currentUser: UserProfile | null, appId: string): Promise<void> {
+    enforceAdmin(currentUser, 'remove admission application record');
+    const cleanId = sanitizeId(appId);
+    const existing = this.admissionApplications.find((a) => a.id === cleanId);
+    try {
+      await update(ref(rtdb), {
+        [`admissionApplications/${cleanId}`]: null,
+        ...(existing ? { [`public_admission_status/${existing.applicationNumber}`]: null } : {}),
+      });
+      await this.logAction(currentUser, 'DELETE_ADMISSION_APPLICATION', cleanId, 'Removed admission application');
+    } catch (error) {
+      handleDatabaseError(error, OperationType.DELETE, `admissionApplications/${cleanId}`);
+    }
+  }
+
+  // --- ADMIN TEACHER ATTENDANCE METHODS ---
+  public getAllTeacherAttendance(currentUser: UserProfile | null): TeacherAttendance[] {
+    if (!currentUser || (currentUser.role !== 'ADMIN' && currentUser.role !== 'TEACHER')) return [];
+    return this.teacherAttendance;
+  }
+
+  public getTeacherAttendanceByDate(currentUser: UserProfile | null, date: string): TeacherAttendance[] {
+    if (!currentUser || (currentUser.role !== 'ADMIN' && currentUser.role !== 'TEACHER')) return [];
+    return this.teacherAttendance.filter((att) => att.date === date);
+  }
+
+  public async markTeacherAttendance(
+    currentUser: UserProfile | null,
+    input: {
+      teacherId: string;
+      date: string;
+      status: TeacherAttendanceStatus;
+      checkInTime?: string;
+      note?: string;
+    }
+  ): Promise<TeacherAttendance> {
+    enforceAdmin(currentUser, 'mark faculty teacher attendance');
+    const teacher = this.teachers.find((t) => t.id === input.teacherId);
+    if (!teacher) throw new Error('Selected teacher profile not found.');
+
+    const attId = sanitizeId(`tchatt-${teacher.id}-${input.date}`).slice(0, 96);
+    const markerUid = auth.currentUser?.uid || currentUser?.uid || 'admin';
+    const existing = this.teacherAttendance.find(
+      (att) => att.teacherId === teacher.id && att.date === input.date
+    );
+
+    const record: TeacherAttendance = {
+      id: existing ? existing.id : attId,
+      teacherId: teacher.id,
+      teacherName: teacher.name,
+      date: clampStr(input.date, 32),
+      status: input.status,
+      checkInTime: input.checkInTime ? clampStr(input.checkInTime, 16) : undefined,
+      note: input.note ? clampStr(input.note, 250) : undefined,
+      markedBy: clampStr(currentUser?.name || 'School Admin', 120),
+      markedByUid: markerUid,
+    };
+
+    try {
+      await set(
+        ref(rtdb, `teacherAttendance/${record.id}`),
+        stripUndefined({
+          ...record,
+          createdAt: existing ? undefined : serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        })
+      );
+      await this.logAction(
+        currentUser,
+        'MARK_TEACHER_ATTENDANCE',
+        `${teacher.name} (${input.date})`,
+        `Status: ${input.status}${record.note ? ` • ${record.note}` : ''}`
+      );
+      return record;
+    } catch (error) {
+      handleDatabaseError(error, OperationType.WRITE, `teacherAttendance/${record.id}`);
+    }
+  }
+
+  public async bulkMarkTeachersPresent(
+    currentUser: UserProfile | null,
+    date: string,
+    checkInTime = '07:50'
+  ): Promise<number> {
+    enforceAdmin(currentUser, 'bulk mark teacher attendance');
+    const markerUid = auth.currentUser?.uid || currentUser?.uid || 'admin';
+    const existingIds = new Set(
+      this.teacherAttendance.filter((a) => a.date === date).map((a) => a.teacherId)
+    );
+    const updates: Record<string, unknown> = {};
+    let count = 0;
+
+    this.teachers.forEach((tch) => {
+      if (existingIds.has(tch.id)) return;
+      const attId = sanitizeId(`tchatt-${tch.id}-${date}`).slice(0, 96);
+      updates[`teacherAttendance/${attId}`] = stripUndefined({
+        id: attId,
+        teacherId: tch.id,
+        teacherName: tch.name,
+        date,
+        status: 'Present',
+        checkInTime,
+        markedBy: clampStr(currentUser?.name || 'School Admin', 120),
+        markedByUid: markerUid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      count++;
+    });
+
+    if (count === 0) return 0;
+
+    try {
+      await update(ref(rtdb), updates);
+      await this.logAction(
+        currentUser,
+        'BULK_TEACHER_ATTENDANCE',
+        date,
+        `Marked ${count} unmarked teachers Present`
+      );
+      return count;
+    } catch (error) {
+      handleDatabaseError(error, OperationType.WRITE, 'teacherAttendance');
+    }
+  }
+
+  // --- ADMIN TEACHER ARRANGEMENTS (SUBSTITUTE DUTY) METHODS ---
+  public getAllTeacherArrangements(currentUser: UserProfile | null): TeacherArrangement[] {
+    if (!currentUser || (currentUser.role !== 'ADMIN' && currentUser.role !== 'TEACHER')) return [];
+    return this.teacherArrangements;
+  }
+
+  public getTeacherArrangementsByDate(currentUser: UserProfile | null, date: string): TeacherArrangement[] {
+    if (!currentUser || (currentUser.role !== 'ADMIN' && currentUser.role !== 'TEACHER')) return [];
+    return this.teacherArrangements.filter((a) => a.date === date);
+  }
+
+  public async saveTeacherArrangement(
+    currentUser: UserProfile | null,
+    input: Omit<TeacherArrangement, 'id' | 'createdBy' | 'createdAt'> & { id?: string }
+  ): Promise<TeacherArrangement> {
+    enforceAdmin(currentUser, 'manage teacher substitution arrangements');
+
+    if (input.absentTeacherId === input.substituteTeacherId) {
+      throw new Error('Substitute teacher must be different from the absent teacher.');
+    }
+
+    const arrId = input.id ? sanitizeId(input.id) : sanitizeId(`arr-${input.date}-${Date.now()}`);
+    const createdAt = new Date().toISOString().split('T')[0];
+
+    const record: TeacherArrangement = {
+      id: arrId,
+      date: clampStr(input.date, 32),
+      day: clampStr(input.day, 24),
+      periodLabel: clampStr(input.periodLabel, 48),
+      startTime: clampStr(input.startTime, 16),
+      endTime: clampStr(input.endTime, 16),
+      classSection: clampStr(input.classSection, 16),
+      subject: clampStr(input.subject, 80),
+      room: input.room ? clampStr(input.room, 48) : undefined,
+      absentTeacherId: clampStr(input.absentTeacherId, 128),
+      absentTeacherName: clampStr(input.absentTeacherName, 120),
+      substituteTeacherId: clampStr(input.substituteTeacherId, 128),
+      substituteTeacherName: clampStr(input.substituteTeacherName, 120),
+      instructions: input.instructions ? clampStr(input.instructions, 300) : undefined,
+      status: input.status || 'Assigned',
+      createdBy: clampStr(currentUser?.name || 'Admin', 120),
+      createdAt,
+    };
+
+    try {
+      await set(
+        ref(rtdb, `teacherArrangements/${arrId}`),
+        stripUndefined({
+          ...record,
+          updatedAt: serverTimestamp(),
+        })
+      );
+      await this.logAction(
+        currentUser,
+        input.id ? 'UPDATE_TEACHER_ARRANGEMENT' : 'CREATE_TEACHER_ARRANGEMENT',
+        `Class ${record.classSection} (${record.date})`,
+        `${record.substituteTeacherName} covering for ${record.absentTeacherName} • ${record.periodLabel} (${record.subject})`
+      );
+      return record;
+    } catch (error) {
+      handleDatabaseError(error, OperationType.WRITE, `teacherArrangements/${arrId}`);
+    }
+  }
+
+  public async updateTeacherArrangementStatus(
+    currentUser: UserProfile | null,
+    arrangementId: string,
+    status: TeacherArrangement['status']
+  ): Promise<void> {
+    enforceAdmin(currentUser, 'update teacher arrangement status');
+    const cleanId = sanitizeId(arrangementId);
+    try {
+      await update(ref(rtdb, `teacherArrangements/${cleanId}`), {
+        status,
+        updatedAt: serverTimestamp(),
+      });
+      await this.logAction(currentUser, 'UPDATE_ARRANGEMENT_STATUS', cleanId, `Status: ${status}`);
+    } catch (error) {
+      handleDatabaseError(error, OperationType.UPDATE, `teacherArrangements/${cleanId}`);
+    }
+  }
+
+  public async deleteTeacherArrangement(currentUser: UserProfile | null, arrangementId: string): Promise<void> {
+    enforceAdmin(currentUser, 'delete teacher arrangement');
+    const cleanId = sanitizeId(arrangementId);
+    try {
+      await remove(ref(rtdb, `teacherArrangements/${cleanId}`));
+      await this.logAction(currentUser, 'DELETE_TEACHER_ARRANGEMENT', cleanId, 'Removed arrangement duty');
+    } catch (error) {
+      handleDatabaseError(error, OperationType.DELETE, `teacherArrangements/${cleanId}`);
+    }
+  }
+
   // --- AUDIT LOGS METHODS ---
   public getAuditLogs(currentUser: UserProfile | null): AuditLog[] {
     enforceAdmin(currentUser, 'access administrative audit logs');
@@ -1814,12 +2269,14 @@ class SchoolDataStore {
         progress: null,
         timetables: null,
         attendance: null,
+        teacherAttendance: null,
+        teacherArrangements: null,
       });
       await this.logAction(
         currentUser,
         'RESET_DATABASE',
         'SCHOOL_REGISTRY',
-        'Cleared student, teacher, exam, timetable, and attendance records from Realtime Database'
+        'Cleared student, teacher, exam, timetable, attendance, and arrangement records from Realtime Database'
       );
     } catch (error) {
       handleDatabaseError(error, OperationType.DELETE, 'school_registry');

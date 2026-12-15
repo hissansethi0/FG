@@ -124,13 +124,34 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({ activeTab, setActive
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => navigate('home', 'scroll:admissions-section')}
-              className={navLinkClass(false)}
-            >
-              Admissions
-            </button>
+            <div className="relative group">
+              <button
+                type="button"
+                onClick={() => navigate('apply-admission')}
+                className={`${navLinkClass(activeTab === 'apply-admission')} inline-flex items-center gap-1`}
+              >
+                <span>Admissions</span>
+                <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+              </button>
+              <div className="invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-150 absolute left-0 top-full pt-1.5 w-60 z-50">
+                <div className="bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => navigate('apply-admission')}
+                    className="w-full text-left px-4 py-2.5 text-xs font-bold text-[#0A5C36] hover:bg-[#0A5C36]/8 transition-colors cursor-pointer"
+                  >
+                    Apply for Admission (Online)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('home', 'scroll:admissions-section')}
+                    className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-[#0A5C36]/8 hover:text-[#0A5C36] transition-colors cursor-pointer"
+                  >
+                    Admissions &amp; Campus Overview
+                  </button>
+                </div>
+              </div>
+            </div>
 
             <button
               type="button"
@@ -247,10 +268,17 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({ activeTab, setActive
           </button>
           <button
             type="button"
+            onClick={() => navigate('apply-admission')}
+            className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold text-[#0A5C36] bg-emerald-50/70 hover:bg-emerald-50 cursor-pointer"
+          >
+            Admissions — Apply Online (New Students)
+          </button>
+          <button
+            type="button"
             onClick={() => navigate('home', 'scroll:admissions-section')}
             className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-slate-800 hover:bg-emerald-50 hover:text-[#0A5C36] cursor-pointer"
           >
-            Admissions
+            Admissions &amp; Campus Heritage
           </button>
           <button
             type="button"

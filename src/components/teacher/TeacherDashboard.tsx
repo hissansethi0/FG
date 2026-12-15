@@ -2,10 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { store } from '../../lib/store';
 import { formatErrorMessage } from '../../lib/firebase';
-import { Student, Teacher, ClassSection, TeacherRemark, StudentAttendance } from '../../types';
+import { Student, Teacher, ClassSection, TeacherRemark, StudentAttendance, TeacherArrangement } from '../../types';
 import {
   Shield, BookOpen, Users, FileText, CheckCircle2, Plus, X,
-  ClipboardList, Search, Calendar, History, HelpCircle
+  ClipboardList, Search, Calendar, History, HelpCircle, ArrowRightLeft, Lock, Clock
 } from 'lucide-react';
 
 export const TeacherDashboard: React.FC = () => {
@@ -13,9 +13,12 @@ export const TeacherDashboard: React.FC = () => {
   const [assignedStudents, setAssignedStudents] = useState<Student[]>([]);
   const [teacherProfile, setTeacherProfile] = useState<Teacher | undefined>(undefined);
   const [selectedSection, setSelectedSection] = useState<string>('');
+  const [selectedAttendanceSection, setSelectedAttendanceSection] = useState<string>('');
+  const [classTeacherSections, setClassTeacherSections] = useState<ClassSection[]>([]);
+  const [arrangements, setArrangements] = useState<TeacherArrangement[]>([]);
   
   // Navigation tabs
-  const [activeTab, setActiveTab] = useState<'roster' | 'attendance' | 'diary'>('roster');
+  const [activeTab, setActiveTab] = useState<'roster' | 'attendance' | 'diary' | 'arrangements'>('roster');
 
   // Attendance states
   const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0]);
@@ -63,28 +66,42 @@ export const TeacherDashboard: React.FC = () => {
         setSelectedSection(effectiveClasses[0]);
       }
 
-      // 3. Fetch all classes for general diary selection
+      // 3. Fetch all classes & Class Teacher designations
       const allCls = store.getClassSections();
       setAllClasses(allCls);
       if (allCls.length > 0 && !selectedDiarySection) {
         setSelectedDiarySection(allCls[0].id);
       }
+
+      const ctSections = store.getClassTeacherSections(user);
+      setClassTeacherSections(ctSections);
+      if (ctSections.length > 0 && !ctSections.some((c) => c.id === selectedAttendanceSection)) {
+        setSelectedAttendanceSection(ctSections[0].id);
+      } else if (ctSections.length === 0 && selectedAttendanceSection) {
+        setSelectedAttendanceSection('');
+      }
+
+      // 4. Fetch teacher arrangements
+      setArrangements(store.getAllTeacherArrangements(user));
     };
 
     refresh();
     return store.subscribe(refresh);
-  }, [user, selectedSection, selectedDiarySection]);
+  }, [user, selectedSection, selectedDiarySection, selectedAttendanceSection]);
 
-  // Load attendance records whenever section or date changes
+  // Load attendance records whenever Class Teacher section or date changes
   useEffect(() => {
-    if (!user || !selectedSection) return;
+    if (!user || !selectedAttendanceSection) {
+      setAttendanceRecords([]);
+      return;
+    }
     const loadAttendance = () => {
-      const records = store.getAttendanceForClassAndDate(selectedSection, selectedDate);
+      const records = store.getAttendanceForClassAndDate(selectedAttendanceSection, selectedDate);
       setAttendanceRecords(records);
     };
     loadAttendance();
     return store.subscribe(loadAttendance);
-  }, [selectedSection, selectedDate, user]);
+  }, [selectedAttendanceSection, selectedDate, user]);
 
   // Load diary students when diary class section changes
   useEffect(() => {
@@ -202,8 +219,13 @@ export const TeacherDashboard: React.FC = () => {
     return null;
   }
 
-  // Attendance stats calculations
-  const totalStudentsInSection = assignedStudents.filter((s) => s.classSection === selectedSection).length;
+  const classTeacherSectionIds = classTeacherSections.map((c) => c.id);
+
+  // Attendance stats calculations (strictly for designated Class Teacher section)
+  const attendanceSectionStudents = selectedAttendanceSection
+    ? assignedStudents.filter((s) => s.classSection === selectedAttendanceSection)
+    : [];
+  const totalStudentsInSection = attendanceSectionStudents.length;
   const presentCount = attendanceRecords.filter((r) => r.status === 'Present').length;
   const lateCount = attendanceRecords.filter((r) => r.status === 'Late').length;
   const absentCount = attendanceRecords.filter((r) => r.status === 'Absent').length;
@@ -223,6 +245,19 @@ export const TeacherDashboard: React.FC = () => {
     s.studentId.toLowerCase().includes(diarySearchQuery.toLowerCase())
   );
 
+  // Substitute duties assigned to or covering for this teacher
+  const mySubstituteDuties = arrangements.filter(
+    (a) =>
+      (teacherProfile && a.substituteTeacherId === teacherProfile.id) ||
+      a.substituteTeacherName.toLowerCase() === (user.name || '').toLowerCase()
+  );
+  const myCoveredAbsences = arrangements.filter(
+    (a) =>
+      (teacherProfile && a.absentTeacherId === teacherProfile.id) ||
+      a.absentTeacherName.toLowerCase() === (user.name || '').toLowerCase()
+  );
+  const activeSubstituteCount = mySubstituteDuties.filter((a) => a.status === 'Assigned').length;
+
   return (
     <div className="space-y-8 animate-fade-in text-slate-900">
       {/* Faculty Info Banner */}
@@ -241,14 +276,34 @@ export const TeacherDashboard: React.FC = () => {
             </p>
           </div>
 
-          <div className="bg-white/10 border border-white/15 p-3.5 rounded-xl text-xs space-y-1.5 min-w-[220px]">
-            <span className="text-[10px] text-emerald-100/80 uppercase font-bold block tracking-wide">Your Assigned Classes:</span>
-            <div className="flex flex-wrap gap-1.5 font-bold">
-              {effectiveAssignedClasses.map((cls) => (
-                <span key={cls} className="bg-[#D4AF37]/20 text-[#F4E19C] px-2.5 py-0.5 rounded-md text-[10px] border border-[#D4AF37]/30">
-                  {cls}
-                </span>
-              ))}
+          <div className="bg-white/10 border border-white/15 p-3.5 rounded-xl text-xs space-y-2 min-w-[240px]">
+            <div>
+              <span className="text-[10px] text-emerald-100/80 uppercase font-bold block tracking-wide mb-1">
+                Assigned Teaching Classes:
+              </span>
+              <div className="flex flex-wrap gap-1.5 font-bold">
+                {effectiveAssignedClasses.map((cls) => (
+                  <span key={cls} className="bg-white/15 text-white px-2.5 py-0.5 rounded-md text-[10px] border border-white/20">
+                    {cls}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div>
+              <span className="text-[10px] text-emerald-100/80 uppercase font-bold block tracking-wide mb-1">
+                Class Teacher For (Attendance):
+              </span>
+              {classTeacherSectionIds.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5 font-bold">
+                  {classTeacherSectionIds.map((cls) => (
+                    <span key={cls} className="bg-[#D4AF37]/25 text-[#F4E19C] px-2.5 py-0.5 rounded-md text-[10px] border border-[#D4AF37]/40">
+                      Class {cls}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <span className="text-[11px] text-emerald-100/75">Subject Teacher Only</span>
+              )}
             </div>
           </div>
         </div>
@@ -272,8 +327,9 @@ export const TeacherDashboard: React.FC = () => {
       {/* Modern Dashboard Navigation Tabs */}
       <div className="flex border-b border-slate-200 bg-white px-2 rounded-t-xl overflow-x-auto">
         <button
+          type="button"
           onClick={() => setActiveTab('roster')}
-          className={`flex items-center gap-2 px-5 py-3.5 border-b-2 font-bold text-xs transition-all uppercase tracking-wider cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-2 px-4 sm:px-5 py-3.5 min-h-[44px] border-b-2 font-bold text-xs transition-all uppercase tracking-wider cursor-pointer whitespace-nowrap ${
             activeTab === 'roster'
               ? 'border-[#0A5C36] text-[#0A5C36] font-extrabold'
               : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -282,24 +338,43 @@ export const TeacherDashboard: React.FC = () => {
           <Users className="w-4 h-4" /> Class Roster
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab('attendance')}
-          className={`flex items-center gap-2 px-5 py-3.5 border-b-2 font-bold text-xs transition-all uppercase tracking-wider cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-2 px-4 sm:px-5 py-3.5 min-h-[44px] border-b-2 font-bold text-xs transition-all uppercase tracking-wider cursor-pointer whitespace-nowrap ${
             activeTab === 'attendance'
               ? 'border-[#0A5C36] text-[#0A5C36] font-extrabold'
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
           <ClipboardList className="w-4 h-4" /> Student Attendance
+          {classTeacherSectionIds.length === 0 && <Lock className="w-3 h-3 text-slate-400" />}
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab('diary')}
-          className={`flex items-center gap-2 px-5 py-3.5 border-b-2 font-bold text-xs transition-all uppercase tracking-wider cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-2 px-4 sm:px-5 py-3.5 min-h-[44px] border-b-2 font-bold text-xs transition-all uppercase tracking-wider cursor-pointer whitespace-nowrap ${
             activeTab === 'diary'
               ? 'border-[#0A5C36] text-[#0A5C36] font-extrabold'
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
           <BookOpen className="w-4 h-4" /> School Diary &amp; Remarks
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('arrangements')}
+          className={`flex items-center gap-2 px-4 sm:px-5 py-3.5 min-h-[44px] border-b-2 font-bold text-xs transition-all uppercase tracking-wider cursor-pointer whitespace-nowrap ${
+            activeTab === 'arrangements'
+              ? 'border-[#0A5C36] text-[#0A5C36] font-extrabold'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <ArrowRightLeft className="w-4 h-4" /> My Arrangements
+          {activeSubstituteCount > 0 && (
+            <span className="px-1.5 py-0.5 rounded bg-[#D4AF37] text-[#072B1B] font-mono text-[10px] font-extrabold tabular-nums">
+              {activeSubstituteCount}
+            </span>
+          )}
         </button>
       </div>
 
@@ -337,7 +412,7 @@ export const TeacherDashboard: React.FC = () => {
               </h2>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-[#0A5C36] text-white uppercase text-[10px] tracking-wider border-b border-[#074227]">
                   <tr>
@@ -376,6 +451,7 @@ export const TeacherDashboard: React.FC = () => {
                         </td>
                         <td className="p-3.5 text-right">
                           <button
+                            type="button"
                             onClick={() => handleOpenRemark(st)}
                             className="px-3.5 py-1.5 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold text-xs rounded-lg shadow-xs flex items-center gap-1 ml-auto transition-all cursor-pointer"
                           >
@@ -394,13 +470,93 @@ export const TeacherDashboard: React.FC = () => {
                 </tbody>
               </table>
             </div>
+
+            {/* Mobile Roster Cards */}
+            <div className="md:hidden divide-y divide-slate-200">
+              {filteredRosterStudents.length > 0 ? (
+                filteredRosterStudents.map((st) => (
+                  <div key={st.id} className="p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <img src={st.photoUrl} alt={st.name} className="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0" referrerPolicy="no-referrer" />
+                        <div className="min-w-0">
+                          <div className="font-bold text-slate-900 text-sm truncate">{st.name}</div>
+                          <div className="font-mono text-[11px] font-bold text-[#0A5C36] tabular-nums">
+                            ID: {st.studentId} • Roll #{st.rollNumber}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="shrink-0 px-2 py-0.5 rounded-md font-bold text-[10px] bg-amber-50 text-amber-800 border border-amber-200">
+                        {st.academicProgress}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-xs text-slate-600">
+                      <span className="truncate">Guardian: <strong className="text-slate-800">{st.guardianName}</strong></span>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenRemark(st)}
+                        className="min-h-[38px] px-3 py-1.5 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold text-xs rounded-lg inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                      >
+                        <FileText className="w-3.5 h-3.5" /> Remark
+                      </button>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="p-8 text-center text-xs text-slate-500">
+                  No assigned students found for Class Section {selectedSection}.
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
 
-      {/* 2. STUDENT ATTENDANCE PORTAL */}
+      {/* 2. STUDENT ATTENDANCE PORTAL (CLASS TEACHERS ONLY) */}
       {activeTab === 'attendance' && (
         <div className="space-y-6">
+          {classTeacherSectionIds.length === 0 ? (
+            <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5">
+              <div className="flex flex-col sm:flex-row items-start gap-4">
+                <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+                  <Lock className="w-6 h-6" />
+                </div>
+                <div className="space-y-1.5">
+                  <h2 className="font-display text-lg font-extrabold text-slate-900">
+                    Only Designated Class Teachers Can Mark Student Attendance
+                  </h2>
+                  <p className="text-xs text-slate-600 leading-relaxed max-w-2xl">
+                    Your account is currently assigned as a subject teacher and is not designated as the Class Teacher of any section. Only the official Class Teacher of a section is authorized to mark daily student attendance. Contact the School Administrator if you should be designated Class Teacher for a section.
+                  </p>
+                </div>
+              </div>
+
+              {effectiveAssignedClasses.length > 0 && (
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5">
+                  <div className="text-xs font-bold text-slate-700">
+                    Designated Class Teachers for Your Teaching Sections:
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    {effectiveAssignedClasses.map((clsId) => {
+                      const sec = allClasses.find((c) => c.id === clsId);
+                      return (
+                        <div
+                          key={clsId}
+                          className="bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 flex items-center justify-between text-xs"
+                        >
+                          <span className="font-mono font-bold text-[#0A5C36]">Class {clsId}</span>
+                          <span className="font-semibold text-slate-700 truncate ml-2">
+                            {sec?.classTeacherName || 'Unassigned'}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
           {/* Class, Date Filters and Attendance Stats */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Filter controls card */}
@@ -409,13 +565,13 @@ export const TeacherDashboard: React.FC = () => {
               
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1">Select Class Section</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Your Class Teacher Section</label>
                   <select
-                    value={selectedSection}
-                    onChange={(e) => setSelectedSection(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 text-slate-900 rounded-xl text-xs font-bold focus:outline-hidden focus:bg-white focus:border-[#0A5C36]"
+                    value={selectedAttendanceSection}
+                    onChange={(e) => setSelectedAttendanceSection(e.target.value)}
+                    className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-300 text-slate-900 rounded-xl text-xs font-bold focus:outline-hidden focus:bg-white focus:border-[#0A5C36]"
                   >
-                    {effectiveAssignedClasses.map((cls) => (
+                    {classTeacherSectionIds.map((cls) => (
                       <option key={cls} value={cls}>Class Section {cls}</option>
                     ))}
                   </select>
@@ -424,12 +580,12 @@ export const TeacherDashboard: React.FC = () => {
                 <div>
                   <label className="block text-xs font-bold text-slate-600 mb-1">Select Attendance Date</label>
                   <div className="relative">
-                    <Calendar className="absolute left-3 top-2.5 w-4 h-4 text-[#0A5C36] pointer-events-none" />
+                    <Calendar className="absolute left-3 top-3 w-4 h-4 text-[#0A5C36] pointer-events-none" />
                     <input
                       type="date"
                       value={selectedDate}
                       onChange={(e) => setSelectedDate(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:outline-hidden focus:bg-white focus:border-[#0A5C36]"
+                      className="w-full min-h-[40px] pl-9 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:outline-hidden focus:bg-white focus:border-[#0A5C36]"
                     />
                   </div>
                 </div>
@@ -437,24 +593,26 @@ export const TeacherDashboard: React.FC = () => {
 
               <div className="p-3.5 bg-emerald-50/70 text-slate-700 rounded-xl border border-emerald-200 text-[11px] space-y-1">
                 <span className="font-bold flex items-center gap-1 text-[#0A5C36]">
-                  <Shield className="w-3.5 h-3.5" /> Class Teacher Authority
+                  <Shield className="w-3.5 h-3.5" /> Designated Class Teacher Authority
                 </span>
-                <span className="font-normal text-slate-600 block">You are authorized to view and mark daily attendance for students enrolled in your assigned sections.</span>
+                <span className="font-normal text-slate-600 block">
+                  You are the designated Class Teacher for {classTeacherSectionIds.map((id) => `Class ${id}`).join(', ')} and are authorized to mark daily student attendance.
+                </span>
               </div>
             </div>
 
             {/* Quick Stats Metric Cards */}
             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs md:col-span-2 flex flex-col justify-between space-y-4">
-              <div className="flex justify-between items-start">
+              <div className="flex flex-wrap justify-between items-start gap-2">
                 <div>
                   <span className="text-[10px] text-slate-500 uppercase font-black block tracking-wider">Attendance Rate</span>
                   <div className="flex items-baseline gap-2 mt-1">
-                    <span className="font-display text-4xl font-extrabold text-[#0A5C36]">{attendanceRate}%</span>
-                    <span className="text-xs text-slate-500">for Class {selectedSection}</span>
+                    <span className="font-display text-4xl font-extrabold text-[#0A5C36] tabular-nums">{attendanceRate}%</span>
+                    <span className="text-xs text-slate-500">for Class {selectedAttendanceSection}</span>
                   </div>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs font-bold text-[#0A5C36] bg-emerald-50 px-3 py-1 rounded-md border border-emerald-200">
+                  <span className="text-xs font-bold text-[#0A5C36] bg-emerald-50 px-3 py-1 rounded-md border border-emerald-200 font-mono tabular-nums">
                     Date: {selectedDate}
                   </span>
                 </div>
@@ -472,23 +630,23 @@ export const TeacherDashboard: React.FC = () => {
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2">
                 <div className="bg-slate-50 border border-slate-200 p-3 rounded-xl text-center">
                   <div className="text-[10px] font-bold text-slate-500 uppercase">Enrolled</div>
-                  <div className="text-lg font-extrabold text-slate-900 mt-0.5">{totalStudentsInSection}</div>
+                  <div className="text-lg font-extrabold text-slate-900 tabular-nums mt-0.5">{totalStudentsInSection}</div>
                 </div>
                 <div className="bg-emerald-50 border border-emerald-200 p-3 rounded-xl text-center">
                   <div className="text-[10px] font-bold text-[#0A5C36] uppercase">Present</div>
-                  <div className="text-lg font-extrabold text-[#0A5C36] mt-0.5">{presentCount}</div>
+                  <div className="text-lg font-extrabold text-[#0A5C36] tabular-nums mt-0.5">{presentCount}</div>
                 </div>
                 <div className="bg-amber-50 border border-amber-200 p-3 rounded-xl text-center">
                   <div className="text-[10px] font-bold text-amber-700 uppercase">Late</div>
-                  <div className="text-lg font-extrabold text-amber-700 mt-0.5">{lateCount}</div>
+                  <div className="text-lg font-extrabold text-amber-700 tabular-nums mt-0.5">{lateCount}</div>
                 </div>
                 <div className="bg-rose-50 border border-rose-200 p-3 rounded-xl text-center">
                   <div className="text-[10px] font-bold text-rose-700 uppercase">Absent</div>
-                  <div className="text-lg font-extrabold text-rose-700 mt-0.5">{absentCount}</div>
+                  <div className="text-lg font-extrabold text-rose-700 tabular-nums mt-0.5">{absentCount}</div>
                 </div>
-                <div className="bg-sky-50 border border-sky-200 p-3 rounded-xl text-center">
+                <div className="bg-sky-50 border border-sky-200 p-3 rounded-xl text-center col-span-2 sm:col-span-1">
                   <div className="text-[10px] font-bold text-sky-700 uppercase">Leave</div>
-                  <div className="text-lg font-extrabold text-sky-700 mt-0.5">{leaveCount}</div>
+                  <div className="text-lg font-extrabold text-sky-700 tabular-nums mt-0.5">{leaveCount}</div>
                 </div>
               </div>
             </div>
@@ -496,18 +654,18 @@ export const TeacherDashboard: React.FC = () => {
 
           {/* Attendance sheet roster */}
           <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-            <div className="flex justify-between items-center px-6 py-4 border-b border-slate-200">
-              <h3 className="font-display font-bold text-slate-900 text-sm">Attendance Register: Class {selectedSection}</h3>
+            <div className="flex flex-wrap justify-between items-center gap-2 px-6 py-4 border-b border-slate-200">
+              <h3 className="font-display font-bold text-slate-900 text-sm">Attendance Register: Class {selectedAttendanceSection}</h3>
               <span className="text-[11px] font-bold text-slate-500">
                 {unmarkedCount === 0 ? (
                   <span className="text-[#0A5C36] flex items-center gap-1 font-semibold"><CheckCircle2 className="w-3.5 h-3.5" /> All attendance completed</span>
                 ) : (
-                  <span className="font-semibold text-amber-700">⚠️ {unmarkedCount} students unmarked for this date</span>
+                  <span className="font-semibold text-amber-700">{unmarkedCount} students unmarked for this date</span>
                 )}
               </span>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-[#0A5C36] text-white uppercase text-[10px] tracking-wider border-b border-[#074227]">
                   <tr>
@@ -519,8 +677,8 @@ export const TeacherDashboard: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {filteredRosterStudents.length > 0 ? (
-                    filteredRosterStudents.map((st) => {
+                  {attendanceSectionStudents.length > 0 ? (
+                    attendanceSectionStudents.map((st) => {
                       const record = attendanceRecords.find((r) => r.studentId === st.studentId);
                       const currentStatus = record?.status;
 
@@ -551,47 +709,27 @@ export const TeacherDashboard: React.FC = () => {
                             )}
                           </td>
                           <td className="p-3.5">
-                            <div className="flex justify-center gap-1.5 max-w-[320px] mx-auto">
-                              <button
-                                onClick={() => handleMarkAttendance(st.studentId, 'Present')}
-                                className={`px-3 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
-                                  currentStatus === 'Present'
-                                    ? 'bg-[#0A5C36] text-white shadow-xs'
-                                    : 'bg-slate-50 hover:bg-emerald-50 text-slate-700 border border-slate-200'
-                                }`}
-                              >
-                                Present
-                              </button>
-                              <button
-                                onClick={() => handleMarkAttendance(st.studentId, 'Late')}
-                                className={`px-3 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
-                                  currentStatus === 'Late'
-                                    ? 'bg-[#D4AF37] text-[#072B1B] shadow-xs'
-                                    : 'bg-slate-50 hover:bg-amber-50 text-slate-700 border border-slate-200'
-                                }`}
-                              >
-                                Late
-                              </button>
-                              <button
-                                onClick={() => handleMarkAttendance(st.studentId, 'Absent')}
-                                className={`px-3 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
-                                  currentStatus === 'Absent'
-                                    ? 'bg-rose-600 text-white shadow-xs'
-                                    : 'bg-slate-50 hover:bg-rose-50 text-slate-700 border border-slate-200'
-                                }`}
-                              >
-                                Absent
-                              </button>
-                              <button
-                                onClick={() => handleMarkAttendance(st.studentId, 'Leave')}
-                                className={`px-3 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
-                                  currentStatus === 'Leave'
-                                    ? 'bg-sky-600 text-white shadow-xs'
-                                    : 'bg-slate-50 hover:bg-sky-50 text-slate-700 border border-slate-200'
-                                }`}
-                              >
-                                Leave
-                              </button>
+                            <div className="flex justify-center gap-1.5 max-w-[340px] mx-auto">
+                              {(['Present', 'Late', 'Absent', 'Leave'] as const).map((statusOption) => (
+                                <button
+                                  key={statusOption}
+                                  type="button"
+                                  onClick={() => handleMarkAttendance(st.studentId, statusOption)}
+                                  className={`min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                                    currentStatus === statusOption
+                                      ? statusOption === 'Present'
+                                        ? 'bg-[#0A5C36] text-white shadow-xs'
+                                        : statusOption === 'Late'
+                                        ? 'bg-[#D4AF37] text-[#072B1B] shadow-xs'
+                                        : statusOption === 'Absent'
+                                        ? 'bg-rose-600 text-white shadow-xs'
+                                        : 'bg-sky-600 text-white shadow-xs'
+                                      : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200'
+                                  }`}
+                                >
+                                  {statusOption}
+                                </button>
+                              ))}
                             </div>
                           </td>
                         </tr>
@@ -607,7 +745,75 @@ export const TeacherDashboard: React.FC = () => {
                 </tbody>
               </table>
             </div>
+
+            {/* Mobile Attendance Cards */}
+            <div className="md:hidden divide-y divide-slate-200">
+              {attendanceSectionStudents.length > 0 ? (
+                attendanceSectionStudents.map((st) => {
+                  const record = attendanceRecords.find((r) => r.studentId === st.studentId);
+                  const currentStatus = record?.status;
+                  return (
+                    <div key={st.id} className="p-4 space-y-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <img src={st.photoUrl} alt={st.name} className="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0" referrerPolicy="no-referrer" />
+                          <div className="min-w-0">
+                            <div className="font-bold text-slate-900 text-sm truncate">{st.name}</div>
+                            <div className="font-mono text-[11px] font-bold text-[#0A5C36] tabular-nums">
+                              ID: {st.studentId} • Roll #{st.rollNumber}
+                            </div>
+                          </div>
+                        </div>
+                        {currentStatus ? (
+                          <span className={`shrink-0 px-2.5 py-0.5 rounded-md font-bold text-[10px] border ${
+                            currentStatus === 'Present' ? 'bg-emerald-50 text-[#0A5C36] border-emerald-200' :
+                            currentStatus === 'Late' ? 'bg-amber-50 text-amber-700 border-amber-200' :
+                            currentStatus === 'Absent' ? 'bg-rose-50 text-rose-700 border-rose-200' :
+                            'bg-sky-50 text-sky-700 border-sky-200'
+                          }`}>
+                            {currentStatus}
+                          </span>
+                        ) : (
+                          <span className="shrink-0 px-2.5 py-0.5 rounded-md font-bold text-[10px] bg-slate-100 text-slate-500 border border-slate-200">
+                            Unmarked
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {(['Present', 'Late', 'Absent', 'Leave'] as const).map((statusOption) => (
+                          <button
+                            key={statusOption}
+                            type="button"
+                            onClick={() => handleMarkAttendance(st.studentId, statusOption)}
+                            className={`min-h-[40px] px-2 py-2 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                              currentStatus === statusOption
+                                ? statusOption === 'Present'
+                                  ? 'bg-[#0A5C36] text-white shadow-xs'
+                                  : statusOption === 'Late'
+                                  ? 'bg-[#D4AF37] text-[#072B1B] shadow-xs'
+                                  : statusOption === 'Absent'
+                                  ? 'bg-rose-600 text-white shadow-xs'
+                                  : 'bg-sky-600 text-white shadow-xs'
+                                : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200'
+                            }`}
+                          >
+                            {statusOption}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="p-8 text-center text-xs text-slate-500">
+                  No students found for this class section.
+                </div>
+              )}
+            </div>
           </div>
+            </>
+          )}
         </div>
       )}
 
@@ -677,7 +883,7 @@ export const TeacherDashboard: React.FC = () => {
                 )}
               </div>
 
-              <div className="overflow-x-auto">
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-[#0A5C36] text-white uppercase text-[10px] tracking-wider border-b border-[#074227]">
                     <tr>
@@ -713,6 +919,7 @@ export const TeacherDashboard: React.FC = () => {
                           <td className="p-3.5 text-right">
                             <div className="flex justify-end gap-1.5">
                               <button
+                                type="button"
                                 onClick={() => setViewingHistoryStudent(st)}
                                 className="px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-[11px] rounded-lg flex items-center gap-1 border border-slate-200 cursor-pointer"
                                 title="View Diary History"
@@ -720,6 +927,7 @@ export const TeacherDashboard: React.FC = () => {
                                 <History className="w-3.5 h-3.5 text-[#0A5C36]" /> History
                               </button>
                               <button
+                                type="button"
                                 onClick={() => handleOpenRemark(st)}
                                 className="px-2.5 py-1.5 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold text-[11px] rounded-lg flex items-center gap-1 cursor-pointer shadow-xs"
                                 title="Write Diary Entry"
@@ -739,6 +947,50 @@ export const TeacherDashboard: React.FC = () => {
                     )}
                   </tbody>
                 </table>
+              </div>
+
+              {/* Mobile Diary Student Cards */}
+              <div className="md:hidden divide-y divide-slate-200">
+                {filteredDiaryStudents.length > 0 ? (
+                  filteredDiaryStudents.map((st) => (
+                    <div key={st.id} className={`p-4 space-y-3 ${viewingHistoryStudent?.id === st.id ? 'bg-emerald-50/40' : ''}`}>
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <img src={st.photoUrl} alt={st.name} className="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0" referrerPolicy="no-referrer" />
+                          <div className="min-w-0">
+                            <div className="font-bold text-slate-900 text-sm truncate">{st.name}</div>
+                            <div className="font-mono text-[11px] font-bold text-[#0A5C36] tabular-nums">
+                              ID: {st.studentId} • Roll #{st.rollNumber}
+                            </div>
+                          </div>
+                        </div>
+                        <span className="shrink-0 text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-md">
+                          {st.academicProgress}
+                        </span>
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setViewingHistoryStudent(st)}
+                          className="flex-1 min-h-[38px] px-3 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs rounded-lg inline-flex items-center justify-center gap-1.5 border border-slate-200 cursor-pointer"
+                        >
+                          <History className="w-3.5 h-3.5 text-[#0A5C36]" /> History
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenRemark(st)}
+                          className="flex-1 min-h-[38px] px-3 py-1.5 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold text-xs rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" /> Write
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="p-8 text-center text-xs text-slate-500">
+                    No students matched your search criteria.
+                  </div>
+                )}
               </div>
             </div>
 
@@ -791,6 +1043,99 @@ export const TeacherDashboard: React.FC = () => {
               )}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* 4. MY SUBSTITUTE ARRANGEMENTS TAB */}
+      {activeTab === 'arrangements' && (
+        <div className="space-y-6">
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+              <div>
+                <h2 className="font-display font-bold text-slate-900 text-base flex items-center gap-2">
+                  <ArrowRightLeft className="w-4 h-4 text-[#0A5C36]" />
+                  Substitute Periods Assigned to You ({mySubstituteDuties.length})
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Relief and substitute coverage classes assigned by the School Administrator.
+                </p>
+              </div>
+            </div>
+
+            {mySubstituteDuties.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-slate-200">
+                No substitute arrangement duties are currently assigned to you.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {mySubstituteDuties.map((arr) => (
+                  <div
+                    key={arr.id}
+                    className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-bold text-[#0A5C36] bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200 tabular-nums">
+                        {arr.date} ({arr.day})
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                          arr.status === 'Completed'
+                            ? 'bg-emerald-50 text-[#0A5C36] border-emerald-200'
+                            : arr.status === 'Cancelled'
+                            ? 'bg-slate-100 text-slate-500 border-slate-200'
+                            : 'bg-amber-50 text-amber-800 border-amber-200'
+                        }`}
+                      >
+                        {arr.status}
+                      </span>
+                    </div>
+                    <div className="font-bold text-slate-900 text-sm">
+                      Class {arr.classSection} — {arr.subject}
+                    </div>
+                    <div className="text-xs text-slate-600 flex flex-wrap items-center gap-3 font-mono tabular-nums">
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5 text-[#0A5C36]" />
+                        {arr.periodLabel} ({arr.startTime} – {arr.endTime})
+                      </span>
+                      {arr.room && <span>{arr.room}</span>}
+                    </div>
+                    <div className="text-xs text-slate-600">
+                      Covering for: <strong className="text-slate-900">{arr.absentTeacherName}</strong>
+                    </div>
+                    {arr.instructions && (
+                      <div className="text-xs text-slate-600 bg-white px-3 py-2 rounded-lg border border-slate-200">
+                        Instructions: {arr.instructions}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {myCoveredAbsences.length > 0 && (
+            <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-3">
+              <h3 className="font-display font-bold text-slate-900 text-sm">
+                Periods Covered on Your Behalf ({myCoveredAbsences.length})
+              </h3>
+              <div className="divide-y divide-slate-200 text-xs">
+                {myCoveredAbsences.map((arr) => (
+                  <div key={arr.id} className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                    <div>
+                      <span className="font-mono font-bold text-slate-700 tabular-nums">{arr.date}</span>
+                      <span className="mx-1.5 text-slate-400">•</span>
+                      <span className="font-bold text-slate-900">
+                        Class {arr.classSection} ({arr.subject}, {arr.periodLabel})
+                      </span>
+                    </div>
+                    <div className="text-[#0A5C36] font-semibold">
+                      Covered by: {arr.substituteTeacherName}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
