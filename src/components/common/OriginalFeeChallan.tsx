@@ -1,10 +1,11 @@
 import React from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { FeeChallan } from '../../types';
+import { FeeChallan, FeePayment } from '../../types';
 import { FgeiCrestBadge } from './FgeiCrestBadge';
 
 interface OriginalFeeChallanProps {
   challan: FeeChallan;
+  payment?: FeePayment;
 }
 
 const ONES = [
@@ -107,49 +108,68 @@ function formatClassWord(classSection: string): string {
   return `${word} - ${parts[1].trim()}`;
 }
 
-function deterministicDigits(seed: string, length: number): string {
-  let h1 = 2166136261;
-  let h2 = 3735928559;
-  for (let i = 0; i < seed.length; i++) {
-    const ch = seed.charCodeAt(i);
-    h1 ^= ch;
-    h1 = Math.imul(h1, 16777619);
-    h2 ^= ch + i;
-    h2 = Math.imul(h2, 2246822519);
-  }
-  let out = '';
-  let state = (h1 >>> 0).toString() + (h2 >>> 0).toString();
-  while (out.length < length) {
-    h1 = Math.imul(h1 ^ 0x9e3779b9, 16777619);
-    state += String(Math.abs(h1 >>> 0));
-    out = state.replace(/\D/g, '');
-  }
-  return out.slice(0, length);
-}
+export function getChallanPaymentIdentifiers(challanNumber: string, studentId: string, billingMonth: string) {
+  const deterministicDigits = (seed: string, length: number): string => {
+    let h1 = 2166136261;
+    let h2 = 3735928559;
+    for (let i = 0; i < seed.length; i++) {
+      const ch = seed.charCodeAt(i);
+      h1 ^= ch;
+      h1 = Math.imul(h1, 16777619);
+      h2 ^= ch + i;
+      h2 = Math.imul(h2, 2246822519);
+    }
+    let out = '';
+    let state = (h1 >>> 0).toString() + (h2 >>> 0).toString();
+    while (out.length < length) {
+      h1 = Math.imul(h1 ^ 0x9e3779b9, 16777619);
+      state += String(Math.abs(h1 >>> 0));
+      out = state.replace(/\D/g, '');
+    }
+    return out.slice(0, length);
+  };
 
-export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan }) => {
-  const consumerNumber = deterministicDigits(`CON:${challan.studentId}:${challan.billingMonth}`, 11);
-  const challanNo20 = deterministicDigits(`CH:${challan.challanNumber}:${challan.studentId}`, 20);
+  const consumerNumber = deterministicDigits(`CON:${studentId}:${billingMonth}`, 11);
+  const challanNo20 = deterministicDigits(`CH:${challanNumber}:${studentId}`, 20);
   const askariAppId = `474024${consumerNumber}`;
   const oneLinkPsid = `111787${askariAppId}`;
 
-  const payableAmount = challan.balanceDue > 0 ? challan.balanceDue : challan.netPayable;
-  const formattedDue = formatDueDateDmy(challan.dueDate);
-  const formattedClass = formatClassWord(challan.classSection);
-  const amountWords = numberToRupeesWords(payableAmount);
+  return { consumerNumber, challanNo20, askariAppId, oneLinkPsid };
+}
 
-  const qrPayload = JSON.stringify({
-    school: 'FG PUBLIC SCHOOL (BOYS) KHYBER ROAD PESHAWAR CANTT',
-    challan: challan.challanNumber,
-    challanNo: challanNo20,
-    consumer: consumerNumber,
-    psid: oneLinkPsid,
-    studentId: challan.studentId,
-    student: challan.studentName,
-    month: challan.billingLabel,
-    payable: payableAmount,
-    status: challan.status,
-  });
+export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan, payment }) => {
+  const { consumerNumber, challanNo20, askariAppId, oneLinkPsid } = getChallanPaymentIdentifiers(
+    challan.challanNumber,
+    challan.studentId,
+    challan.billingMonth
+  );
+
+  const isPaid = challan.status === 'Paid';
+  const isPartial = challan.status === 'Partial';
+  const isWaived = challan.status === 'Waived';
+
+  const displayAmount = isPaid
+    ? payment?.amountPaid || (challan.paidAmount > 0 ? challan.paidAmount : challan.netPayable)
+    : challan.balanceDue > 0
+    ? challan.balanceDue
+    : challan.netPayable;
+
+  const formattedDue = formatDueDateDmy(challan.dueDate);
+  const paidDateRaw = payment?.paymentDate || challan.lastPaymentDate || '';
+  const formattedPaidDate = paidDateRaw ? formatDueDateDmy(paidDateRaw) : '';
+  const receiptNumber = payment?.receiptNumber || challan.lastReceiptNumber || '';
+  const paymentMethod = payment?.paymentMethod || challan.lastPaymentMethod || '';
+  const paymentRef = payment?.referenceNumber || challan.lastPaymentReference || '';
+  const formattedClass = formatClassWord(challan.classSection);
+  const amountWords = numberToRupeesWords(displayAmount);
+
+  const verifyOrigin =
+    typeof window !== 'undefined' &&
+    window.location?.origin &&
+    !window.location.origin.startsWith('file:')
+      ? window.location.origin
+      : 'https://fgpbs.netlify.app';
+  const qrVerifyUrl = `${verifyOrigin}/?verifyChallan=${encodeURIComponent(challan.challanNumber)}`;
 
   const copies: Array<'BANK COPY' | 'STUDENT COPY' | 'INSTITUTION COPY'> = [
     'BANK COPY',
@@ -178,6 +198,8 @@ export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan 
                   >
                     {rowIdx === 0
                       ? `6365${consumerNumber.slice(0, 6)}${challanNo20.slice(-6)}`
+                      : isPaid && rowIdx === 3
+                      ? `PAID • ${challan.challanNumber}`
                       : challanNo20}
                   </div>
                 ))}
@@ -214,7 +236,7 @@ export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan 
                 <div className="flex flex-col items-center shrink-0">
                   <div className="p-0.5 bg-white border border-[#e2e8f0]">
                     <QRCodeSVG
-                      value={qrPayload}
+                      value={qrVerifyUrl}
                       size={56}
                       level="M"
                       bgColor="#ffffff"
@@ -301,20 +323,44 @@ export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan 
                   </tr>
                   <tr>
                     <td className="border border-[#334155] px-1.5 py-1 font-bold text-black">
-                      Due Date
+                      {isPaid ? 'Paid Date' : 'Due Date'}
                     </td>
-                    <td className="border border-[#334155] px-1.5 py-1 font-bold font-mono text-[#DC2626]">
-                      {formattedDue}
+                    <td
+                      className={`border border-[#334155] px-1.5 py-1 font-bold font-mono ${
+                        isPaid ? 'text-[#047857]' : 'text-[#DC2626]'
+                      }`}
+                    >
+                      {isPaid ? formattedPaidDate || formattedDue : formattedDue}
                     </td>
                   </tr>
                   <tr>
                     <td className="border border-[#334155] px-1.5 py-1 font-bold text-black">
-                      Payable
+                      {isPaid ? 'Paid Amount' : 'Payable'}
                     </td>
                     <td className="border border-[#334155] px-1.5 py-1 font-extrabold font-mono text-black tabular-nums">
-                      Rs. {payableAmount.toLocaleString('en-PK')}/-
+                      Rs. {displayAmount.toLocaleString('en-PK')}/-
                     </td>
                   </tr>
+                  {(isPaid || isPartial || isWaived) && (
+                    <tr>
+                      <td className="border border-[#334155] px-1.5 py-1 font-bold text-black">
+                        Status
+                      </td>
+                      <td className="border border-[#334155] px-1.5 py-1 font-extrabold font-mono uppercase">
+                        {isPaid ? (
+                          <span className="text-[#047857]">
+                            PAID{receiptNumber ? ` (${receiptNumber})` : ''}
+                          </span>
+                        ) : isPartial ? (
+                          <span className="text-[#0369A1]">
+                            PARTIAL • PAID Rs. {challan.paidAmount.toLocaleString('en-PK')}/-
+                          </span>
+                        ) : (
+                          <span className="text-[#475569]">WAIVED</span>
+                        )}
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
 
@@ -328,11 +374,27 @@ export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan 
                 <span className="font-bold">In Words:</span> {amountWords}
               </p>
 
-              {/* Spacer + Bank Stamp + Signature Footer */}
-              <div className="mt-auto pt-10 space-y-4">
-                <div className="w-11 h-11 rounded-full border border-dashed border-[#94a3b8] flex items-center justify-center text-[6px] text-[#94a3b8] text-center mx-auto">
-                  Bank Stamp
-                </div>
+              {/* Spacer + Official Paid / Bank Stamp + Signature Footer */}
+              <div className="mt-auto pt-8 space-y-4">
+                {isPaid ? (
+                  <div className="w-16 h-16 rounded-full border-2 border-[#047857] bg-[#ECFDF5] flex flex-col items-center justify-center text-center mx-auto -rotate-12 shadow-xs">
+                    <span className="text-[9px] font-black tracking-widest text-[#047857] uppercase leading-none">
+                      PAID
+                    </span>
+                    <span className="text-[5.5px] font-bold text-[#065F46] uppercase mt-0.5 leading-tight">
+                      FGEI VERIFIED
+                    </span>
+                    {formattedPaidDate && (
+                      <span className="text-[5.5px] font-mono font-bold text-[#047857] mt-0.5 leading-none">
+                        {formattedPaidDate}
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <div className="w-11 h-11 rounded-full border border-dashed border-[#94a3b8] flex items-center justify-center text-[6px] text-[#94a3b8] text-center mx-auto">
+                    Bank Stamp
+                  </div>
+                )}
 
                 <div className="flex justify-between gap-3 pt-1">
                   <div className="flex-1 border-t border-[#334155] pt-0.5 text-center text-[6.5px] font-bold uppercase text-black">
@@ -347,28 +409,65 @@ export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan 
           </div>
         ))}
 
-        {/* Column 4: PAYMENT INSTRUCTIONS */}
+        {/* Column 4: PAYMENT INSTRUCTIONS / PAID VERIFICATION */}
         <div className="p-3 flex flex-col bg-white">
           <div className="flex items-start gap-2 mb-2">
             <FgeiCrestBadge className="w-8 h-8 shrink-0" />
             <div className="flex-1 text-center leading-tight">
               <div className="text-[9.5px] font-extrabold text-black uppercase tracking-tight">
-                HOW TO PAY YOUR FEE
+                {isPaid ? 'OFFICIAL FEE PAID SLIP' : 'HOW TO PAY YOUR FEE'}
               </div>
               <div className="text-[8px] font-semibold text-[#334155] mt-0.5">
-                Step-by-Step Guide
+                {isPaid ? 'Verified Payment Confirmation' : 'Step-by-Step Guide'}
               </div>
             </div>
           </div>
 
           <div className="relative flex items-center justify-center my-1.5">
             <div className="absolute inset-x-0 top-1/2 border-t border-[#1e293b]" />
-            <span className="relative z-10 bg-black text-white font-extrabold text-[8px] tracking-wider uppercase px-3 py-0.5 rounded-full">
-              PAYMENT INSTRUCTIONS
+            <span
+              className={`relative z-10 text-white font-extrabold text-[8px] tracking-wider uppercase px-3 py-0.5 rounded-full ${
+                isPaid ? 'bg-[#047857]' : 'bg-black'
+              }`}
+            >
+              {isPaid ? 'PAYMENT CONFIRMED' : 'PAYMENT INSTRUCTIONS'}
             </span>
           </div>
 
           <div className="space-y-2.5 mt-2">
+            {isPaid && (
+              <div className="bg-[#ECFDF5] border-2 border-[#047857] rounded-lg p-2.5 text-[7.5px] leading-relaxed text-[#064E3B] space-y-1">
+                <div className="font-extrabold text-[#047857] uppercase flex items-center justify-between">
+                  <span>FEE PAID &amp; VERIFIED</span>
+                  <span className="font-mono">{receiptNumber || challan.challanNumber}</span>
+                </div>
+                <div>
+                  • Amount Received:{' '}
+                  <strong className="font-mono text-black">
+                    Rs. {displayAmount.toLocaleString('en-PK')}/-
+                  </strong>
+                </div>
+                {formattedPaidDate && (
+                  <div>
+                    • Payment Date: <strong className="font-mono text-black">{formattedPaidDate}</strong>
+                  </div>
+                )}
+                {paymentMethod && (
+                  <div>
+                    • Method: <strong className="text-black">{paymentMethod}</strong>
+                  </div>
+                )}
+                {paymentRef && (
+                  <div>
+                    • Ref / Scroll No: <strong className="font-mono text-black">{paymentRef}</strong>
+                  </div>
+                )}
+                <div>
+                  • Balance Due: <strong className="font-mono text-[#047857]">Rs. 0/-</strong>
+                </div>
+              </div>
+            )}
+
             {/* Method 1 */}
             <div className="bg-[#ECFDF5] border border-[#A7F3D0] rounded-lg p-2.5 text-[7.5px] leading-relaxed text-[#064E3B]">
               <div className="font-extrabold text-[#047857] uppercase mb-1">
@@ -421,3 +520,4 @@ export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan 
     </div>
   );
 };
+

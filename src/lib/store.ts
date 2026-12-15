@@ -278,6 +278,8 @@ function normalizeFeeChallan(raw: Record<string, unknown>, keyId: string): FeeCh
     status,
     lastPaymentDate: raw.lastPaymentDate ? String(raw.lastPaymentDate) : undefined,
     lastReceiptNumber: raw.lastReceiptNumber ? String(raw.lastReceiptNumber) : undefined,
+    lastPaymentMethod: raw.lastPaymentMethod ? (String(raw.lastPaymentMethod) as FeePaymentMethod) : undefined,
+    lastPaymentReference: raw.lastPaymentReference ? String(raw.lastPaymentReference) : undefined,
     remarks: raw.remarks ? String(raw.remarks) : undefined,
     generatedBy: String(raw.generatedBy || 'Admin'),
     generatedAt: String(raw.generatedAt || formatDateValue(raw.createdAt)),
@@ -2675,6 +2677,7 @@ class SchoolDataStore {
         [`studentFeeLedger/${student.studentId}/challans/${challanId}`]: payload,
       };
       await update(ref(rtdb), updates);
+      await this.syncPublicFeeChallansSafe([record]);
       await this.logAction(
         currentUser,
         'GENERATE_FEE_CHALLAN',
@@ -2728,6 +2731,7 @@ class SchoolDataStore {
     let created = 0;
     let skipped = 0;
 
+    const createdRecords: FeeChallan[] = [];
     for (const st of targetStudents) {
       if (existingKeys.has(st.studentId)) {
         skipped++;
@@ -2782,6 +2786,7 @@ class SchoolDataStore {
       });
       updates[`feeChallans/${challanId}`] = payload;
       updates[`studentFeeLedger/${st.studentId}/challans/${challanId}`] = payload;
+      createdRecords.push(record);
       created++;
     }
 
@@ -2791,6 +2796,7 @@ class SchoolDataStore {
 
     try {
       await update(ref(rtdb), updates);
+      await this.syncPublicFeeChallansSafe(createdRecords);
       await this.logAction(
         currentUser,
         'BULK_GENERATE_CHALLANS',
@@ -2863,6 +2869,8 @@ class SchoolDataStore {
       status: newStatus,
       lastPaymentDate: paymentDate,
       lastReceiptNumber: receiptNumber,
+      lastPaymentMethod: input.paymentMethod || 'Cash',
+      lastPaymentReference: input.referenceNumber ? clampStr(input.referenceNumber, 80) : existing.lastPaymentReference,
       remarks: input.remarks ? clampStr(input.remarks, 240) : existing.remarks,
     };
 
@@ -2903,6 +2911,7 @@ class SchoolDataStore {
         [`studentFeeLedger/${existing.studentId}/payments/${paymentId}`]: paymentPayload,
       };
       await update(ref(rtdb), updates);
+      await this.syncPublicFeeChallansSafe([updatedChallan]);
 
       await this.logAction(
         currentUser,
@@ -2976,6 +2985,7 @@ class SchoolDataStore {
         [`feeChallans/${cleanId}`]: payload,
         [`studentFeeLedger/${existing.studentId}/challans/${cleanId}`]: payload,
       });
+      await this.syncPublicFeeChallansSafe([updated]);
       await this.logAction(
         currentUser,
         'UPDATE_FEE_CHALLAN',
@@ -3011,6 +3021,13 @@ class SchoolDataStore {
         });
 
       await update(ref(rtdb), updates);
+      if (existing?.challanNumber) {
+        try {
+          await remove(ref(rtdb, `public_fee_challans/${sanitizeId(existing.challanNumber)}`));
+        } catch {
+          // Ignore if public rule not yet deployed
+        }
+      }
       await this.logAction(
         currentUser,
         'DELETE_FEE_CHALLAN',
@@ -3020,6 +3037,91 @@ class SchoolDataStore {
     } catch (error) {
       handleDatabaseError(error, OperationType.DELETE, `feeChallans/${cleanId}`);
     }
+  }
+
+  private async syncPublicFeeChallansSafe(challans: FeeChallan[]): Promise<void> {
+    if (!challans || challans.length === 0) return;
+    try {
+      const updates: Record<string, unknown> = {};
+      for (const ch of challans) {
+        const key = sanitizeId(ch.challanNumber || ch.id);
+        updates[`public_fee_challans/${key}`] = stripUndefined({
+          ...ch,
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await update(ref(rtdb), updates);
+    } catch (error) {
+      console.warn('Public challan verification sync skipped:', error);
+    }
+  }
+
+  public async syncAllPublicFeeChallans(currentUser: UserProfile | null): Promise<void> {
+    if (!currentUser || currentUser.role !== 'ADMIN' || this.feeChallans.length === 0) return;
+    await this.syncPublicFeeChallansSafe(this.feeChallans);
+  }
+
+  public async lookupPublicFeeChallan(challanQuery: string): Promise<FeeChallan | null> {
+    const rawTrimmed = challanQuery.trim();
+    if (!rawTrimmed) return null;
+
+    const normalizedUpper = rawTrimmed.toUpperCase();
+    const inMemory = this.feeChallans.find(
+      (c) =>
+        c.challanNumber.toUpperCase() === normalizedUpper ||
+        c.id.toUpperCase() === normalizedUpper
+    );
+    if (inMemory) {
+      return inMemory;
+    }
+
+    const candidates = Array.from(
+      new Set([
+        sanitizeId(normalizedUpper),
+        sanitizeId(rawTrimmed),
+        ...(normalizedUpper.startsWith('CH-')
+          ? [sanitizeId(`FGEI-${normalizedUpper.slice(3)}`)]
+          : []),
+      ])
+    );
+
+    let permissionDenied = false;
+    for (const candidate of candidates) {
+      try {
+        const snap = await get(ref(rtdb, `public_fee_challans/${candidate}`));
+        if (snap.exists()) {
+          return normalizeFeeChallan(snap.val() as Record<string, unknown>, candidate);
+        }
+      } catch (error) {
+        const msg = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+        if (msg.includes('permission')) {
+          permissionDenied = true;
+        }
+      }
+    }
+
+    // Fallback if signed in as Admin or Student querying their own ledger
+    if (auth.currentUser) {
+      const challanIdCandidate = normalizedUpper.startsWith('FGEI-')
+        ? sanitizeId(`CH-${normalizedUpper.slice(5)}`)
+        : sanitizeId(normalizedUpper);
+      try {
+        const adminSnap = await get(ref(rtdb, `feeChallans/${challanIdCandidate}`));
+        if (adminSnap.exists()) {
+          return normalizeFeeChallan(adminSnap.val() as Record<string, unknown>, challanIdCandidate);
+        }
+      } catch {
+        // Not admin or missing; ignore
+      }
+    }
+
+    if (permissionDenied) {
+      throw new Error(
+        'Public QR verification access requires publishing "public_fee_challans" in Firebase Realtime Database Rules (or signing into the portal).'
+      );
+    }
+
+    return null;
   }
 
   // --- AUDIT LOGS METHODS ---
@@ -3048,6 +3150,11 @@ class SchoolDataStore {
         feePayments: null,
         studentFeeLedger: null,
       });
+      try {
+        await remove(ref(rtdb, 'public_fee_challans'));
+      } catch {
+        // Ignore if public rule not yet deployed
+      }
       await this.logAction(
         currentUser,
         'RESET_DATABASE',

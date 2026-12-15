@@ -151,6 +151,7 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
       setPayments(store.getFeePayments(user));
     };
     sync();
+    void store.syncAllPublicFeeChallans(user);
     return store.subscribe(sync);
   }, [user]);
 
@@ -436,11 +437,8 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
   };
 
   const triggerFeePrint = () => {
-    const isChallan = printableDoc?.kind === 'challan';
     document.body.classList.add('printing-fee-doc');
-    if (isChallan) {
-      document.body.classList.add('printing-challan-landscape');
-    }
+    document.body.classList.add('printing-challan-landscape');
     const cleanup = () => {
       document.body.classList.remove('printing-fee-doc');
       document.body.classList.remove('printing-challan-landscape');
@@ -1026,7 +1024,7 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
                               }
                               className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px] rounded-lg inline-flex items-center gap-1 cursor-pointer"
                             >
-                              <Printer className="w-3.5 h-3.5" /> Print Receipt
+                              <Printer className="w-3.5 h-3.5" /> Print Paid Slip
                             </button>
                           </td>
                         </tr>
@@ -1071,7 +1069,7 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
                       }
                       className="w-full min-h-[40px] px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      <Printer className="w-4 h-4" /> Print Receipt
+                      <Printer className="w-4 h-4" /> Print Paid Slip
                     </button>
                   </div>
                 ))}
@@ -1879,16 +1877,14 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97, y: 10 }}
               transition={{ duration: 0.18 }}
-              className={`bg-white border border-slate-200 text-slate-900 rounded-2xl w-full p-4 sm:p-6 space-y-4 shadow-2xl my-8 ${
-                printableDoc.kind === 'challan' ? 'max-w-6xl' : 'max-w-2xl'
-              }`}
+              className="bg-white border border-slate-200 text-slate-900 rounded-2xl w-full max-w-6xl p-4 sm:p-6 space-y-4 shadow-2xl my-8"
             >
               {/* Modal Close Header */}
               <div className="flex justify-between items-center border-b border-slate-200 pb-3 no-print">
                 <h3 className="font-display font-bold text-base text-slate-900">
-                  {printableDoc.kind === 'challan'
-                    ? 'Official School Fee Challan Voucher (4-Copy Format)'
-                    : 'Official Fee Payment Receipt'}
+                  {printableDoc.kind === 'receipt' || printableDoc.challan.status === 'Paid'
+                    ? 'Official School Fee Paid Slip (4-Copy Format)'
+                    : 'Official School Fee Challan Voucher (4-Copy Format)'}
                 </h3>
                 <button
                   type="button"
@@ -1900,87 +1896,44 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
               </div>
 
               {printableDoc.kind === 'challan' ? (
-                <OriginalFeeChallan challan={printableDoc.challan} />
+                <OriginalFeeChallan
+                  challan={printableDoc.challan}
+                  payment={printableDoc.relatedPayments[0]}
+                />
               ) : (
-                <div className="border-2 border-slate-800 rounded-xl p-5 space-y-4 bg-white">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-slate-200 pb-3.5">
-                    <div>
-                      <div className="text-[10px] font-extrabold text-[#0A5C36] uppercase tracking-widest">
-                        Federal Government Educational Institutions (C/G) Directorate
-                      </div>
-                      <h4 className="font-display font-black text-lg text-slate-900">
-                        FG PUBLIC HIGH SCHOOL (BOYS) PESHAWAR CANTT
-                      </h4>
-                      <p className="text-[11px] text-slate-500">
-                        Khyber Road, Opposite Army Stadium • Accounts &amp; Fee Section
-                      </p>
-                    </div>
-                    <div className="text-left sm:text-right">
-                      <span className="inline-block px-3 py-1 rounded border border-[#0A5C36] bg-emerald-50 text-[#0A5C36] font-mono font-extrabold text-xs">
-                        {printableDoc.payment.receiptNumber}
-                      </span>
-                      <div className="text-[10px] font-bold uppercase text-slate-500 mt-1">
-                        Paid Official Receipt
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs bg-slate-50 p-3.5 rounded-lg border border-slate-200">
-                    <div>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Student Name</span>
-                      <span className="font-bold text-slate-900">{printableDoc.payment.studentName}</span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Student ID</span>
-                      <span className="font-mono font-bold text-[#0A5C36]">{printableDoc.payment.studentId}</span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Class Section</span>
-                      <span className="font-bold text-slate-900">{printableDoc.payment.classSection}</span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Challan Number</span>
-                      <span className="font-mono font-bold text-slate-900">{printableDoc.payment.challanNumber}</span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Billing Month</span>
-                      <span className="font-bold text-slate-900">{printableDoc.payment.billingLabel}</span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Payment Date</span>
-                      <span className="font-mono font-bold text-slate-900">{printableDoc.payment.paymentDate}</span>
-                    </div>
-                  </div>
-
-                  <div className="border border-emerald-200 bg-emerald-50 rounded-xl p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                    <div className="space-y-0.5">
-                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#0A5C36]">
-                        Amount Received ({printableDoc.payment.paymentMethod})
-                      </div>
-                      <div className="text-2xl font-black font-mono text-[#0A5C36] tabular-nums">
-                        {formatPKR(printableDoc.payment.amountPaid)}
-                      </div>
-                      {printableDoc.payment.referenceNumber && (
-                        <div className="text-[11px] font-mono text-slate-600">
-                          Reference: {printableDoc.payment.referenceNumber}
-                        </div>
-                      )}
-                    </div>
-                    {printableDoc.challan && (
-                      <div className="text-left sm:text-right text-xs">
-                        <div className="text-slate-500">Remaining Challan Balance</div>
-                        <div className="font-mono font-extrabold text-slate-900 tabular-nums">
-                          {formatPKR(printableDoc.challan.balanceDue)}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex justify-between items-center text-[11px] text-slate-600 pt-2 border-t border-slate-200">
-                    <span>Collected By: {printableDoc.payment.collectedBy}</span>
-                    <span>Authorized Signature / Stamp: ______________________</span>
-                  </div>
-                </div>
+                (() => {
+                  const p = printableDoc.payment;
+                  const studentRec = store.getStudentByUniqueId(p.studentId);
+                  const fallbackChallan: FeeChallan = printableDoc.challan || {
+                    id: p.challanId,
+                    challanNumber: p.challanNumber,
+                    studentId: p.studentId,
+                    studentName: p.studentName,
+                    guardianName: studentRec?.guardianName || 'Parent / Guardian',
+                    classSection: p.classSection,
+                    rollNumber: studentRec?.rollNumber || '01',
+                    academicSession: studentRec?.academicSession || '2026-27',
+                    billingMonth: p.billingMonth,
+                    billingLabel: p.billingLabel,
+                    feeHeads: [{ title: 'Fee Payment', amount: p.amountPaid }],
+                    grossAmount: p.amountPaid,
+                    concessionPercent: 0,
+                    discountAmount: 0,
+                    lateFine: 0,
+                    netPayable: p.amountPaid,
+                    paidAmount: p.amountPaid,
+                    balanceDue: 0,
+                    dueDate: p.paymentDate,
+                    status: 'Paid',
+                    lastPaymentDate: p.paymentDate,
+                    lastReceiptNumber: p.receiptNumber,
+                    lastPaymentMethod: p.paymentMethod,
+                    lastPaymentReference: p.referenceNumber,
+                    generatedBy: p.collectedBy,
+                    generatedAt: p.createdAt,
+                  };
+                  return <OriginalFeeChallan challan={fallbackChallan} payment={p} />;
+                })()
               )}
 
               <div className="flex justify-end gap-2 no-print">

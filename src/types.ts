@@ -338,6 +338,8 @@ export interface FeeChallan {
   status: FeeChallanStatus;
   lastPaymentDate?: string;
   lastReceiptNumber?: string;
+  lastPaymentMethod?: FeePaymentMethod;
+  lastPaymentReference?: string;
   remarks?: string;
   generatedBy: string;
   generatedAt: string;

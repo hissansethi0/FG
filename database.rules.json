@@ -93,6 +93,13 @@
         ".write": "auth != null && (auth.token.email === 'hissansethi0@gmail.com' || root.child('users').child(auth.uid).child('role').val() === 'ADMIN')"
       }
     },
+    "public_fee_challans": {
+      ".read": false,
+      "$challanNumber": {
+        ".read": true,
+        ".write": "auth != null && (auth.token.email === 'hissansethi0@gmail.com' || root.child('users').child(auth.uid).child('role').val() === 'ADMIN')"
+      }
+    },
     "auditLogs": {
       ".read": "auth != null && (auth.token.email === 'hissansethi0@gmail.com' || root.child('users').child(auth.uid).child('role').val() === 'ADMIN')",
       ".write": "auth != null && (auth.token.email === 'hissansethi0@gmail.com' || root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || root.child('users').child(auth.uid).child('role').val() === 'TEACHER')"

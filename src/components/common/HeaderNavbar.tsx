@@ -92,7 +92,7 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({ activeTab, setActive
               <button
                 type="button"
                 onClick={() => navigate('home', 'scroll:academics-section')}
-                className={`${navLinkClass(activeTab === 'check-result' || activeTab === 'study-notes')} inline-flex items-center gap-1`}
+                className={`${navLinkClass(activeTab === 'check-result' || activeTab === 'study-notes' || activeTab === 'verify-challan')} inline-flex items-center gap-1`}
               >
                 <span>Academics</span>
                 <ChevronDown className="w-3.5 h-3.5 opacity-70" />
@@ -105,6 +105,13 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({ activeTab, setActive
                     className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-[rgba(10,92,54,0.08)] hover:text-[#0A5C36] transition-colors cursor-pointer"
                   >
                     Check Student Result
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('verify-challan')}
+                    className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-[rgba(10,92,54,0.08)] hover:text-[#0A5C36] transition-colors cursor-pointer"
+                  >
+                    Verify Fee Challan / Paid Slip
                   </button>
                   <button
                     type="button"
@@ -258,6 +265,13 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({ activeTab, setActive
             className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-[#0A5C36] hover:bg-emerald-50 cursor-pointer"
           >
             Academics — Check Student Result
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('verify-challan')}
+            className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-slate-800 hover:bg-emerald-50 hover:text-[#0A5C36] cursor-pointer"
+          >
+            Academics — Verify Fee Challan / Paid Slip
           </button>
           <button
             type="button"

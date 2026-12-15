@@ -15,6 +15,7 @@ import { ContactPage } from './components/public/ContactPage';
 import { LoginPage } from './components/public/LoginPage';
 import { StudyNotesPage } from './components/public/StudyNotesPage';
 import { AdmissionApplyPage } from './components/public/AdmissionApplyPage';
+import { CheckChallanPage } from './components/public/CheckChallanPage';
 
 // Admin Components
 import { AdminDashboard } from './components/admin/AdminDashboard';
@@ -49,8 +50,15 @@ const MainContent: React.FC = () => {
     setAccessError,
     logout,
   } = useAuth();
-  const [activeTab, setActiveTab] = useState<string>('home');
+  const initialChallanParam = React.useMemo(() => {
+    if (typeof window === 'undefined') return '';
+    const params = new URLSearchParams(window.location.search);
+    return (params.get('verifyChallan') || params.get('challan') || '').trim();
+  }, []);
+
+  const [activeTab, setActiveTab] = useState<string>(initialChallanParam ? 'verify-challan' : 'home');
   const [selectedSectionParam, setSelectedSectionParam] = useState<string>('6-A');
+  const [verifyChallanParam, setVerifyChallanParam] = useState<string>(initialChallanParam);
   const [portalIntent, setPortalIntent] = useState<'staff' | 'student'>('staff');
 
   React.useEffect(() => {
@@ -162,6 +170,29 @@ const MainContent: React.FC = () => {
               transition={{ duration: 0.22, ease: 'easeOut' }}
             >
               <CheckResultPage />
+            </motion.div>
+          )}
+
+          {activeTab === 'verify-challan' && (
+            <motion.div
+              key="verify-challan"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+            >
+              <CheckChallanPage
+                initialChallanNumber={verifyChallanParam}
+                onBack={() => {
+                  setVerifyChallanParam('');
+                  if (typeof window !== 'undefined' && window.location.search) {
+                    const cleanUrl = window.location.pathname;
+                    window.history.replaceState({}, '', cleanUrl);
+                  }
+                  handleNavigateTab('home');
+                }}
+                onNavigateLogin={() => handleNavigateTab('login')}
+              />
             </motion.div>
           )}
 

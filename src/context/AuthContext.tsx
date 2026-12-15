@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { UserProfile } from '../types';
 import { auth, rtdb, OperationType, handleDatabaseError, formatErrorMessage } from '../lib/firebase';
 import { store } from '../lib/store';
@@ -65,8 +65,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [authReady, setAuthReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [accessError, setAccessError] = useState<string | null>(null);
+  const syncInFlightRef = useRef<Map<string, Promise<UserProfile>>>(new Map());
 
-  const syncSignedInUser = async (firebaseUser: FirebaseUser): Promise<UserProfile> => {
+  const runSyncForUser = async (firebaseUser: FirebaseUser): Promise<UserProfile> => {
     const lowerEmail = (firebaseUser.email || '').toLowerCase().trim();
     const displayName = (firebaseUser.displayName || '').trim();
     const userRef = ref(rtdb, `users/${firebaseUser.uid}`);
@@ -152,43 +153,87 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return existingProfile;
   };
 
+  const syncSignedInUser = (firebaseUser: FirebaseUser): Promise<UserProfile> => {
+    const existingPromise = syncInFlightRef.current.get(firebaseUser.uid);
+    if (existingPromise) {
+      return existingPromise;
+    }
+
+    const syncPromise = runSyncForUser(firebaseUser).finally(() => {
+      syncInFlightRef.current.delete(firebaseUser.uid);
+    });
+    syncInFlightRef.current.set(firebaseUser.uid, syncPromise);
+    return syncPromise;
+  };
+
   useEffect(() => {
+    let isMounted = true;
     try {
       localStorage.removeItem('fgps_auth_user');
     } catch {
       // Ignore storage restrictions
     }
 
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
-      setLoading(true);
-      if (firebaseUser) {
-        setAccessError(null);
-        try {
-          const profile = await syncSignedInUser(firebaseUser);
-          setUser(profile);
+    if (typeof auth.authStateReady === 'function') {
+      auth.authStateReady().catch((err) => {
+        console.warn('Auth state initialization warning:', err);
+        if (isMounted) {
           setAuthReady(true);
-          store.setAuthContext(profile, true);
-        } catch (err) {
-          console.error('Auth state synchronization error:', err);
-          setAccessError(
-            formatErrorMessage(
-              err,
-              'Access denied. Only the School Administrator (hissansethi0@gmail.com) can grant portal access.'
-            )
-          );
+          setLoading(false);
+          store.setAuthContext(null, true);
+        }
+      });
+    }
+
+    const unsubscribe = onAuthStateChanged(
+      auth,
+      async (firebaseUser: FirebaseUser | null) => {
+        if (!isMounted) return;
+        setLoading(true);
+        if (firebaseUser) {
+          setAccessError(null);
+          try {
+            const profile = await syncSignedInUser(firebaseUser);
+            if (!isMounted) return;
+            setUser(profile);
+            setAuthReady(true);
+            store.setAuthContext(profile, true);
+          } catch (err) {
+            console.error('Auth state synchronization error:', err);
+            if (!isMounted) return;
+            setAccessError(
+              formatErrorMessage(
+                err,
+                'Access denied. Only the School Administrator (hissansethi0@gmail.com) can grant portal access.'
+              )
+            );
+            setUser(null);
+            setAuthReady(true);
+            store.setAuthContext(null, true);
+          }
+        } else {
           setUser(null);
           setAuthReady(true);
           store.setAuthContext(null, true);
         }
-      } else {
+        if (isMounted) {
+          setLoading(false);
+        }
+      },
+      (error) => {
+        console.warn('Firebase Auth listener error:', error);
+        if (!isMounted) return;
         setUser(null);
         setAuthReady(true);
+        setLoading(false);
         store.setAuthContext(null, true);
       }
-      setLoading(false);
-    });
+    );
 
-    return () => unsubscribe();
+    return () => {
+      isMounted = false;
+      unsubscribe();
+    };
   }, []);
 
   const loginWithEmail = async (email: string, pass: string): Promise<void> => {

@@ -1,6 +1,11 @@
-import { initializeApp, getApps, getApp } from 'firebase/app';
+import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import {
+  Auth,
   getAuth,
+  initializeAuth,
+  browserLocalPersistence,
+  browserSessionPersistence,
+  inMemoryPersistence,
   createUserWithEmailAndPassword,
   updateProfile,
   signOut as firebaseSignOut,
@@ -18,9 +23,28 @@ export const firebaseConfig = {
   measurementId: 'G-832HTX5H1Y',
 };
 
+function createResilientAuth(targetApp: FirebaseApp, memoryOnly = false): Auth {
+  const deps = memoryOnly
+    ? { persistence: inMemoryPersistence }
+    : {
+        persistence: [
+          browserLocalPersistence,
+          browserSessionPersistence,
+          inMemoryPersistence,
+        ],
+      };
+
+  try {
+    return initializeAuth(targetApp, deps);
+  } catch {
+    return getAuth(targetApp);
+  }
+}
+
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-export const auth = getAuth(app);
+// Avoid IndexedDB auth persistence to prevent Safari/WebKit iframe "Database is closing/hidden" errors
+export const auth = createResilientAuth(app, false);
 export const rtdb = getDatabase(app);
 
 export async function provisionUserAccount(
@@ -31,7 +55,7 @@ export async function provisionUserAccount(
   const secondaryName = 'admin-account-provisioner';
   const existingSecondary = getApps().find((a) => a.name === secondaryName);
   const secondaryApp = existingSecondary || initializeApp(firebaseConfig, secondaryName);
-  const secondaryAuth = getAuth(secondaryApp);
+  const secondaryAuth = createResilientAuth(secondaryApp, true);
   const cleanEmail = email.toLowerCase().trim();
 
   try {
