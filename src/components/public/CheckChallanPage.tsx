@@ -17,40 +17,54 @@ import {
 
 interface CheckChallanPageProps {
   initialChallanNumber?: string;
+  fallbackChallan?: FeeChallan | null;
   onBack?: () => void;
   onNavigateLogin?: () => void;
 }
 
 export const CheckChallanPage: React.FC<CheckChallanPageProps> = ({
   initialChallanNumber = '',
+  fallbackChallan = null,
   onBack,
   onNavigateLogin,
 }) => {
+  const isDirectScan = Boolean(initialChallanNumber.trim());
   const [query, setQuery] = useState(initialChallanNumber);
-  const [loading, setLoading] = useState(Boolean(initialChallanNumber.trim()));
-  const [challan, setChallan] = useState<FeeChallan | null>(null);
+  const [showManualSearch, setShowManualSearch] = useState(!isDirectScan);
+  const [loading, setLoading] = useState(isDirectScan && !fallbackChallan);
+  const [challan, setChallan] = useState<FeeChallan | null>(fallbackChallan);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [searchedOnce, setSearchedOnce] = useState(false);
+  const [searchedOnce, setSearchedOnce] = useState(isDirectScan);
 
-  const performLookup = async (rawCode: string) => {
+  const performLookup = async (rawCode: string, localFallback: FeeChallan | null = null) => {
     const cleaned = rawCode.trim();
     if (!cleaned) return;
-    setLoading(true);
+    if (!localFallback) {
+      setLoading(true);
+    }
     setErrorMsg(null);
     setSearchedOnce(true);
     try {
       const found = await store.lookupPublicFeeChallan(cleaned);
-      setChallan(found);
-      if (!found) {
+      if (found) {
+        setChallan(found);
+      } else if (localFallback) {
+        setChallan(localFallback);
+      } else {
+        setChallan(null);
         setErrorMsg(
           `No fee challan record found for "${cleaned}". Verify the Challan No. (e.g. FGEI-202612-145477) or contact the School Accounts Office.`
         );
       }
     } catch (err) {
-      setChallan(null);
-      setErrorMsg(
-        err instanceof Error ? err.message : 'Unable to verify fee challan status right now.'
-      );
+      if (localFallback) {
+        setChallan(localFallback);
+      } else {
+        setChallan(null);
+        setErrorMsg(
+          err instanceof Error ? err.message : 'Unable to verify fee challan status right now.'
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -60,13 +74,18 @@ export const CheckChallanPage: React.FC<CheckChallanPageProps> = ({
     const trimmed = initialChallanNumber.trim();
     if (trimmed) {
       setQuery(trimmed);
-      void performLookup(trimmed);
+      setShowManualSearch(false);
+      if (fallbackChallan) {
+        setChallan(fallbackChallan);
+        setLoading(false);
+      }
+      void performLookup(trimmed, fallbackChallan);
     }
-  }, [initialChallanNumber]);
+  }, [initialChallanNumber, fallbackChallan]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    void performLookup(query);
+    void performLookup(query, null);
   };
 
   const triggerSlipPrint = () => {
@@ -91,69 +110,71 @@ export const CheckChallanPage: React.FC<CheckChallanPageProps> = ({
   const isOverdue = challan?.status === 'Overdue';
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8 sm:py-10 space-y-6">
-      {/* Header & Search Card */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-5 no-print">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-          <div className="flex items-center gap-3">
-            <FgeiCrestBadge className="w-11 h-11 shrink-0" />
-            <div>
-              <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#0A5C36]">
-                <QrCode className="w-3.5 h-3.5" /> Official Fee Challan &amp; Paid Slip Verification
+    <div className="max-w-7xl mx-auto px-3 sm:px-4 py-5 sm:py-8 space-y-4">
+      {/* Manual Search Card (shown when opened manually or toggled from QR mode) */}
+      {showManualSearch && (
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-5 no-print">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div className="flex items-center gap-3">
+              <FgeiCrestBadge className="w-11 h-11 shrink-0" />
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#0A5C36]">
+                  <QrCode className="w-3.5 h-3.5" /> Official Fee Challan &amp; Paid Slip Verification
+                </div>
+                <h1 className="font-display text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                  Fee Payment Status &amp; Official Paid Slip
+                </h1>
               </div>
-              <h1 className="font-display text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-                Fee Payment Status &amp; Official Paid Slip
-              </h1>
             </div>
-          </div>
 
-          {onBack && (
-            <button
-              type="button"
-              onClick={onBack}
-              className="self-start sm:self-auto px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" /> Back to Home
-            </button>
-          )}
-        </div>
-
-        <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Enter Challan Number (e.g. FGEI-202612-145477)"
-              className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-mono font-bold text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[#0A5C36]"
-              required
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="min-h-[44px] px-6 py-2.5 bg-[#0A5C36] hover:bg-[#074227] disabled:opacity-60 text-white font-bold text-xs sm:text-sm rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer shrink-0 shadow-xs"
-          >
-            {loading ? (
-              <>
-                <RefreshCw className="w-4 h-4 animate-spin" /> Checking...
-              </>
-            ) : (
-              <>
-                <ShieldCheck className="w-4 h-4" /> Verify Status
-              </>
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                className="self-start sm:self-auto px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> Back to Home
+              </button>
             )}
-          </button>
-        </form>
-      </div>
+          </div>
+
+          <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Enter Challan Number (e.g. FGEI-202612-145477)"
+                className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-mono font-bold text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[#0A5C36]"
+                required
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="min-h-[44px] px-6 py-2.5 bg-[#0A5C36] hover:bg-[#074227] disabled:opacity-60 text-white font-bold text-xs sm:text-sm rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer shrink-0 shadow-xs"
+            >
+              {loading ? (
+                <>
+                  <RefreshCw className="w-4 h-4 animate-spin" /> Checking...
+                </>
+              ) : (
+                <>
+                  <ShieldCheck className="w-4 h-4" /> Verify Status
+                </>
+              )}
+            </button>
+          </form>
+        </div>
+      )}
 
       {/* Loading State */}
       {loading && (
         <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-3 shadow-xs">
           <RefreshCw className="w-8 h-8 text-[#0A5C36] animate-spin mx-auto" />
           <p className="text-xs font-bold text-slate-700 font-mono">
-            Verifying Challan {query} in FGEI School Records...
+            Opening Fee Slip {query}...
           </p>
         </div>
       )}
@@ -170,8 +191,17 @@ export const CheckChallanPage: React.FC<CheckChallanPageProps> = ({
               <p className="text-xs text-rose-800 leading-relaxed">{errorMsg}</p>
             </div>
           </div>
-          {onNavigateLogin && errorMsg.includes('signing into') && (
-            <div>
+          <div className="flex flex-wrap gap-2">
+            {!showManualSearch && (
+              <button
+                type="button"
+                onClick={() => setShowManualSearch(true)}
+                className="px-4 py-2 bg-white border border-rose-200 hover:bg-rose-100 text-rose-900 font-bold text-xs rounded-xl cursor-pointer"
+              >
+                Search Another Challan
+              </button>
+            )}
+            {onNavigateLogin && errorMsg.includes('signing into') && (
               <button
                 type="button"
                 onClick={onNavigateLogin}
@@ -179,8 +209,8 @@ export const CheckChallanPage: React.FC<CheckChallanPageProps> = ({
               >
                 Sign In to Portal
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
 
@@ -192,17 +222,17 @@ export const CheckChallanPage: React.FC<CheckChallanPageProps> = ({
             Scan QR Code or Enter Challan Number
           </h2>
           <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
-            Scan the QR code printed on any FG Public High School (Boys) Fee Challan to check live payment status and download the official Paid Slip.
+            Scan the QR code printed on any FG Public High School (Boys) Fee Challan to directly open the Paid Slip or Unpaid Slip in your browser.
           </p>
         </div>
       )}
 
-      {/* Verified Challan Status + Full 4-Column Slip */}
+      {/* Direct Paid Slip / Unpaid Slip View */}
       {!loading && challan && (
-        <div className="space-y-5">
-          {/* Status Summary Banner */}
+        <div className="space-y-4">
+          {/* Compact Top Status & Action Bar */}
           <div
-            className={`rounded-2xl p-5 sm:p-6 border shadow-sm space-y-4 no-print ${
+            className={`rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 border shadow-xs no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
               isPaid
                 ? 'bg-[#ECFDF5] border-[#10B981] text-[#064E3B]'
                 : isPartial
@@ -214,109 +244,90 @@ export const CheckChallanPage: React.FC<CheckChallanPageProps> = ({
                 : 'bg-amber-50 border-amber-300 text-amber-950'
             }`}
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-start gap-3">
-                <div
-                  className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                    isPaid
-                      ? 'bg-[#0A5C36] text-white'
-                      : isPartial
-                      ? 'bg-sky-600 text-white'
-                      : isOverdue
-                      ? 'bg-rose-600 text-white'
-                      : isWaived
-                      ? 'bg-slate-600 text-white'
-                      : 'bg-amber-600 text-white'
-                  }`}
-                >
-                  {isPaid ? (
-                    <CheckCircle2 className="w-6 h-6" />
-                  ) : (
-                    <Clock className="w-6 h-6" />
-                  )}
+            <div className="flex items-center gap-3">
+              <div
+                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                  isPaid
+                    ? 'bg-[#0A5C36] text-white'
+                    : isPartial
+                    ? 'bg-sky-600 text-white'
+                    : isOverdue
+                    ? 'bg-rose-600 text-white'
+                    : isWaived
+                    ? 'bg-slate-600 text-white'
+                    : 'bg-amber-600 text-white'
+                }`}
+              >
+                {isPaid ? <CheckCircle2 className="w-5 h-5" /> : <Clock className="w-5 h-5" />}
+              </div>
+              <div>
+                <div className="text-[11px] font-extrabold uppercase tracking-wider">
+                  {isPaid
+                    ? 'PAID SLIP • VERIFIED'
+                    : isPartial
+                    ? 'PARTIAL PAID SLIP'
+                    : isOverdue
+                    ? 'UNPAID SLIP (OVERDUE)'
+                    : isWaived
+                    ? 'WAIVED SLIP'
+                    : 'UNPAID SLIP • PAYMENT PENDING'}
                 </div>
-                <div className="space-y-0.5">
-                  <div className="text-[11px] font-extrabold uppercase tracking-wider">
-                    {isPaid
-                      ? 'PAID & VERIFIED • OFFICIAL FEE PAID SLIP'
-                      : isPartial
-                      ? 'PARTIAL PAYMENT RECORDED'
-                      : isOverdue
-                      ? 'FEE CHALLAN OVERDUE • PAYMENT PENDING'
-                      : isWaived
-                      ? 'FEE CHALLAN WAIVED'
-                      : 'UNPAID FEE CHALLAN • PAYMENT PENDING'}
-                  </div>
-                  <h2 className="font-display font-black text-lg sm:text-xl text-slate-900">
-                    {challan.studentName} — Class {challan.classSection}
-                  </h2>
-                  <p className="text-xs font-mono text-slate-700">
-                    Challan: <strong>{challan.challanNumber}</strong> • {challan.billingLabel}
-                    {challan.lastReceiptNumber ? ` • Receipt: ${challan.lastReceiptNumber}` : ''}
-                  </p>
+                <div className="text-xs sm:text-sm font-bold text-slate-900">
+                  {challan.studentName} • Class {challan.classSection} •{' '}
+                  <span className="font-mono">
+                    Rs. {(isPaid ? challan.paidAmount || challan.netPayable : challan.balanceDue || challan.netPayable).toLocaleString('en-PK')}/-
+                  </span>
+                </div>
+                <div className="text-[11px] font-mono text-slate-600">
+                  {challan.challanNumber}
+                  {challan.lastReceiptNumber ? ` • Receipt: ${challan.lastReceiptNumber}` : ''}
+                  {identifiers ? ` • Consumer: ${identifiers.consumerNumber}` : ''}
                 </div>
               </div>
+            </div>
 
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={triggerSlipPrint}
-                className="min-h-[42px] px-5 py-2.5 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold text-xs rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm shrink-0"
+                className="min-h-[40px] px-4 py-2 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold text-xs rounded-xl inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
               >
                 <Printer className="w-4 h-4" />
-                {isPaid ? 'Print / Save Paid Slip' : 'Print / Save Challan'}
+                {isPaid ? 'Print / Save Paid Slip' : 'Print / Save Slip'}
               </button>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-[rgba(15,23,42,0.12)] text-xs">
-              <div>
-                <span className="text-[10px] font-bold uppercase opacity-75 block">
-                  {isPaid ? 'Amount Paid' : 'Net Payable'}
-                </span>
-                <span className="font-mono font-black text-sm tabular-nums">
-                  Rs. {(isPaid ? challan.paidAmount || challan.netPayable : challan.netPayable).toLocaleString('en-PK')}/-
-                </span>
-              </div>
-              <div>
-                <span className="text-[10px] font-bold uppercase opacity-75 block">
-                  Balance Due
-                </span>
-                <span className="font-mono font-black text-sm tabular-nums">
-                  Rs. {challan.balanceDue.toLocaleString('en-PK')}/-
-                </span>
-              </div>
-              <div>
-                <span className="text-[10px] font-bold uppercase opacity-75 block">
-                  {isPaid ? 'Payment Date' : 'Due Date'}
-                </span>
-                <span className="font-mono font-bold text-sm">
-                  {isPaid && challan.lastPaymentDate ? challan.lastPaymentDate : challan.dueDate}
-                </span>
-              </div>
-              {identifiers && (
-                <div>
-                  <span className="text-[10px] font-bold uppercase opacity-75 block">
-                    Consumer / PSID
-                  </span>
-                  <span className="font-mono font-bold text-[11px] break-all">
-                    {identifiers.consumerNumber}
-                  </span>
-                </div>
+              {!showManualSearch && (
+                <button
+                  type="button"
+                  onClick={() => setShowManualSearch(true)}
+                  className="min-h-[40px] px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-xs rounded-xl inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Search className="w-3.5 h-3.5" /> Check Another
+                </button>
+              )}
+              {onBack && (
+                <button
+                  type="button"
+                  onClick={onBack}
+                  className="min-h-[40px] px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-xs rounded-xl inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" /> Home
+                </button>
               )}
             </div>
           </div>
 
-          {/* Printable 4-Column FGEI Slip Container */}
+          {/* Printable 4-Column FGEI Paid / Unpaid Slip */}
           <div
             id="printable-fee-document"
-            className="bg-white border border-slate-200 rounded-2xl p-3 sm:p-5 shadow-sm space-y-3"
+            className="bg-white border border-slate-200 rounded-2xl p-3 sm:p-5 shadow-sm space-y-2.5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 no-print">
-              <span className="font-bold text-slate-700">
+              <span className="font-bold text-slate-800">
                 {isPaid
                   ? 'Official 4-Column Paid Slip (Bank Copy, Student Copy, Institution Copy & Confirmation)'
-                  : 'Official 4-Column Fee Challan (Bank Copy, Student Copy, Institution Copy & Payment Guide)'}
+                  : 'Official 4-Column Unpaid Fee Slip (Bank Copy, Student Copy, Institution Copy & Payment Guide)'}
               </span>
-              <span className="md:hidden font-mono text-[10px] text-[#0A5C36] font-bold">
+              <span className="lg:hidden font-mono text-[10px] text-[#0A5C36] font-bold">
                 Swipe horizontally to view all 4 copies →
               </span>
             </div>

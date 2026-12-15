@@ -16,6 +16,7 @@ import { LoginPage } from './components/public/LoginPage';
 import { StudyNotesPage } from './components/public/StudyNotesPage';
 import { AdmissionApplyPage } from './components/public/AdmissionApplyPage';
 import { CheckChallanPage } from './components/public/CheckChallanPage';
+import { parseChallanFromQrSearch } from './components/common/OriginalFeeChallan';
 
 // Admin Components
 import { AdminDashboard } from './components/admin/AdminDashboard';
@@ -50,15 +51,23 @@ const MainContent: React.FC = () => {
     setAccessError,
     logout,
   } = useAuth();
-  const initialChallanParam = React.useMemo(() => {
-    if (typeof window === 'undefined') return '';
+  const initialQrState = React.useMemo(() => {
+    if (typeof window === 'undefined') return { code: '', fallback: null };
     const params = new URLSearchParams(window.location.search);
-    return (params.get('verifyChallan') || params.get('challan') || '').trim();
+    const code = (
+      params.get('vc') ||
+      params.get('verifyChallan') ||
+      params.get('challan') ||
+      ''
+    ).trim();
+    const fallback = code ? parseChallanFromQrSearch(window.location.search) : null;
+    return { code, fallback };
   }, []);
 
-  const [activeTab, setActiveTab] = useState<string>(initialChallanParam ? 'verify-challan' : 'home');
+  const [activeTab, setActiveTab] = useState<string>(initialQrState.code ? 'verify-challan' : 'home');
   const [selectedSectionParam, setSelectedSectionParam] = useState<string>('6-A');
-  const [verifyChallanParam, setVerifyChallanParam] = useState<string>(initialChallanParam);
+  const [verifyChallanParam, setVerifyChallanParam] = useState<string>(initialQrState.code);
+  const [verifyFallbackChallan, setVerifyFallbackChallan] = useState(initialQrState.fallback);
   const [portalIntent, setPortalIntent] = useState<'staff' | 'student'>('staff');
 
   React.useEffect(() => {
@@ -183,8 +192,10 @@ const MainContent: React.FC = () => {
             >
               <CheckChallanPage
                 initialChallanNumber={verifyChallanParam}
+                fallbackChallan={verifyFallbackChallan}
                 onBack={() => {
                   setVerifyChallanParam('');
+                  setVerifyFallbackChallan(null);
                   if (typeof window !== 'undefined' && window.location.search) {
                     const cleanUrl = window.location.pathname;
                     window.history.replaceState({}, '', cleanUrl);

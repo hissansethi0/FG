@@ -137,6 +137,84 @@ export function getChallanPaymentIdentifiers(challanNumber: string, studentId: s
   return { consumerNumber, challanNo20, askariAppId, oneLinkPsid };
 }
 
+export function parseChallanFromQrSearch(search: string): FeeChallan | null {
+  try {
+    const params = new URLSearchParams(search);
+    const challanNumber = (
+      params.get('vc') ||
+      params.get('verifyChallan') ||
+      params.get('challan') ||
+      ''
+    ).trim();
+    if (!challanNumber) return null;
+
+    const studentName = (params.get('sn') || '').trim();
+    if (!studentName) return null;
+
+    const stCode = (params.get('st') || 'U').toUpperCase();
+    const statusMap: Record<string, FeeChallan['status']> = {
+      P: 'Paid',
+      T: 'Partial',
+      O: 'Overdue',
+      W: 'Waived',
+      U: 'Unpaid',
+    };
+    const status = statusMap[stCode] || 'Unpaid';
+    const netPayable = Math.max(0, Math.round(Number(params.get('a')) || 0));
+    const paidAmount =
+      status === 'Paid'
+        ? Math.max(netPayable, Math.round(Number(params.get('pa')) || netPayable))
+        : Math.max(0, Math.round(Number(params.get('pa')) || 0));
+    const balanceDue = status === 'Paid' || status === 'Waived' ? 0 : Math.max(0, netPayable - paidAmount);
+    const billingMonth = (params.get('bm') || '').trim();
+    const parts = billingMonth.split('-');
+    let billingLabel = billingMonth || 'Monthly Fee';
+    if (parts.length === 2) {
+      const yr = Number(parts[0]);
+      const mo = Number(parts[1]) - 1;
+      if (Number.isFinite(yr) && mo >= 0 && mo <= 11) {
+        billingLabel = new Date(yr, mo, 1).toLocaleDateString('en-US', {
+          month: 'long',
+          year: 'numeric',
+        });
+      }
+    }
+
+    const extractedStudentId =
+      (params.get('sid') || challanNumber.split('-').slice(-1)[0] || '').trim() || challanNumber;
+
+    return {
+      id: challanNumber.startsWith('FGEI-') ? `CH-${challanNumber.slice(5)}` : challanNumber,
+      challanNumber,
+      studentId: extractedStudentId,
+      studentName,
+      guardianName: (params.get('fn') || 'Parent / Guardian').trim(),
+      classSection: (params.get('cs') || '').trim(),
+      rollNumber: '01',
+      academicSession: (params.get('ss') || '2026-27').trim(),
+      billingMonth,
+      billingLabel,
+      feeHeads: [{ title: 'Monthly Fee', amount: netPayable }],
+      grossAmount: netPayable,
+      concessionPercent: 0,
+      discountAmount: 0,
+      lateFine: 0,
+      netPayable,
+      paidAmount,
+      balanceDue,
+      dueDate: (params.get('dd') || '').trim(),
+      status,
+      lastPaymentDate: (params.get('pd') || '').trim() || undefined,
+      lastReceiptNumber: (params.get('rc') || '').trim() || undefined,
+      lastPaymentMethod: ((params.get('pm') || '').trim() || undefined) as FeeChallan['lastPaymentMethod'],
+      generatedBy: 'Accounts Office',
+      generatedAt: (params.get('pd') || params.get('dd') || '').trim(),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan, payment }) => {
   const { consumerNumber, challanNo20, askariAppId, oneLinkPsid } = getChallanPaymentIdentifiers(
     challan.challanNumber,
@@ -169,7 +247,29 @@ export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan,
     !window.location.origin.startsWith('file:')
       ? window.location.origin
       : 'https://fgpbs.netlify.app';
-  const qrVerifyUrl = `${verifyOrigin}/?verifyChallan=${encodeURIComponent(challan.challanNumber)}`;
+
+  const qrParams = new URLSearchParams();
+  qrParams.set('vc', challan.challanNumber);
+  qrParams.set(
+    'st',
+    isPaid ? 'P' : isPartial ? 'T' : challan.status === 'Overdue' ? 'O' : isWaived ? 'W' : 'U'
+  );
+  qrParams.set('sn', challan.studentName.slice(0, 40));
+  qrParams.set('fn', challan.guardianName.slice(0, 40));
+  qrParams.set('cs', challan.classSection);
+  qrParams.set('bm', challan.billingMonth);
+  qrParams.set('dd', challan.dueDate);
+  qrParams.set('a', String(challan.netPayable));
+  if (isPaid || challan.paidAmount > 0) {
+    qrParams.set('pa', String(payment?.amountPaid || challan.paidAmount || challan.netPayable));
+  }
+  if (paidDateRaw) qrParams.set('pd', paidDateRaw);
+  if (receiptNumber) qrParams.set('rc', receiptNumber);
+  if (paymentMethod) qrParams.set('pm', paymentMethod);
+  if (challan.academicSession && challan.academicSession !== '2026-27') {
+    qrParams.set('ss', challan.academicSession);
+  }
+  const qrVerifyUrl = `${verifyOrigin}/?${qrParams.toString()}`;
 
   const copies: Array<'BANK COPY' | 'STUDENT COPY' | 'INSTITUTION COPY'> = [
     'BANK COPY',
@@ -237,8 +337,8 @@ export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan,
                   <div className="p-0.5 bg-white border border-[#e2e8f0]">
                     <QRCodeSVG
                       value={qrVerifyUrl}
-                      size={56}
-                      level="M"
+                      size={62}
+                      level="L"
                       bgColor="#ffffff"
                       fgColor="#000000"
                     />
