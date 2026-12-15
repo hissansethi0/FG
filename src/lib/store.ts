@@ -206,9 +206,27 @@ class SchoolDataStore {
       ref(rtdb, 'classes'),
       (snapshot) => {
         if (snapshot.exists()) {
-          const list = mapSnapshotValues<Record<string, unknown>>(snapshot.val()).map(([id, raw]) =>
-            normalizeClassSection(raw, id)
-          );
+          const defMap = new Map(ALL_CLASS_SECTIONS.map((c) => [c.id, c]));
+          const list = mapSnapshotValues<Record<string, unknown>>(snapshot.val()).map(([id, raw]) => {
+            const normalized = normalizeClassSection(raw, id);
+            const defCls = defMap.get(normalized.id);
+            if (defCls) {
+              const hasLegacySubjects =
+                normalized.subjects.includes('Computer Studies') ||
+                normalized.subjects.includes('Islamic Studies') ||
+                normalized.subjects.length === 0;
+              if (hasLegacySubjects) {
+                return { ...normalized, subjects: defCls.subjects };
+              }
+            }
+            return normalized;
+          });
+          const existingIds = new Set(list.map((c) => c.id));
+          ALL_CLASS_SECTIONS.forEach((defCls) => {
+            if (!existingIds.has(defCls.id)) {
+              list.push(defCls);
+            }
+          });
           list.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
           this.classes = list.length > 0 ? list : ALL_CLASS_SECTIONS;
         } else {
@@ -300,21 +318,47 @@ class SchoolDataStore {
     this.classesBootstrapped = true;
     try {
       const existing = await get(ref(rtdb, 'classes'));
-      if (!existing.exists()) {
-        const updates: Record<string, unknown> = {};
-        ALL_CLASS_SECTIONS.forEach((cls) => {
+      const updates: Record<string, unknown> = {};
+      const missingIds: string[] = [];
+      let subjectsRefreshed = false;
+
+      ALL_CLASS_SECTIONS.forEach((cls) => {
+        if (!existing.exists() || !existing.hasChild(cls.id)) {
           updates[`classes/${cls.id}`] = stripUndefined({
             ...cls,
             updatedAt: serverTimestamp(),
           });
-        });
+          missingIds.push(cls.id);
+        } else {
+          const existingNode = existing.child(cls.id).val() as Record<string, unknown> | null;
+          const existingSubjects = Array.isArray(existingNode?.subjects)
+            ? (existingNode?.subjects as string[])
+            : [];
+          const hasLegacy =
+            existingSubjects.includes('Computer Studies') ||
+            existingSubjects.includes('Islamic Studies') ||
+            existingSubjects.length !== cls.subjects.length ||
+            cls.subjects.some((s, i) => existingSubjects[i] !== s);
+          if (hasLegacy) {
+            updates[`classes/${cls.id}/subjects`] = cls.subjects;
+            updates[`classes/${cls.id}/updatedAt`] = serverTimestamp();
+            subjectsRefreshed = true;
+          }
+        }
+      });
+
+      if (missingIds.length > 0 || subjectsRefreshed) {
         await update(ref(rtdb), updates);
-        await this.logAction(
-          adminUser,
-          'INIT_CLASSES',
-          'CLASSES_6A_TO_10B',
-          'Initialized 10 default class sections in Realtime Database'
-        );
+        if (missingIds.length > 0) {
+          await this.logAction(
+            adminUser,
+            'INIT_CLASSES',
+            missingIds.length === ALL_CLASS_SECTIONS.length ? 'CLASSES_6A_TO_10B' : `CLASSES_${missingIds.join('_')}`,
+            existing.exists()
+              ? `Added missing class section(s) (${missingIds.join(', ')}) in Realtime Database`
+              : `Initialized ${ALL_CLASS_SECTIONS.length} default class sections in Realtime Database`
+          );
+        }
       }
     } catch (error) {
       console.warn('Could not initialize default classes:', error);
@@ -885,6 +929,13 @@ class SchoolDataStore {
       phoneNumber: studentData.phoneNumber ? clampStr(studentData.phoneNumber, 32) : undefined,
       verifiedPin: studentData.verifiedPin ? clampStr(studentData.verifiedPin, 32) : undefined,
       email: cleanEmail,
+      admissionNumber: studentData.admissionNumber ? clampStr(studentData.admissionNumber, 48) : undefined,
+      admissionType: studentData.admissionType || 'new_admission',
+      admittedClass: studentData.admittedClass ? clampStr(studentData.admittedClass, 32) : undefined,
+      previousSchool: studentData.previousSchool ? clampStr(studentData.previousSchool, 160) : undefined,
+      bFormNumber: studentData.bFormNumber ? clampStr(studentData.bFormNumber, 32) : undefined,
+      electiveGroup: studentData.electiveGroup,
+      admissionRemarks: studentData.admissionRemarks ? clampStr(studentData.admissionRemarks, 500) : undefined,
     };
 
     const dobHash = newStudent.dateOfBirth ? await hashVerificationValue(newStudent.dateOfBirth) : undefined;
@@ -916,9 +967,9 @@ class SchoolDataStore {
       await update(ref(rtdb), multiUpdate);
       await this.logAction(
         currentUser,
-        'CREATE_STUDENT',
+        newStudent.admissionType === 'old_record' ? 'ADMIT_OLD_STUDENT' : 'CREATE_STUDENT',
         `${newStudent.studentId} (${newStudent.name})`,
-        `Added to Class ${newStudent.classSection}`
+        `Added to Class ${newStudent.classSection}${newStudent.admissionNumber ? ` • Reg: ${newStudent.admissionNumber}` : ''}`
       );
       return newStudent;
     } catch (error) {
@@ -993,6 +1044,21 @@ class SchoolDataStore {
             ? clampStr(updates.email.toLowerCase(), 120)
             : undefined
           : existingStudent.email,
+      address: updates.address !== undefined ? clampStr(updates.address, 300) : existingStudent.address,
+      phoneNumber: updates.phoneNumber !== undefined ? clampStr(updates.phoneNumber, 32) : existingStudent.phoneNumber,
+      admissionNumber:
+        updates.admissionNumber !== undefined ? clampStr(updates.admissionNumber, 48) : existingStudent.admissionNumber,
+      admissionType: updates.admissionType ?? existingStudent.admissionType,
+      admittedClass:
+        updates.admittedClass !== undefined ? clampStr(updates.admittedClass, 32) : existingStudent.admittedClass,
+      previousSchool:
+        updates.previousSchool !== undefined ? clampStr(updates.previousSchool, 160) : existingStudent.previousSchool,
+      bFormNumber: updates.bFormNumber !== undefined ? clampStr(updates.bFormNumber, 32) : existingStudent.bFormNumber,
+      electiveGroup: updates.electiveGroup !== undefined ? updates.electiveGroup : existingStudent.electiveGroup,
+      admissionRemarks:
+        updates.admissionRemarks !== undefined
+          ? clampStr(updates.admissionRemarks, 500)
+          : existingStudent.admissionRemarks,
     };
 
     const adminUpdate = stripUndefined({
@@ -1010,10 +1076,17 @@ class SchoolDataStore {
       academicProgress: merged.academicProgress,
       progressNotes: merged.progressNotes,
       status: merged.status,
-      address: merged.address,
-      phoneNumber: merged.phoneNumber,
+      address: merged.address || null,
+      phoneNumber: merged.phoneNumber || null,
       verifiedPin: merged.verifiedPin,
       email: merged.email ?? null,
+      admissionNumber: merged.admissionNumber || null,
+      admissionType: merged.admissionType || null,
+      admittedClass: merged.admittedClass || null,
+      previousSchool: merged.previousSchool || null,
+      bFormNumber: merged.bFormNumber || null,
+      electiveGroup: merged.electiveGroup || null,
+      admissionRemarks: merged.admissionRemarks || null,
       updatedAt: serverTimestamp(),
     });
 
@@ -1794,11 +1867,14 @@ class SchoolDataStore {
         dateOfBirth: '2014-05-12',
         admissionDate: '2022-04-01',
         academicSession: '2025-2026',
-        subjects: ['Mathematics', 'English', 'Urdu', 'General Science', 'Computer Studies', 'Islamic Studies'],
+        subjects: ['Urdu', 'English', 'Mathematics', 'General Science', 'Computer Science', 'Social Studies', 'Islamiyat'],
         academicProgress: 'Outstanding',
-        progressNotes: 'Consistently leads the class in Mathematics and Computer Studies.',
+        progressNotes: 'Consistently leads the class in Mathematics and Computer Science.',
         status: 'active',
         verifiedPin: '1234',
+        admissionNumber: 'ADM-2022-0101',
+        admissionType: 'old_record',
+        admittedClass: 'Class 6',
       },
       {
         id: '950124',
@@ -1813,11 +1889,14 @@ class SchoolDataStore {
         dateOfBirth: '2014-08-21',
         admissionDate: '2022-04-01',
         academicSession: '2025-2026',
-        subjects: ['Mathematics', 'English', 'Urdu', 'General Science', 'Computer Studies', 'Islamic Studies'],
+        subjects: ['Urdu', 'English', 'Mathematics', 'General Science', 'Computer Science', 'Social Studies', 'Islamiyat'],
         academicProgress: 'Excellent',
         progressNotes: 'Shows remarkable communication skills and science discipline.',
         status: 'active',
         verifiedPin: '5678',
+        admissionNumber: 'ADM-2022-0102',
+        admissionType: 'old_record',
+        admittedClass: 'Class 6',
       },
       {
         id: '950125',
@@ -1832,11 +1911,15 @@ class SchoolDataStore {
         dateOfBirth: '2011-02-14',
         admissionDate: '2020-04-01',
         academicSession: '2025-2026',
-        subjects: ['Mathematics', 'English', 'Urdu', 'Physics', 'Chemistry', 'Biology', 'Computer Science', 'Islamic Studies'],
+        subjects: ['Urdu', 'English', 'Mathematics', 'Chemistry', 'Physics', 'Computer Science', 'Pakistan Studies', 'Islamiyat'],
+        electiveGroup: 'Computer Science',
         academicProgress: 'Outstanding',
         progressNotes: 'FBISE Top Position Contender for 2026 Board Examinations.',
         status: 'active',
         verifiedPin: '9999',
+        admissionNumber: 'ADM-2020-0045',
+        admissionType: 'old_record',
+        admittedClass: 'Class 6',
       },
     ];
 
@@ -1849,16 +1932,17 @@ class SchoolDataStore {
         examName: 'First Term',
         academicSession: '2025-2026',
         scores: [
-          { subjectName: 'Mathematics', obtainedMarks: 95, totalMarks: 100, grade: 'A+', remarks: 'Exceptional problem solving' },
-          { subjectName: 'English', obtainedMarks: 88, totalMarks: 100, grade: 'A', remarks: 'Great essay writing' },
           { subjectName: 'Urdu', obtainedMarks: 82, totalMarks: 100, grade: 'A', remarks: 'Neat handwriting' },
+          { subjectName: 'English', obtainedMarks: 88, totalMarks: 100, grade: 'A', remarks: 'Great essay writing' },
+          { subjectName: 'Mathematics', obtainedMarks: 95, totalMarks: 100, grade: 'A+', remarks: 'Exceptional problem solving' },
           { subjectName: 'General Science', obtainedMarks: 91, totalMarks: 100, grade: 'A+', remarks: 'Curiosity and active participation' },
-          { subjectName: 'Computer Studies', obtainedMarks: 98, totalMarks: 100, grade: 'A+', remarks: 'Outstanding coding grasp' },
-          { subjectName: 'Islamic Studies', obtainedMarks: 90, totalMarks: 100, grade: 'A+', remarks: 'Excellent memorization' },
+          { subjectName: 'Computer Science', obtainedMarks: 98, totalMarks: 100, grade: 'A+', remarks: 'Outstanding coding grasp' },
+          { subjectName: 'Social Studies', obtainedMarks: 86, totalMarks: 100, grade: 'A', remarks: 'Strong geographical awareness' },
+          { subjectName: 'Islamiyat', obtainedMarks: 90, totalMarks: 100, grade: 'A+', remarks: 'Excellent memorization' },
         ],
-        totalObtained: 544,
-        totalMax: 600,
-        percentage: 90.7,
+        totalObtained: 630,
+        totalMax: 700,
+        percentage: 90.0,
         grade: 'A+',
         position: '1st',
         status: 'Pass',
@@ -1875,16 +1959,17 @@ class SchoolDataStore {
         examName: 'First Term',
         academicSession: '2025-2026',
         scores: [
-          { subjectName: 'Mathematics', obtainedMarks: 78, totalMarks: 100, grade: 'B+', remarks: 'Needs practice in fractions' },
-          { subjectName: 'English', obtainedMarks: 85, totalMarks: 100, grade: 'A', remarks: 'Fluent speaking' },
           { subjectName: 'Urdu', obtainedMarks: 76, totalMarks: 100, grade: 'B+', remarks: 'Improve vocabulary' },
+          { subjectName: 'English', obtainedMarks: 85, totalMarks: 100, grade: 'A', remarks: 'Fluent speaking' },
+          { subjectName: 'Mathematics', obtainedMarks: 78, totalMarks: 100, grade: 'B+', remarks: 'Needs practice in fractions' },
           { subjectName: 'General Science', obtainedMarks: 80, totalMarks: 100, grade: 'A', remarks: 'Very good' },
-          { subjectName: 'Computer Studies', obtainedMarks: 80, totalMarks: 100, grade: 'A', remarks: 'Good practicals' },
-          { subjectName: 'Islamic Studies', obtainedMarks: 88, totalMarks: 100, grade: 'A', remarks: 'Good performance' },
+          { subjectName: 'Computer Science', obtainedMarks: 80, totalMarks: 100, grade: 'A', remarks: 'Good practicals' },
+          { subjectName: 'Social Studies', obtainedMarks: 82, totalMarks: 100, grade: 'A', remarks: 'Good participation' },
+          { subjectName: 'Islamiyat', obtainedMarks: 88, totalMarks: 100, grade: 'A', remarks: 'Good performance' },
         ],
-        totalObtained: 487,
-        totalMax: 600,
-        percentage: 81.2,
+        totalObtained: 569,
+        totalMax: 700,
+        percentage: 81.3,
         grade: 'A',
         position: '4th',
         status: 'Pass',
@@ -1901,18 +1986,18 @@ class SchoolDataStore {
         examName: 'First Term',
         academicSession: '2025-2026',
         scores: [
-          { subjectName: 'Mathematics', obtainedMarks: 88, totalMarks: 100, grade: 'A', remarks: 'Strong algebra skills' },
-          { subjectName: 'English', obtainedMarks: 84, totalMarks: 100, grade: 'A', remarks: 'Excellent essays' },
           { subjectName: 'Urdu', obtainedMarks: 75, totalMarks: 100, grade: 'B+', remarks: 'Work on Urdu grammar' },
-          { subjectName: 'Physics', obtainedMarks: 92, totalMarks: 100, grade: 'A+', remarks: 'Brilliant conceptual grasp' },
+          { subjectName: 'English', obtainedMarks: 84, totalMarks: 100, grade: 'A', remarks: 'Excellent essays' },
+          { subjectName: 'Mathematics', obtainedMarks: 88, totalMarks: 100, grade: 'A', remarks: 'Strong algebra skills' },
           { subjectName: 'Chemistry', obtainedMarks: 86, totalMarks: 100, grade: 'A', remarks: 'Great practical reports' },
-          { subjectName: 'Biology', obtainedMarks: 80, totalMarks: 100, grade: 'A', remarks: 'Good drawings and memory' },
+          { subjectName: 'Physics', obtainedMarks: 92, totalMarks: 100, grade: 'A+', remarks: 'Brilliant conceptual grasp' },
           { subjectName: 'Computer Science', obtainedMarks: 95, totalMarks: 100, grade: 'A+', remarks: 'Excellent logical skills' },
-          { subjectName: 'Islamic Studies', obtainedMarks: 85, totalMarks: 100, grade: 'A', remarks: 'Very well done' },
+          { subjectName: 'Pakistan Studies', obtainedMarks: 83, totalMarks: 100, grade: 'A', remarks: 'Good historical context' },
+          { subjectName: 'Islamiyat', obtainedMarks: 85, totalMarks: 100, grade: 'A', remarks: 'Very well done' },
         ],
-        totalObtained: 685,
+        totalObtained: 688,
         totalMax: 800,
-        percentage: 85.6,
+        percentage: 86.0,
         grade: 'A',
         position: '2nd',
         status: 'Pass',

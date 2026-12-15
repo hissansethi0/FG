@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { store } from '../../lib/store';
+import { ALL_CLASS_SECTIONS } from '../../lib/initialData';
 import { formatErrorMessage } from '../../lib/firebase';
 import { Teacher } from '../../types';
 import {
@@ -31,10 +32,10 @@ export const TeacherManagement: React.FC<TeacherManagementProps> = ({ onBack }) 
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 
-  const availableClasses = ['6-A', '6-B', '7-A', '7-B', '8-A', '8-B', '9-A', '9-B', '10-A', '10-B'];
+  const availableClasses = ALL_CLASS_SECTIONS.map((c) => c.id);
   const availableSubjects = [
-    'Mathematics', 'English', 'Urdu', 'General Science', 'Physics', 'Chemistry',
-    'Biology', 'Computer Science', 'Computer Studies', 'Islamic Studies', 'Pakistan Studies'
+    'Urdu', 'English', 'Mathematics', 'General Science', 'Computer Science',
+    'Social Studies', 'Islamiyat', 'Chemistry', 'Physics', 'Biology', 'Pakistan Studies'
   ];
 
   useEffect(() => {
@@ -362,7 +363,7 @@ export const TeacherManagement: React.FC<TeacherManagementProps> = ({ onBack }) 
               {/* Class Section Selection Grid */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700">
-                  Select Assigned Class Sections (10 Sections Available):
+                  Select Assigned Class Sections ({availableClasses.length} Sections Available):
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                   {availableClasses.map((cls) => {

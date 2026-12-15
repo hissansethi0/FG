@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { store } from '../../lib/store';
+import { ALL_CLASS_SECTIONS, getDefaultSubjectsForClass, isSeniorClassSection } from '../../lib/initialData';
 import { formatErrorMessage } from '../../lib/firebase';
 import { Student, AcademicProgressStatus } from '../../types';
 import { uploadToCloudinary } from '../../lib/cloudinary';
@@ -35,9 +36,12 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
     photoUrl: 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=400&auto=format&fit=crop&q=80',
     verifiedPin: '1234',
     email: '',
+    customStudentId: '',
+    admissionNumber: '',
+    electiveGroup: 'Computer Science' as 'Computer Science' | 'Biology',
     academicProgress: 'Good' as AcademicProgressStatus,
     status: 'active' as 'active' | 'deactivated',
-    subjectsStr: 'Mathematics, English, Urdu, General Science, Computer Studies, Islamic Studies'
+    subjectsStr: getDefaultSubjectsForClass('6-A').join(', ')
   });
 
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -70,9 +74,12 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
       photoUrl: 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=400&auto=format&fit=crop&q=80',
       verifiedPin: '1234',
       email: '',
+      customStudentId: '',
+      admissionNumber: '',
+      electiveGroup: 'Computer Science',
       academicProgress: 'Good',
       status: 'active',
-      subjectsStr: 'Mathematics, English, Urdu, General Science, Computer Studies, Islamic Studies'
+      subjectsStr: getDefaultSubjectsForClass('6-A').join(', ')
     });
     setErrorMsg(null);
     setSuccessMsg(null);
@@ -81,6 +88,8 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
 
   const handleOpenEditModal = (st: Student) => {
     setEditingStudent(st);
+    const inferredElective: 'Computer Science' | 'Biology' =
+      st.electiveGroup || (st.subjects.includes('Biology') && !st.subjects.includes('Computer Science') ? 'Biology' : 'Computer Science');
     setFormData({
       name: st.name,
       guardianName: st.guardianName,
@@ -92,6 +101,9 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
       photoUrl: st.photoUrl,
       verifiedPin: st.verifiedPin || '1234',
       email: st.email || '',
+      customStudentId: st.studentId,
+      admissionNumber: st.admissionNumber || '',
+      electiveGroup: inferredElective,
       academicProgress: st.academicProgress,
       status: st.status,
       subjectsStr: st.subjects.join(', ')
@@ -141,6 +153,8 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
           photoUrl: formData.photoUrl,
           verifiedPin: formData.verifiedPin,
           email: cleanEmail,
+          admissionNumber: formData.admissionNumber.trim() || undefined,
+          electiveGroup: isSeniorClassSection(formData.classSection) ? formData.electiveGroup : undefined,
           academicProgress: formData.academicProgress,
           status: formData.status,
           subjects
@@ -148,6 +162,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
         setSuccessMsg("Student profile updated in Firebase Realtime Database.");
       } else {
         const newSt = await store.addStudent(user, {
+          customStudentId: formData.customStudentId.trim() || undefined,
           name: formData.name,
           guardianName: formData.guardianName,
           classId: classId || '6',
@@ -160,6 +175,9 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
           photoUrl: formData.photoUrl,
           verifiedPin: formData.verifiedPin,
           email: cleanEmail,
+          admissionNumber: formData.admissionNumber.trim() || undefined,
+          admissionType: formData.admissionNumber.trim() || formData.customStudentId.trim() ? 'old_record' : 'new_admission',
+          electiveGroup: isSeniorClassSection(formData.classSection) ? formData.electiveGroup : undefined,
           academicProgress: formData.academicProgress,
           status: formData.status,
           subjects
@@ -269,9 +287,9 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
             onChange={(e) => setFilterSection(e.target.value)}
             className="px-3 py-2.5 bg-slate-50 border border-slate-200 text-slate-900 rounded-xl text-xs font-semibold focus:outline-hidden focus:border-[#0A5C36]"
           >
-            <option value="ALL">All 10 Sections</option>
-            {['6-A', '6-B', '7-A', '7-B', '8-A', '8-B', '9-A', '9-B', '10-A', '10-B'].map((sec) => (
-              <option key={sec} value={sec}>Section {sec}</option>
+            <option value="ALL">All {ALL_CLASS_SECTIONS.length} Sections</option>
+            {ALL_CLASS_SECTIONS.map((cls) => (
+              <option key={cls.id} value={cls.id}>Section {cls.id}</option>
             ))}
           </select>
         </div>
@@ -520,14 +538,42 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
                   <label className="block text-xs font-bold text-slate-700 mb-1">Class Section *</label>
                   <select
                     value={formData.classSection}
-                    onChange={(e) => setFormData({ ...formData, classSection: e.target.value })}
+                    onChange={(e) => {
+                      const nextSec = e.target.value;
+                      setFormData({
+                        ...formData,
+                        classSection: nextSec,
+                        subjectsStr: getDefaultSubjectsForClass(nextSec, formData.electiveGroup).join(', ')
+                      });
+                    }}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:outline-hidden focus:bg-white focus:border-[#0A5C36]"
                   >
-                    {['6-A', '6-B', '7-A', '7-B', '8-A', '8-B', '9-A', '9-B', '10-A', '10-B'].map((sec) => (
-                      <option key={sec} value={sec}>Class {sec}</option>
+                    {ALL_CLASS_SECTIONS.map((cls) => (
+                      <option key={cls.id} value={cls.id}>Class {cls.id}</option>
                     ))}
                   </select>
                 </div>
+
+                {isSeniorClassSection(formData.classSection) && (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">9–10 Elective Subject *</label>
+                    <select
+                      value={formData.electiveGroup}
+                      onChange={(e) => {
+                        const nextElec = e.target.value as 'Computer Science' | 'Biology';
+                        setFormData({
+                          ...formData,
+                          electiveGroup: nextElec,
+                          subjectsStr: getDefaultSubjectsForClass(formData.classSection, nextElec).join(', ')
+                        });
+                      }}
+                      className="w-full px-3 py-2 bg-amber-50 border border-amber-300 rounded-xl text-xs font-bold text-slate-900 focus:outline-hidden focus:border-[#0A5C36]"
+                    >
+                      <option value="Computer Science">Computer Science</option>
+                      <option value="Biology">Biology</option>
+                    </select>
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">Roll Number *</label>
@@ -563,6 +609,30 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-hidden focus:bg-white focus:border-[#0A5C36]"
                   />
                 </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Admission / G.R. No. (Optional)</label>
+                  <input
+                    type="text"
+                    value={formData.admissionNumber}
+                    onChange={(e) => setFormData({ ...formData, admissionNumber: e.target.value })}
+                    placeholder="e.g. ADM-2023-0412"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono text-slate-900 placeholder-slate-400 focus:outline-hidden focus:bg-white focus:border-[#0A5C36]"
+                  />
+                </div>
+
+                {!editingStudent && (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Old Student ID (Optional)</label>
+                    <input
+                      type="text"
+                      value={formData.customStudentId}
+                      onChange={(e) => setFormData({ ...formData, customStudentId: e.target.value })}
+                      placeholder="Leave blank to auto-generate"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono text-slate-900 placeholder-slate-400 focus:outline-hidden focus:bg-white focus:border-[#0A5C36]"
+                    />
+                  </div>
+                )}
               </div>
 
               <div>

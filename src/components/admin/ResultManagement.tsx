@@ -1,36 +1,109 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { store } from '../../lib/store';
+import { ALL_CLASS_SECTIONS, getDefaultSubjectsForClass } from '../../lib/initialData';
 import { formatErrorMessage } from '../../lib/firebase';
 import { Student, ExamResult, SubjectScore } from '../../types';
-import { Plus, X, ArrowLeft } from 'lucide-react';
+import { Plus, X, ArrowLeft, Edit, RefreshCw } from 'lucide-react';
 
 interface ResultManagementProps {
   onBack?: () => void;
 }
 
+const EXAM_TERMS = ['First Term', 'Second Term', 'Third Term'] as const;
+
 export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) => {
   const { user } = useAuth();
   const [students, setStudents] = useState<Student[]>([]);
   const [selectedSection, setSelectedSection] = useState('6-A');
+  const [filterTerm, setFilterTerm] = useState<'ALL' | (typeof EXAM_TERMS)[number]>('ALL');
   const [classResults, setClassResults] = useState<ExamResult[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const [selectedStudentId, setSelectedStudentId] = useState('');
-  const [examName, setExamName] = useState('First Term');
-  const [scores, setScores] = useState<SubjectScore[]>([
-    { subjectName: 'English', obtainedMarks: 80, totalMarks: 100, grade: 'A' },
-    { subjectName: 'Mathematics', obtainedMarks: 85, totalMarks: 100, grade: 'A' },
-    { subjectName: 'Urdu', obtainedMarks: 75, totalMarks: 100, grade: 'B+' },
-    { subjectName: 'General Science', obtainedMarks: 88, totalMarks: 100, grade: 'A+' },
-    { subjectName: 'Computer Studies', obtainedMarks: 90, totalMarks: 100, grade: 'A+' },
-    { subjectName: 'Islamic Studies', obtainedMarks: 82, totalMarks: 100, grade: 'A' }
-  ]);
+  const [examName, setExamName] = useState<(typeof EXAM_TERMS)[number]>('First Term');
+  const [scores, setScores] = useState<SubjectScore[]>(() =>
+    getDefaultSubjectsForClass('6-A').map((subjectName) => ({
+      subjectName,
+      obtainedMarks: 0,
+      totalMarks: 100,
+      grade: 'F',
+    }))
+  );
+  const [isEditingExisting, setIsEditingExisting] = useState(false);
 
   const [position, setPosition] = useState('1st');
   const [remarks, setRemarks] = useState('Excellent performance, promoted to next class!');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const computeGrade = (pct: number): string => {
+    if (pct >= 90) return 'A+';
+    if (pct >= 80) return 'A';
+    if (pct >= 70) return 'B+';
+    if (pct >= 60) return 'B';
+    if (pct >= 50) return 'C';
+    return 'F';
+  };
+
+  const loadEditorState = useCallback(
+    (
+      studentId: string,
+      term: string,
+      section: string,
+      sectionStudents: Student[],
+      sectionResults: ExamResult[]
+    ) => {
+      if (!studentId) {
+        setIsEditingExisting(false);
+        setScores(
+          getDefaultSubjectsForClass(section).map((subjectName) => ({
+            subjectName,
+            obtainedMarks: 0,
+            totalMarks: 100,
+            grade: 'F',
+          }))
+        );
+        return;
+      }
+
+      const existingResult = sectionResults.find(
+        (r) => r.studentId === studentId && r.examName === term
+      );
+
+      if (existingResult && existingResult.scores.length > 0) {
+        setIsEditingExisting(true);
+        setScores(
+          existingResult.scores.map((sc) => ({
+            subjectName: sc.subjectName,
+            obtainedMarks: Number(sc.obtainedMarks) || 0,
+            totalMarks: Number(sc.totalMarks) || 100,
+            grade: sc.grade || computeGrade(((Number(sc.obtainedMarks) || 0) / (Number(sc.totalMarks) || 100)) * 100),
+            remarks: sc.remarks,
+          }))
+        );
+        setRemarks(existingResult.remarks || 'Excellent performance, promoted to next class!');
+      } else {
+        setIsEditingExisting(false);
+        const selectedStudent = sectionStudents.find((s) => s.studentId === studentId);
+        const subjectNames =
+          selectedStudent && selectedStudent.subjects.length > 0
+            ? selectedStudent.subjects
+            : getDefaultSubjectsForClass(section, selectedStudent?.electiveGroup || 'Computer Science');
+
+        setScores(
+          subjectNames.map((subjectName) => ({
+            subjectName,
+            obtainedMarks: 0,
+            totalMarks: 100,
+            grade: 'F',
+          }))
+        );
+        setRemarks('Excellent performance, promoted to next class!');
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     if (!user || user.role !== 'ADMIN') return;
@@ -92,19 +165,88 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
     return null;
   }
 
+  const handleOpenAddOrUpdateModal = () => {
+    const activeTerm = filterTerm === 'ALL' ? 'First Term' : filterTerm;
+    const defaultStudentId = selectedStudentId || students[0]?.studentId || '';
+    setExamName(activeTerm);
+    setSelectedStudentId(defaultStudentId);
+    loadEditorState(defaultStudentId, activeTerm, selectedSection, students, classResults);
+    setErrorMsg(null);
+    setIsModalOpen(true);
+  };
+
+  const handleEditExistingRow = (res: ExamResult) => {
+    const rowTerm = (EXAM_TERMS.includes(res.examName as (typeof EXAM_TERMS)[number])
+      ? res.examName
+      : 'First Term') as (typeof EXAM_TERMS)[number];
+    setSelectedSection(res.classSection);
+    const nextStudents = store.getStudents(user).filter((s) => s.classSection === res.classSection);
+    const nextResults = store.getResultsForClass(user, res.classSection);
+    setStudents(nextStudents);
+    setClassResults(nextResults);
+    setSelectedStudentId(res.studentId);
+    setExamName(rowTerm);
+    loadEditorState(res.studentId, rowTerm, res.classSection, nextStudents, nextResults);
+    setErrorMsg(null);
+    setIsModalOpen(true);
+  };
+
+  const handleModalSectionChange = (nextSection: string) => {
+    setSelectedSection(nextSection);
+    const nextStudents = store.getStudents(user).filter((s) => s.classSection === nextSection);
+    const nextResults = store.getResultsForClass(user, nextSection);
+    const nextStudentId = nextStudents[0]?.studentId || '';
+    setStudents(nextStudents);
+    setClassResults(nextResults);
+    setSelectedStudentId(nextStudentId);
+    loadEditorState(nextStudentId, examName, nextSection, nextStudents, nextResults);
+  };
+
+  const handleModalStudentChange = (nextStudentId: string) => {
+    setSelectedStudentId(nextStudentId);
+    loadEditorState(nextStudentId, examName, selectedSection, students, classResults);
+  };
+
+  const handleModalTermChange = (nextTerm: (typeof EXAM_TERMS)[number]) => {
+    setExamName(nextTerm);
+    loadEditorState(selectedStudentId, nextTerm, selectedSection, students, classResults);
+  };
+
+  const handleResetToClassSubjects = () => {
+    const selectedStudent = students.find((s) => s.studentId === selectedStudentId);
+    const subjectNames =
+      selectedStudent && selectedStudent.subjects.length > 0
+        ? selectedStudent.subjects
+        : getDefaultSubjectsForClass(selectedSection, selectedStudent?.electiveGroup || 'Computer Science');
+
+    const prevMap = new Map(scores.map((s) => [s.subjectName.toLowerCase(), s]));
+    setScores(
+      subjectNames.map((subjectName) => {
+        const matched = prevMap.get(subjectName.toLowerCase());
+        if (matched) return matched;
+        return {
+          subjectName,
+          obtainedMarks: 0,
+          totalMarks: 100,
+          grade: 'F',
+        };
+      })
+    );
+  };
+
   const handleScoreChange = (index: number, field: keyof SubjectScore, val: string | number) => {
     const copy = [...scores];
-    (copy[index] as any)[field] = val;
+    (copy[index] as unknown as Record<string, string | number>)[field] = val;
     if (field === 'obtainedMarks' || field === 'totalMarks') {
-      const obt = Number(copy[index].obtainedMarks);
+      const obt = Number(copy[index].obtainedMarks) || 0;
       const tot = Number(copy[index].totalMarks) || 100;
       const pct = (obt / tot) * 100;
-      copy[index].grade = pct >= 90 ? 'A+' : pct >= 80 ? 'A' : pct >= 70 ? 'B+' : pct >= 60 ? 'B' : pct >= 50 ? 'C' : 'F';
+      copy[index].grade = computeGrade(pct);
     }
     setScores(copy);
 
     const failures = copy.filter((s) => {
-      const obt = Number(s.obtainedMarks);
+      const obt = Number(s.obtainedMarks) || 0;
       const tot = Number(s.totalMarks) || 100;
       return (obt / tot) * 100 < 50;
     });
@@ -119,15 +261,6 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
     }
   };
 
-  const calculateGrade = (pct: number): string => {
-    if (pct >= 90) return 'A+';
-    if (pct >= 80) return 'A';
-    if (pct >= 70) return 'B+';
-    if (pct >= 60) return 'B';
-    if (pct >= 50) return 'C';
-    return 'F';
-  };
-
   const handleSaveResult = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -138,13 +271,13 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
       return;
     }
 
-    const totalObtained = scores.reduce((acc, curr) => acc + Number(curr.obtainedMarks), 0);
-    const totalMax = scores.reduce((acc, curr) => acc + Number(curr.totalMarks), 0);
+    const totalObtained = scores.reduce((acc, curr) => acc + (Number(curr.obtainedMarks) || 0), 0);
+    const totalMax = scores.reduce((acc, curr) => acc + (Number(curr.totalMarks) || 100), 0);
     const percentage = totalMax > 0 ? Number(((totalObtained / totalMax) * 100).toFixed(1)) : 0;
-    const grade = calculateGrade(percentage);
+    const grade = computeGrade(percentage);
 
     const failuresCount = scores.filter((s) => {
-      const obt = Number(s.obtainedMarks);
+      const obt = Number(s.obtainedMarks) || 0;
       const tot = Number(s.totalMarks) || 100;
       return (obt / tot) * 100 < 50;
     }).length;
@@ -156,6 +289,17 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
       finalRemarks = `FAIL (Failed in ${failuresCount} subjects)`;
     }
 
+    const normalizedScores = scores.map((s) => {
+      const obt = Number(s.obtainedMarks) || 0;
+      const tot = Number(s.totalMarks) || 100;
+      return {
+        ...s,
+        obtainedMarks: obt,
+        totalMarks: tot,
+        grade: computeGrade((obt / tot) * 100),
+      };
+    });
+
     setSaving(true);
     try {
       await store.addOrUpdateResult(user, {
@@ -164,7 +308,7 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
         classSection: selectedSection,
         examName,
         academicSession: st.academicSession,
-        scores,
+        scores: normalizedScores,
         totalObtained,
         totalMax,
         percentage,
@@ -173,7 +317,7 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
         status,
         remarks: finalRemarks,
         enteredByTeacherId: user?.uid || 'sys',
-        enteredByTeacherName: user?.name || 'Admin'
+        enteredByTeacherName: user?.name || 'Admin',
       });
       setIsModalOpen(false);
     } catch (err: unknown) {
@@ -182,6 +326,16 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
       setSaving(false);
     }
   };
+
+  const displayedResults =
+    filterTerm === 'ALL'
+      ? classResults
+      : classResults.filter((r) => r.examName === filterTerm);
+
+  const liveTotalObtained = scores.reduce((acc, curr) => acc + (Number(curr.obtainedMarks) || 0), 0);
+  const liveTotalMax = scores.reduce((acc, curr) => acc + (Number(curr.totalMarks) || 100), 0);
+  const livePercentage = liveTotalMax > 0 ? Number(((liveTotalObtained / liveTotalMax) * 100).toFixed(1)) : 0;
+  const liveGrade = computeGrade(livePercentage);
 
   return (
     <div className="space-y-6 text-slate-900">
@@ -206,32 +360,66 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
 
         <button
           type="button"
-          onClick={() => setIsModalOpen(true)}
+          onClick={handleOpenAddOrUpdateModal}
           className="px-4 py-2.5 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold text-xs rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer shrink-0"
         >
           <Plus className="w-4 h-4 stroke-[2.5]" /> Enter / Update Exam Result
         </button>
       </div>
 
-      {/* Section Filter */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex items-center gap-3">
-        <span className="text-xs font-bold text-slate-700 uppercase">Select Class Section:</span>
-        <select
-          value={selectedSection}
-          onChange={(e) => setSelectedSection(e.target.value)}
-          className="px-3 py-2 bg-slate-50 border border-slate-300 text-slate-900 rounded-lg text-xs font-bold focus:outline-none focus:border-[#0A5C36]"
-        >
-          {['6-A', '6-B', '7-A', '7-B', '8-A', '8-B', '9-A', '9-B', '10-A', '10-B'].map((sec) => (
-            <option key={sec} value={sec}>Class Section {sec}</option>
+      {/* Section & Term Filter Bar */}
+      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-xs font-bold text-slate-700 uppercase">Select Class Section:</span>
+          <select
+            value={selectedSection}
+            onChange={(e) => setSelectedSection(e.target.value)}
+            className="px-3 py-2 bg-slate-50 border border-slate-300 text-slate-900 rounded-lg text-xs font-bold focus:outline-none focus:border-[#0A5C36]"
+          >
+            {ALL_CLASS_SECTIONS.map((cls) => (
+              <option key={cls.id} value={cls.id}>Class Section {cls.id}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+          <span className="text-xs font-bold text-slate-700 uppercase mr-1">Change Term:</span>
+          <button
+            type="button"
+            onClick={() => setFilterTerm('ALL')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
+              filterTerm === 'ALL'
+                ? 'bg-[#0A5C36] text-white border-[#0A5C36] shadow-xs'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+            }`}
+          >
+            All Terms
+          </button>
+          {EXAM_TERMS.map((term) => (
+            <button
+              key={term}
+              type="button"
+              onClick={() => setFilterTerm(term)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
+                filterTerm === term
+                  ? 'bg-[#0A5C36] text-white border-[#0A5C36] shadow-xs'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+              }`}
+            >
+              {term}
+            </button>
           ))}
-        </select>
+        </div>
       </div>
 
       {/* Results List */}
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
         <div className="p-4 bg-slate-50 text-slate-900 font-bold text-sm flex justify-between items-center border-b border-slate-200">
-          <span>Published Marksheets for Class {selectedSection}</span>
-          <span className="text-xs font-mono text-[#0A5C36]">{classResults.length} Result Sheets</span>
+          <span>
+            Published Marksheets for Class {selectedSection}
+            {filterTerm !== 'ALL' ? ` • ${filterTerm}` : ''}
+          </span>
+          <span className="text-xs font-mono text-[#0A5C36]">{displayedResults.length} Result Sheets</span>
         </div>
 
         <div className="overflow-x-auto">
@@ -246,11 +434,12 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
                 <th className="p-3 text-center">Grade</th>
                 <th className="p-3 text-center">Status</th>
                 <th className="p-3">Entered By</th>
+                <th className="p-3 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
-              {classResults.length > 0 ? (
-                classResults.map((res) => (
+              {displayedResults.length > 0 ? (
+                displayedResults.map((res) => (
                   <tr key={res.id} className="hover:bg-slate-50 transition-colors">
                     <td className="p-3 font-bold text-slate-900">{res.studentName}</td>
                     <td className="p-3 font-mono font-bold text-[#0A5C36]">{res.studentId}</td>
@@ -272,12 +461,21 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
                       </span>
                     </td>
                     <td className="p-3 text-slate-500 italic font-normal">{res.enteredByTeacherName}</td>
+                    <td className="p-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => handleEditExistingRow(res)}
+                        className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-[#0A5C36] rounded-lg font-bold text-[11px] inline-flex items-center gap-1 border border-emerald-200 cursor-pointer"
+                      >
+                        <Edit className="w-3 h-3" /> Edit Marks
+                      </button>
+                    </td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={8} className="p-8 text-center text-slate-500 italic font-normal">
-                    No results entered for Class Section {selectedSection} yet.
+                  <td colSpan={9} className="p-8 text-center text-slate-500 italic font-normal">
+                    No results entered for Class Section {selectedSection}{filterTerm !== 'ALL' ? ` (${filterTerm})` : ''} yet.
                   </td>
                 </tr>
               )}
@@ -286,12 +484,28 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
         </div>
       </div>
 
-      {/* Enter Result Modal */}
+      {/* Enter / Update Result Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl">
-            <div className="flex justify-between items-center border-b border-slate-200 pb-3">
-              <h3 className="font-display font-bold text-slate-900 text-base">Record Exam Result ({selectedSection})</h3>
+            <div className="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h3 className="font-display font-bold text-slate-900 text-base">
+                  Record Exam Result ({selectedSection})
+                </h3>
+                <select
+                  aria-label="Change Class Section"
+                  value={selectedSection}
+                  onChange={(e) => handleModalSectionChange(e.target.value)}
+                  className="px-2.5 py-1 bg-emerald-50 border border-emerald-300 text-[#0A5C36] rounded-lg text-xs font-extrabold focus:outline-none focus:border-[#0A5C36] cursor-pointer"
+                >
+                  {ALL_CLASS_SECTIONS.map((cls) => (
+                    <option key={cls.id} value={cls.id}>
+                      Change Class: {cls.id}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <button type="button" onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-700 cursor-pointer transition-colors">
                 <X className="w-5 h-5" />
               </button>
@@ -305,29 +519,69 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
                   <label className="block text-xs font-bold text-slate-700 mb-1">Select Student</label>
                   <select
                     value={selectedStudentId}
-                    onChange={(e) => setSelectedStudentId(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 text-slate-900 rounded-lg text-xs font-bold focus:outline-none"
+                    onChange={(e) => handleModalStudentChange(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 text-slate-900 rounded-lg text-xs font-bold focus:outline-none focus:border-[#0A5C36]"
                   >
-                    {students.map((s) => (
-                      <option key={s.studentId} value={s.studentId}>
-                        {s.name} ({s.studentId})
-                      </option>
-                    ))}
+                    {students.length === 0 ? (
+                      <option value="">No students enrolled in Class {selectedSection}</option>
+                    ) : (
+                      students.map((s) => (
+                        <option key={s.studentId} value={s.studentId}>
+                          {s.name} ({s.studentId})
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Exam Term</label>
-                  <select
-                    value={examName}
-                    onChange={(e) => setExamName(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 text-slate-900 rounded-lg text-xs font-bold focus:outline-none"
-                  >
-                    <option value="First Term">First Term</option>
-                    <option value="Second Term">Second Term</option>
-                    <option value="Third Term">Third Term</option>
-                  </select>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Exam Term (Switch Term)</label>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {EXAM_TERMS.map((term) => (
+                      <button
+                        key={term}
+                        type="button"
+                        onClick={() => handleModalTermChange(term)}
+                        className={`py-2 px-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                          examName === term
+                            ? 'bg-[#0A5C36] text-white border-[#0A5C36] shadow-xs'
+                            : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+                        }`}
+                      >
+                        {term.replace(' Term', '')}
+                      </button>
+                    ))}
+                  </div>
                 </div>
+              </div>
+
+              {/* Saved vs New Status Indicator */}
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`px-2 py-0.5 rounded text-[10px] font-black uppercase border ${
+                      isEditingExisting
+                        ? 'bg-emerald-50 text-[#0A5C36] border-emerald-200'
+                        : 'bg-amber-50 text-amber-800 border-amber-200'
+                    }`}
+                  >
+                    {isEditingExisting ? 'Saved Marks Loaded' : 'New Term Entry'}
+                  </span>
+                  <span className="text-slate-600 text-[11px]">
+                    {isEditingExisting
+                      ? `Showing previously entered ${examName} marks.`
+                      : `No previous ${examName} marks found for this student.`}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleResetToClassSubjects}
+                  className="text-[11px] font-bold text-[#0A5C36] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  title="Sync subject list to student's current class curriculum"
+                >
+                  <RefreshCw className="w-3 h-3" /> Sync Class Subjects
+                </button>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -361,25 +615,33 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
               </div>
 
               <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  Subject Marks Entry
-                </label>
-                <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+                <div className="flex flex-wrap justify-between items-center gap-2">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                    Subject Marks Entry
+                  </label>
+                  <span className="font-mono text-xs font-extrabold text-[#0A5C36]">
+                    Total: {liveTotalObtained} / {liveTotalMax} ({livePercentage}% • {liveGrade})
+                  </span>
+                </div>
+                <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
                   {scores.map((sc, idx) => (
-                    <div key={idx} className="grid grid-cols-12 gap-2 items-center bg-slate-50 border border-slate-200 p-2 rounded-lg text-xs">
-                      <div className="col-span-5 font-bold text-slate-900">{sc.subjectName}</div>
+                    <div key={`${sc.subjectName}-${idx}`} className="grid grid-cols-12 gap-2 items-center bg-slate-50 border border-slate-200 p-2 rounded-lg text-xs">
+                      <div className="col-span-5 font-bold text-slate-900 truncate" title={sc.subjectName}>
+                        {sc.subjectName}
+                      </div>
                       <div className="col-span-3">
                         <input
                           type="number"
-                          max={100}
+                          max={sc.totalMarks || 100}
                           min={0}
                           value={sc.obtainedMarks}
+                          onFocus={(e) => e.target.select()}
                           onChange={(e) => handleScoreChange(idx, 'obtainedMarks', e.target.value)}
                           placeholder="Obtained"
                           className="w-full px-2 py-1 bg-white border border-slate-300 text-slate-900 rounded font-mono font-bold focus:outline-none focus:border-[#0A5C36]"
                         />
                       </div>
-                      <div className="col-span-2 font-mono text-slate-500 text-center">/ 100</div>
+                      <div className="col-span-2 font-mono text-slate-500 text-center">/ {sc.totalMarks || 100}</div>
                       <div className="col-span-2 text-center font-bold text-[#0A5C36]">{sc.grade}</div>
                     </div>
                   ))}
@@ -396,10 +658,10 @@ export const ResultManagement: React.FC<ResultManagementProps> = ({ onBack }) =>
                 </button>
                 <button
                   type="submit"
-                  disabled={saving}
+                  disabled={saving || !selectedStudentId}
                   className="px-5 py-2 bg-[#0A5C36] hover:bg-[#074227] disabled:opacity-50 text-white text-xs font-bold rounded-lg shadow cursor-pointer"
                 >
-                  {saving ? 'Saving...' : 'Save & Publish Marksheet'}
+                  {saving ? 'Saving...' : isEditingExisting ? 'Update Published Marksheet' : 'Save & Publish Marksheet'}
                 </button>
               </div>
             </form>

@@ -42,6 +42,13 @@ export interface Student {
   phoneNumber?: string;
   verifiedPin?: string;
   email?: string; // Optional login email for student dashboard access
+  admissionNumber?: string; // G.R. / Admission Register No.
+  admissionType?: 'new_admission' | 'old_record';
+  admittedClass?: string; // Original class at time of admission e.g. "Class 6"
+  previousSchool?: string;
+  bFormNumber?: string; // Student B-Form / CNIC
+  electiveGroup?: 'Computer Science' | 'Biology'; // For Classes 9-10
+  admissionRemarks?: string;
 }
 
 export interface StudentAttendance {

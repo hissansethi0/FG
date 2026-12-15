@@ -261,7 +261,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      {/* 10 Class Sections Showcase */}
+      {/* 11 Class Sections Showcase */}
       <section id="sections-showcase" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 mb-7">
           <div>
@@ -269,7 +269,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
               Academic Structure
             </div>
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">
-              10 Class Section Dashboards (6-A to 10-B)
+              {classes.length || 11} Class Section Dashboards (6-A to 10-B)
             </h2>
             <p className="text-slate-600 text-xs sm:text-sm mt-1">
               Every class section maintains a dedicated academic roster, result matrix, and timetable schedule.

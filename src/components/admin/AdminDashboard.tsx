@@ -5,7 +5,7 @@ import { formatErrorMessage } from '../../lib/firebase';
 import { Student, Teacher, ClassSection, AuditLog } from '../../types';
 import {
   Users, UserCheck, School, BookOpen, Award, Bell, Shield,
-  Plus, Activity, ChevronRight, Calendar,
+  Plus, Activity, ChevronRight, Calendar, ClipboardPlus,
   Database, Trash2, RefreshCw, ShieldAlert
 } from 'lucide-react';
 
@@ -84,17 +84,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
             FG Public High School Management Portal
           </h1>
           <p className="text-xs text-emerald-100/80 mt-1">
-            Managing 10 Class Sections (6-A to 10-B) • Strict Role-Based Access Governance
+            Managing {classes.length || 11} Class Sections (6-A to 10-B) • Strict Role-Based Access Governance
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => onNavigateTab('admin-students')}
+            onClick={() => onNavigateTab('admin-admissions')}
             className="px-4 py-2.5 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-bold text-xs rounded-lg shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
           >
-            <Plus className="w-4 h-4 stroke-[2.5]" /> Add New Student
+            <ClipboardPlus className="w-4 h-4 stroke-[2.5]" /> Admissions &amp; Old Records
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateTab('admin-students')}
+            className="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+          >
+            <Plus className="w-4 h-4 text-[#D4AF37] stroke-[2.5]" /> Add New Student
           </button>
 
           <button
@@ -140,7 +148,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           </div>
           <div className="text-3xl font-black text-slate-900 font-mono">{totalStudents}</div>
           <p className="text-[11px] text-[#0A5C36] font-semibold">
-            {activeStudents} Active Profiles Across 10 Sections
+            {activeStudents} Active Profiles Across {classes.length || 11} Sections
           </p>
         </div>
 
@@ -160,9 +168,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
             <span>Class Sections</span>
             <School className="w-5 h-5 text-[#0A5C36]" />
           </div>
-          <div className="text-3xl font-black text-slate-900 font-mono">10</div>
+          <div className="text-3xl font-black text-slate-900 font-mono">{classes.length || 11}</div>
           <p className="text-[11px] text-[#0A5C36] font-semibold">
-            Independent Dashboard for 6A to 10B
+            Independent Dashboard for 6A to 10B (incl. 9C)
           </p>
         </div>
 
@@ -178,19 +186,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
         </div>
       </div>
 
-      {/* 10 CLASS SECTIONS UNIQUE DASHBOARDS GRID */}
+      {/* 11 CLASS SECTIONS UNIQUE DASHBOARDS GRID */}
       <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-6">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-200 pb-4">
           <div>
             <h2 className="font-display text-lg font-extrabold text-slate-900">
-              10 Class Section Dashboards (6-A to 10-B)
+              {classes.length || 11} Class Section Dashboards (6-A to 10-B)
             </h2>
             <p className="text-xs text-slate-600">
               Select any section card to launch its class dashboard with student roster, timetable, and exam results.
             </p>
           </div>
           <span className="text-xs font-bold text-[#0A5C36] uppercase tracking-wider">
-            10 Active Dashboards
+            {classes.length || 11} Active Dashboards
           </span>
         </div>
 
@@ -227,6 +235,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
 
       {/* Admin Management Quick Navigation Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div
+          onClick={() => onNavigateTab('admin-admissions')}
+          className="bg-white border border-slate-200 p-6 rounded-2xl hover:border-[#0A5C36] transition-all cursor-pointer group shadow-xs hover:shadow-md space-y-3"
+        >
+          <div className="w-10 h-10 rounded-lg bg-[#D4AF37]/15 text-[#9B7B16] font-bold flex items-center justify-center">
+            <ClipboardPlus className="w-5 h-5" />
+          </div>
+          <h3 className="font-bold text-slate-900 text-base group-hover:text-[#0A5C36]">
+            Admissions &amp; Old Student Records
+          </h3>
+          <p className="text-xs text-slate-600 leading-relaxed font-normal">
+            Admit new students or enter missing legacy admission records with Class 6–8 and 9–10 subject streams.
+          </p>
+        </div>
+
         <div
           onClick={() => onNavigateTab('admin-students')}
           className="bg-white border border-slate-200 p-6 rounded-2xl hover:border-[#0A5C36] transition-all cursor-pointer group shadow-xs hover:shadow-md space-y-3"

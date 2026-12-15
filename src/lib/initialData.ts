@@ -1,16 +1,63 @@
 import { Student, Teacher, ClassSection, ExamResult, TeacherRemark, StudentProgressEntry, TimetableEntry, Announcement, AuditLog } from '../types';
 
+export const SUBJECTS_6_TO_8: string[] = [
+  'Urdu',
+  'English',
+  'Mathematics',
+  'General Science',
+  'Computer Science',
+  'Social Studies',
+  'Islamiyat',
+];
+
+export const SUBJECTS_9_TO_10_ALL: string[] = [
+  'Urdu',
+  'English',
+  'Mathematics',
+  'Chemistry',
+  'Physics',
+  'Computer Science',
+  'Biology',
+  'Pakistan Studies',
+  'Islamiyat',
+];
+
+export function isSeniorClassSection(classSection: string): boolean {
+  const grade = String(classSection || '').split('-')[0].trim();
+  return grade === '9' || grade === '10';
+}
+
+export function getDefaultSubjectsForClass(
+  classSection: string,
+  electiveGroup: 'Computer Science' | 'Biology' = 'Computer Science'
+): string[] {
+  if (isSeniorClassSection(classSection)) {
+    return [
+      'Urdu',
+      'English',
+      'Mathematics',
+      'Chemistry',
+      'Physics',
+      electiveGroup,
+      'Pakistan Studies',
+      'Islamiyat',
+    ];
+  }
+  return [...SUBJECTS_6_TO_8];
+}
+
 export const ALL_CLASS_SECTIONS: ClassSection[] = [
-  { id: '6-A', className: 'Class 6', section: 'A', classTeacherName: 'Sir Muhammad Ali', totalStudents: 32, subjects: ['Mathematics', 'English', 'Urdu', 'General Science', 'Computer Studies', 'Islamic Studies'] },
-  { id: '6-B', className: 'Class 6', section: 'B', classTeacherName: 'Sir Tariq Mahmood', totalStudents: 30, subjects: ['Mathematics', 'English', 'Urdu', 'General Science', 'Computer Studies', 'Islamic Studies'] },
-  { id: '7-A', className: 'Class 7', section: 'A', classTeacherName: 'Sir Rashid Khan', totalStudents: 34, subjects: ['Mathematics', 'English', 'Urdu', 'General Science', 'Computer Studies', 'Islamic Studies'] },
-  { id: '7-B', className: 'Class 7', section: 'B', classTeacherName: 'Sir Hassan Raza', totalStudents: 31, subjects: ['Mathematics', 'English', 'Urdu', 'General Science', 'Computer Studies', 'Islamic Studies'] },
-  { id: '8-A', className: 'Class 8', section: 'A', classTeacherName: 'Sir Bilal Ahmed', totalStudents: 35, subjects: ['Mathematics', 'English', 'Urdu', 'General Science', 'Computer Studies', 'Islamic Studies'] },
-  { id: '8-B', className: 'Class 8', section: 'B', classTeacherName: 'Sir Zubair Shah', totalStudents: 33, subjects: ['Mathematics', 'English', 'Urdu', 'General Science', 'Computer Studies', 'Islamic Studies'] },
-  { id: '9-A', className: 'Class 9', section: 'A', classTeacherName: 'Sir Shahzad Khattak', totalStudents: 38, subjects: ['Mathematics', 'English', 'Urdu', 'Physics', 'Chemistry', 'Biology', 'Computer Science', 'Islamic Studies'] },
-  { id: '9-B', className: 'Class 9', section: 'B', classTeacherName: 'Sir Usman Ghani', totalStudents: 36, subjects: ['Mathematics', 'English', 'Urdu', 'Physics', 'Chemistry', 'Biology', 'Computer Science', 'Islamic Studies'] },
-  { id: '10-A', className: 'Class 10', section: 'A', classTeacherName: 'Sir Farooq Ahmed', totalStudents: 40, subjects: ['Mathematics', 'English', 'Urdu', 'Physics', 'Chemistry', 'Biology', 'Computer Science', 'Pakistan Studies'] },
-  { id: '10-B', className: 'Class 10', section: 'B', classTeacherName: 'Sir Kamran Malik', totalStudents: 37, subjects: ['Mathematics', 'English', 'Urdu', 'Physics', 'Chemistry', 'Biology', 'Computer Science', 'Pakistan Studies'] },
+  { id: '6-A', className: 'Class 6', section: 'A', classTeacherName: 'Sir Muhammad Ali', totalStudents: 32, subjects: SUBJECTS_6_TO_8 },
+  { id: '6-B', className: 'Class 6', section: 'B', classTeacherName: 'Sir Tariq Mahmood', totalStudents: 30, subjects: SUBJECTS_6_TO_8 },
+  { id: '7-A', className: 'Class 7', section: 'A', classTeacherName: 'Sir Rashid Khan', totalStudents: 34, subjects: SUBJECTS_6_TO_8 },
+  { id: '7-B', className: 'Class 7', section: 'B', classTeacherName: 'Sir Hassan Raza', totalStudents: 31, subjects: SUBJECTS_6_TO_8 },
+  { id: '8-A', className: 'Class 8', section: 'A', classTeacherName: 'Sir Bilal Ahmed', totalStudents: 35, subjects: SUBJECTS_6_TO_8 },
+  { id: '8-B', className: 'Class 8', section: 'B', classTeacherName: 'Sir Zubair Shah', totalStudents: 33, subjects: SUBJECTS_6_TO_8 },
+  { id: '9-A', className: 'Class 9', section: 'A', classTeacherName: 'Sir Shahzad Khattak', totalStudents: 38, subjects: SUBJECTS_9_TO_10_ALL },
+  { id: '9-B', className: 'Class 9', section: 'B', classTeacherName: 'Sir Usman Ghani', totalStudents: 36, subjects: SUBJECTS_9_TO_10_ALL },
+  { id: '9-C', className: 'Class 9', section: 'C', classTeacherName: 'Sir Imran Tariq', totalStudents: 35, subjects: SUBJECTS_9_TO_10_ALL },
+  { id: '10-A', className: 'Class 10', section: 'A', classTeacherName: 'Sir Farooq Ahmed', totalStudents: 40, subjects: SUBJECTS_9_TO_10_ALL },
+  { id: '10-B', className: 'Class 10', section: 'B', classTeacherName: 'Sir Kamran Malik', totalStudents: 37, subjects: SUBJECTS_9_TO_10_ALL },
 ];
 
 export const INITIAL_TEACHERS: Teacher[] = [];

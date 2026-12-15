@@ -24,7 +24,7 @@ export const Footer: React.FC<{ onNavigate: (tab: string, param?: string) => voi
           </p>
           <div className="flex items-center gap-2 text-xs text-[#D4AF37] font-medium">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>Official Portal • 10 Class Sections (6-A to 10-B)</span>
+            <span>Official Portal • 11 Class Sections (6-A to 10-B)</span>
           </div>
         </div>
 
@@ -94,7 +94,7 @@ export const Footer: React.FC<{ onNavigate: (tab: string, param?: string) => voi
             <div>Class 6-A &amp; 6-B</div>
             <div>Class 7-A &amp; 7-B</div>
             <div>Class 8-A &amp; 8-B</div>
-            <div>Class 9-A &amp; 9-B</div>
+            <div>Class 9-A, 9-B &amp; 9-C</div>
             <div>Class 10-A &amp; 10-B</div>
           </div>
         </div>

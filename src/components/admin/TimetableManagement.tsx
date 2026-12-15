@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { store } from '../../lib/store';
+import { ALL_CLASS_SECTIONS } from '../../lib/initialData';
 import { formatErrorMessage } from '../../lib/firebase';
 import { TimetableEntry, Teacher } from '../../types';
 import { Plus, X, ArrowLeft } from 'lucide-react';
@@ -100,7 +101,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
         <div>
           <h1 className="font-display text-2xl font-extrabold text-slate-900 tracking-tight">Class Timetable Scheduler</h1>
           <p className="text-xs text-slate-600 mt-0.5 font-normal">
-            Create and manage period schedules for all 10 class sections (6-A to 10-B).
+            Create and manage period schedules for all {ALL_CLASS_SECTIONS.length} class sections (6-A to 10-B).
           </p>
         </div>
 
@@ -123,8 +124,8 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
           onChange={(e) => setSelectedClassSection(e.target.value)}
           className="px-3 py-2 bg-slate-50 border border-slate-300 text-slate-900 rounded-lg text-xs font-bold focus:outline-none focus:border-[#0A5C36]"
         >
-          {['6-A', '6-B', '7-A', '7-B', '8-A', '8-B', '9-A', '9-B', '10-A', '10-B'].map((sec) => (
-            <option key={sec} value={sec}>Class Section {sec}</option>
+          {ALL_CLASS_SECTIONS.map((cls) => (
+            <option key={cls.id} value={cls.id}>Class Section {cls.id}</option>
           ))}
         </select>
       </div>
@@ -195,8 +196,8 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
                   onChange={(e) => setFormData({ ...formData, classSection: e.target.value })}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-300 text-slate-900 rounded-lg text-xs font-bold focus:outline-none"
                 >
-                  {['6-A', '6-B', '7-A', '7-B', '8-A', '8-B', '9-A', '9-B', '10-A', '10-B'].map((sec) => (
-                    <option key={sec} value={sec}>Class {sec}</option>
+                  {ALL_CLASS_SECTIONS.map((cls) => (
+                    <option key={cls.id} value={cls.id}>Class {cls.id}</option>
                   ))}
                 </select>
               </div>

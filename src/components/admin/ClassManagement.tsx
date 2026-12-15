@@ -44,7 +44,7 @@ export const ClassManagement: React.FC<ClassManagementProps> = ({ onOpenSection,
         <div>
           <h1 className="font-display text-2xl font-extrabold text-white tracking-tight">Class &amp; Section Management</h1>
           <p className="text-xs text-emerald-100/80 mt-0.5">
-            Overview of all 10 active class sections (6-A to 10-B) and assigned class teachers.
+            Overview of all {classes.length || 11} active class sections (6-A to 10-B) and assigned class teachers.
           </p>
         </div>
       </div>

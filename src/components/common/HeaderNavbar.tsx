@@ -118,7 +118,7 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({ activeTab, setActive
                     onClick={() => navigate('home', 'scroll:sections-showcase')}
                     className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-[#0A5C36]/8 hover:text-[#0A5C36] transition-colors cursor-pointer"
                   >
-                    10 Class Sections (6-A to 10-B)
+                    11 Class Sections (6-A to 10-B)
                   </button>
                 </div>
               </div>

@@ -26,6 +26,7 @@ import { ResultManagement } from './components/admin/ResultManagement';
 import { NewsManagement } from './components/admin/NewsManagement';
 import { AuditLogPage } from './components/admin/AuditLogPage';
 import { UserAccessManagement } from './components/admin/UserAccessManagement';
+import { AdmissionsManagement } from './components/admin/AdmissionsManagement';
 
 // Teacher Components
 import { TeacherDashboard } from './components/teacher/TeacherDashboard';
@@ -135,7 +136,7 @@ const MainContent: React.FC = () => {
             </div>
           </div>
         )}
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" initial={false}>
           {activeTab === 'home' && (
             <motion.div
               key="home"
@@ -413,6 +414,19 @@ const MainContent: React.FC = () => {
               className="max-w-7xl mx-auto px-4 py-8"
             >
               <UserAccessManagement onBack={() => handleNavigateTab('admin-dashboard')} />
+            </motion.div>
+          )}
+
+          {activeTab === 'admin-admissions' && (
+            <motion.div
+              key="admin-admissions"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              className="max-w-7xl mx-auto px-4 py-8"
+            >
+              <AdmissionsManagement onBack={() => handleNavigateTab('admin-dashboard')} />
             </motion.div>
           )}
 
