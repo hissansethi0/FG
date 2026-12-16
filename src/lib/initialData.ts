@@ -77,12 +77,9 @@ export const DEFAULT_FEE_STRUCTURES: FeeStructure[] = [
     label: 'Middle Wing (Classes 6 – 8)',
     wing: 'middle',
     dueDayOfMonth: 10,
-    lateFinePerChallan: 200,
+    lateFinePerChallan: 0,
     heads: [
-      { title: 'Monthly Tuition Fee', amount: 1800 },
-      { title: 'Computer Lab & IT Fund', amount: 300 },
-      { title: 'Examination & Stationery Fund', amount: 250 },
-      { title: 'Sports & Student Welfare Fund', amount: 150 },
+      { title: 'Monthly Tuition Fee', amount: 0 },
     ],
   },
   {
@@ -90,12 +87,9 @@ export const DEFAULT_FEE_STRUCTURES: FeeStructure[] = [
     label: 'Senior Science Wing (Classes 9 – 10)',
     wing: 'senior',
     dueDayOfMonth: 10,
-    lateFinePerChallan: 250,
+    lateFinePerChallan: 0,
     heads: [
-      { title: 'Monthly Tuition Fee', amount: 2200 },
-      { title: 'Science & Computer Practical Lab Fee', amount: 450 },
-      { title: 'FBISE Exam Prep & Stationery Fund', amount: 350 },
-      { title: 'Sports, Library & Welfare Fund', amount: 200 },
+      { title: 'Monthly Tuition Fee', amount: 0 },
     ],
   },
 ];

@@ -2560,6 +2560,77 @@ class SchoolDataStore {
     }
   }
 
+  public async saveFeeStructureForClasses(
+    currentUser: UserProfile | null,
+    classIds: string[],
+    input: {
+      heads: FeeHeadItem[];
+      dueDayOfMonth: number;
+      lateFinePerChallan: number;
+      labelPrefix?: string;
+    }
+  ): Promise<FeeStructure[]> {
+    enforceAdmin(currentUser, 'assign fee structure to selected classes');
+    const cleanClassIds = Array.from(
+      new Set(classIds.map((id) => sanitizeId(id)).filter((id) => id.length > 0))
+    );
+    if (cleanClassIds.length === 0) {
+      throw new Error('Please check at least one class section.');
+    }
+
+    const cleanHeads: FeeHeadItem[] = (input.heads || [])
+      .map((h) => ({
+        title: clampStr(h.title, 80),
+        amount: Math.max(0, Math.round(Number(h.amount) || 0)),
+      }))
+      .filter((h) => h.title.length > 0);
+
+    if (cleanHeads.length === 0) {
+      throw new Error('At least one fee head item is required.');
+    }
+
+    const total = cleanHeads.reduce((s, h) => s + h.amount, 0);
+    if (total <= 0) {
+      throw new Error('Please enter a valid fee amount greater than PKR 0.');
+    }
+
+    const todayStr = new Date().toISOString().split('T')[0];
+    const dueDay = Math.min(28, Math.max(1, Math.round(Number(input.dueDayOfMonth) || 10)));
+    const lateFine = Math.max(0, Math.round(Number(input.lateFinePerChallan) || 0));
+
+    const updates: Record<string, unknown> = {};
+    const saved: FeeStructure[] = [];
+
+    for (const classId of cleanClassIds) {
+      const record: FeeStructure = {
+        id: classId,
+        label: input.labelPrefix
+          ? clampStr(`${input.labelPrefix} (${classId})`, 120)
+          : `Class ${classId} Fee Schedule`,
+        wing: 'custom',
+        heads: cleanHeads.map((h) => ({ ...h })),
+        dueDayOfMonth: dueDay,
+        lateFinePerChallan: lateFine,
+        updatedAt: todayStr,
+      };
+      updates[`feeStructures/${classId}`] = stripUndefined(record);
+      saved.push(record);
+    }
+
+    try {
+      await update(ref(rtdb), updates);
+      await this.logAction(
+        currentUser,
+        'SAVE_MULTI_CLASS_FEE_STRUCTURE',
+        cleanClassIds.join(', '),
+        `Assigned PKR ${total.toLocaleString()} monthly fee to ${cleanClassIds.length} class(es)`
+      );
+      return saved;
+    } catch (error) {
+      handleDatabaseError(error, OperationType.WRITE, 'feeStructures');
+    }
+  }
+
   public getFeeChallans(currentUser: UserProfile | null): FeeChallan[] {
     if (!currentUser) return [];
     if (currentUser.role === 'ADMIN') return this.feeChallans;
@@ -2630,6 +2701,9 @@ class SchoolDataStore {
       .filter((h) => h.title.length > 0);
 
     const grossAmount = heads.reduce((sum, h) => sum + h.amount, 0);
+    if (grossAmount <= 0) {
+      throw new Error('Please enter a fee amount greater than PKR 0.');
+    }
     const concessionPercent = Math.min(100, Math.max(0, Math.round(Number(input.concessionPercent) || 0)));
     const discountAmount = Math.round((grossAmount * concessionPercent) / 100);
     const lateFine = Math.max(0, Math.round(Number(input.lateFine) || 0));
@@ -2693,10 +2767,13 @@ class SchoolDataStore {
   public async bulkGenerateClassFeeChallans(
     currentUser: UserProfile | null,
     input: {
-      classSection: string; // 'ALL' or specific class section e.g. '9-C'
+      classSection?: string; // 'ALL' or specific class section
+      classSections?: string[]; // Checked class sections e.g. ['6-A', '6-B', '7-A']
       billingMonth: string;
       billingLabel?: string;
       dueDate: string;
+      customFeeAmount?: number;
+      customFeeTitle?: string;
       concessionPercent?: number;
       extraHead?: FeeHeadItem;
       remarks?: string;
@@ -2708,14 +2785,34 @@ class SchoolDataStore {
       throw new Error('Billing month is required for bulk challan generation.');
     }
 
+    const selectedClassList =
+      input.classSections && input.classSections.length > 0
+        ? input.classSections
+        : input.classSection && input.classSection !== 'ALL'
+        ? [input.classSection]
+        : [];
+
+    if (input.classSections && input.classSections.length === 0) {
+      throw new Error('Please select at least one class using the checkboxes.');
+    }
+
+    const selectedSet = new Set(selectedClassList);
     const targetStudents = this.students.filter(
       (s) =>
         s.status === 'active' &&
-        (input.classSection === 'ALL' || s.classSection === input.classSection)
+        (selectedSet.size === 0 || selectedSet.has(s.classSection))
     );
 
     if (targetStudents.length === 0) {
-      throw new Error('No active students found in the selected class scope.');
+      throw new Error('No active students found in the selected class(es).');
+    }
+
+    const useCustomAmount =
+      input.customFeeAmount !== undefined && input.customFeeAmount !== null && !Number.isNaN(Number(input.customFeeAmount));
+    const parsedCustomAmount = useCustomAmount ? Math.max(0, Math.round(Number(input.customFeeAmount))) : 0;
+
+    if (useCustomAmount && parsedCustomAmount <= 0) {
+      throw new Error('Please enter a monthly fee amount greater than PKR 0.');
     }
 
     const existingKeys = new Set(
@@ -2738,8 +2835,24 @@ class SchoolDataStore {
         continue;
       }
 
-      const structure = this.getFeeStructureForClass(st.classSection);
-      const heads: FeeHeadItem[] = structure.heads.map((h) => ({ ...h }));
+      let heads: FeeHeadItem[] = [];
+      if (useCustomAmount) {
+        heads = [
+          {
+            title: clampStr(input.customFeeTitle || 'Monthly Tuition Fee', 80) || 'Monthly Tuition Fee',
+            amount: parsedCustomAmount,
+          },
+        ];
+      } else {
+        const structure = this.getFeeStructureForClass(st.classSection);
+        heads = structure.heads.map((h) => ({ ...h })).filter((h) => h.amount > 0);
+        if (heads.length === 0) {
+          throw new Error(
+            `No fee amount configured for Class ${st.classSection}. Please enter the fee amount directly or set a class fee schedule.`
+          );
+        }
+      }
+
       if (input.extraHead && input.extraHead.title.trim() && Number(input.extraHead.amount) > 0) {
         heads.push({
           title: clampStr(input.extraHead.title, 80),
@@ -2794,14 +2907,17 @@ class SchoolDataStore {
       return { created: 0, skipped };
     }
 
+    const scopeLabel =
+      selectedClassList.length > 0 ? selectedClassList.join(', ') : 'All Classes';
+
     try {
       await update(ref(rtdb), updates);
       await this.syncPublicFeeChallansSafe(createdRecords);
       await this.logAction(
         currentUser,
         'BULK_GENERATE_CHALLANS',
-        `${input.classSection === 'ALL' ? 'All Classes' : `Class ${input.classSection}`} (${billingMonth})`,
-        `Generated ${created} challan(s), skipped ${skipped} existing`
+        `${scopeLabel} (${billingMonth})`,
+        `Generated ${created} challan(s) (${useCustomAmount ? `PKR ${parsedCustomAmount.toLocaleString()} each` : 'Saved Schedules'}), skipped ${skipped} existing`
       );
       return { created, skipped };
     } catch (error) {
@@ -3122,6 +3238,62 @@ class SchoolDataStore {
     }
 
     return null;
+  }
+
+  public async clearFeeHistory(
+    currentUser: UserProfile | null,
+    options?: { resetSchedules?: boolean }
+  ): Promise<{ challansCleared: number; paymentsCleared: number }> {
+    enforceAdmin(currentUser, 'clear previous fee history');
+    const challansCleared = this.feeChallans.length;
+    const paymentsCleared = this.feePayments.length;
+
+    try {
+      const updates: Record<string, unknown> = {
+        feeChallans: null,
+        feePayments: null,
+        studentFeeLedger: null,
+      };
+
+      if (options?.resetSchedules) {
+        const todayIso = new Date().toISOString().split('T')[0];
+        updates.feeStructures = null;
+        DEFAULT_FEE_STRUCTURES.forEach((fs) => {
+          updates[`feeStructures/${fs.id}`] = stripUndefined({
+            ...fs,
+            updatedAt: todayIso,
+          });
+        });
+      }
+
+      await update(ref(rtdb), updates);
+
+      try {
+        await remove(ref(rtdb, 'public_fee_challans'));
+      } catch {
+        // Ignore if public rules disallow removal
+      }
+
+      this.feeChallans = [];
+      this.feePayments = [];
+      if (options?.resetSchedules) {
+        this.feeStructures = DEFAULT_FEE_STRUCTURES;
+      }
+      this.notify();
+
+      await this.logAction(
+        currentUser,
+        'CLEAR_FEE_HISTORY',
+        'FEE_REGISTRY',
+        `Cleared ${challansCleared} challan(s) and ${paymentsCleared} payment receipt(s)${
+          options?.resetSchedules ? ' (reset default fee schedules)' : ''
+        }`
+      );
+
+      return { challansCleared, paymentsCleared };
+    } catch (error) {
+      handleDatabaseError(error, OperationType.DELETE, 'feeChallans');
+    }
   }
 
   // --- AUDIT LOGS METHODS ---
@@ -3523,9 +3695,6 @@ class SchoolDataStore {
         });
       }
 
-      const currentMonth = new Date().toISOString().slice(0, 7);
-      const currentMonthLabel = formatBillingMonthLabel(currentMonth);
-      const dueDay = `${currentMonth}-10`;
       const todayIso = new Date().toISOString().split('T')[0];
 
       DEFAULT_FEE_STRUCTURES.forEach((fs) => {
@@ -3535,143 +3704,12 @@ class SchoolDataStore {
         });
       });
 
-      const demoChallans: FeeChallan[] = [
-        {
-          id: `CH-${currentMonth.replace('-', '')}-950123`,
-          challanNumber: `FGEI-${currentMonth.replace('-', '')}-950123`,
-          studentId: '950123',
-          studentName: 'Ahmad Khan',
-          guardianName: 'Tariq Khan',
-          classSection: '6-A',
-          rollNumber: '01',
-          academicSession: '2025-2026',
-          billingMonth: currentMonth,
-          billingLabel: currentMonthLabel,
-          feeHeads: DEFAULT_FEE_STRUCTURES[0].heads,
-          grossAmount: 2500,
-          concessionPercent: 0,
-          discountAmount: 0,
-          lateFine: 0,
-          netPayable: 2500,
-          paidAmount: 2500,
-          balanceDue: 0,
-          dueDate: dueDay,
-          status: 'Paid',
-          lastPaymentDate: todayIso,
-          lastReceiptNumber: 'RCP-2026-4101',
-          generatedBy: currentUser?.name || 'Admin',
-          generatedAt: todayIso,
-        },
-        {
-          id: `CH-${currentMonth.replace('-', '')}-950124`,
-          challanNumber: `FGEI-${currentMonth.replace('-', '')}-950124`,
-          studentId: '950124',
-          studentName: 'Bilal Ahmed',
-          guardianName: 'Saeed Ahmed',
-          classSection: '6-A',
-          rollNumber: '02',
-          academicSession: '2025-2026',
-          billingMonth: currentMonth,
-          billingLabel: currentMonthLabel,
-          feeHeads: DEFAULT_FEE_STRUCTURES[0].heads,
-          grossAmount: 2500,
-          concessionPercent: 0,
-          discountAmount: 0,
-          lateFine: 0,
-          netPayable: 2500,
-          paidAmount: 1500,
-          balanceDue: 1000,
-          dueDate: dueDay,
-          status: 'Partial',
-          lastPaymentDate: todayIso,
-          lastReceiptNumber: 'RCP-2026-4102',
-          remarks: 'Partial installment received at school fee counter',
-          generatedBy: currentUser?.name || 'Admin',
-          generatedAt: todayIso,
-        },
-        {
-          id: `CH-${currentMonth.replace('-', '')}-950125`,
-          challanNumber: `FGEI-${currentMonth.replace('-', '')}-950125`,
-          studentId: '950125',
-          studentName: 'Zubair Khattak',
-          guardianName: 'Farooq Khattak',
-          classSection: '9-A',
-          rollNumber: '12',
-          academicSession: '2025-2026',
-          billingMonth: currentMonth,
-          billingLabel: currentMonthLabel,
-          feeHeads: DEFAULT_FEE_STRUCTURES[1].heads,
-          grossAmount: 3200,
-          concessionPercent: 25,
-          discountAmount: 800,
-          lateFine: 0,
-          netPayable: 2400,
-          paidAmount: 0,
-          balanceDue: 2400,
-          dueDate: dueDay,
-          status: 'Unpaid',
-          remarks: '25% FGEI Merit Scholarship Concession Applied',
-          generatedBy: currentUser?.name || 'Admin',
-          generatedAt: todayIso,
-        },
-      ];
-
-      const demoPayments: FeePayment[] = [
-        {
-          id: 'pay-demo-950123',
-          receiptNumber: 'RCP-2026-4101',
-          challanId: demoChallans[0].id,
-          challanNumber: demoChallans[0].challanNumber,
-          studentId: '950123',
-          studentName: 'Ahmad Khan',
-          classSection: '6-A',
-          billingMonth: currentMonth,
-          billingLabel: currentMonthLabel,
-          amountPaid: 2500,
-          paymentMethod: 'Bank Challan',
-          paymentDate: todayIso,
-          referenceNumber: 'NBP-PES-88412',
-          remarks: 'Full monthly fee verified via bank scroll',
-          collectedBy: currentUser?.name || 'Admin',
-          createdAt: todayIso,
-        },
-        {
-          id: 'pay-demo-950124',
-          receiptNumber: 'RCP-2026-4102',
-          challanId: demoChallans[1].id,
-          challanNumber: demoChallans[1].challanNumber,
-          studentId: '950124',
-          studentName: 'Bilal Ahmed',
-          classSection: '6-A',
-          billingMonth: currentMonth,
-          billingLabel: currentMonthLabel,
-          amountPaid: 1500,
-          paymentMethod: 'Cash',
-          paymentDate: todayIso,
-          remarks: 'First installment paid',
-          collectedBy: currentUser?.name || 'Admin',
-          createdAt: todayIso,
-        },
-      ];
-
-      demoChallans.forEach((ch) => {
-        const payload = stripUndefined({ ...ch, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
-        updates[`feeChallans/${ch.id}`] = payload;
-        updates[`studentFeeLedger/${ch.studentId}/challans/${ch.id}`] = payload;
-      });
-
-      demoPayments.forEach((pm) => {
-        const payload = stripUndefined({ ...pm, createdAtDisplay: pm.createdAt, createdAt: serverTimestamp() });
-        updates[`feePayments/${pm.id}`] = payload;
-        updates[`studentFeeLedger/${pm.studentId}/payments/${pm.id}`] = payload;
-      });
-
       await update(ref(rtdb), updates);
       await this.logAction(
         currentUser,
         'SEED_DATABASE',
         'SCHOOL_REGISTRY',
-        'Seeded Firebase Realtime Database with sample students, teachers, results, attendance, and fee challans'
+        'Seeded Firebase Realtime Database with sample students, teachers, results, and attendance'
       );
     } catch (error) {
       handleDatabaseError(error, OperationType.WRITE, 'school_registry_seed');

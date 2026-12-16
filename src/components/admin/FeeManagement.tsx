@@ -18,6 +18,7 @@ import {
   Wallet,
   X,
   AlertTriangle,
+  CheckSquare,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { store } from '../../lib/store';
@@ -96,20 +97,29 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
   // Generate Challan Modal State
   const [isGenerateOpen, setIsGenerateOpen] = useState(false);
   const [generateMode, setGenerateMode] = useState<'bulk' | 'single'>('bulk');
-  const [genClassScope, setGenClassScope] = useState<string>('ALL');
+  const [genSelectedClasses, setGenSelectedClasses] = useState<string[]>([]);
+  const [genBulkPricingMode, setGenBulkPricingMode] = useState<'custom' | 'schedule'>('custom');
+  const [genCustomFeeAmount, setGenCustomFeeAmount] = useState<string>('');
+  const [genCustomFeeTitle, setGenCustomFeeTitle] = useState<string>('Monthly Tuition Fee');
   const [genStudentId, setGenStudentId] = useState<string>('');
   const [genBillingMonth, setGenBillingMonth] = useState<string>(getCurrentMonthValue());
   const [genDueDate, setGenDueDate] = useState<string>(computeDefaultDueDate(getCurrentMonthValue(), 10));
   const [genConcession, setGenConcession] = useState<number>(0);
   const [genSingleLateFine, setGenSingleLateFine] = useState<number>(0);
-  const [genSingleHeads, setGenSingleHeads] = useState<FeeHeadItem[]>([]);
+  const [genSingleHeads, setGenSingleHeads] = useState<FeeHeadItem[]>([
+    { title: 'Monthly Tuition Fee', amount: 0 },
+  ]);
   const [genExtraHeadTitle, setGenExtraHeadTitle] = useState<string>('');
   const [genExtraHeadAmount, setGenExtraHeadAmount] = useState<number>(0);
   const [genRemarks, setGenRemarks] = useState<string>('');
 
+  // Clear Previous Fee History Modal State
+  const [isClearHistoryOpen, setIsClearHistoryOpen] = useState(false);
+  const [resetSchedulesOnClear, setResetSchedulesOnClear] = useState(true);
+
   // Collect Payment Modal State
   const [collectingChallan, setCollectingChallan] = useState<FeeChallan | null>(null);
-  const [payAmount, setPayAmount] = useState<number>(0);
+  const [payAmount, setPayAmount] = useState<string>('');
   const [payMethod, setPayMethod] = useState<FeePaymentMethod>('Cash');
   const [payDate, setPayDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [payLateFineAdd, setPayLateFineAdd] = useState<number>(0);
@@ -134,12 +144,16 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
     | null
   >(null);
 
-  // Fee Structure Editor State
+  // Fee Structure Editor State (Multi-Class Checkbox Assignment + Single Schedule)
+  const [structAssignMode, setStructAssignMode] = useState<'multi' | 'single'>('multi');
+  const [structCheckedClasses, setStructCheckedClasses] = useState<string[]>([]);
   const [selectedStructureId, setSelectedStructureId] = useState<string>('wing-middle');
   const [structLabel, setStructLabel] = useState<string>('');
   const [structDueDay, setStructDueDay] = useState<number>(10);
-  const [structLateFine, setStructLateFine] = useState<number>(200);
-  const [structHeads, setStructHeads] = useState<FeeHeadItem[]>([]);
+  const [structLateFine, setStructLateFine] = useState<number>(0);
+  const [structHeads, setStructHeads] = useState<FeeHeadItem[]>([
+    { title: 'Monthly Tuition Fee', amount: 0 },
+  ]);
   const [newOverrideClass, setNewOverrideClass] = useState<string>('9-C');
 
   useEffect(() => {
@@ -155,7 +169,7 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
     return store.subscribe(sync);
   }, [user]);
 
-  // Keep single-student fee heads synced when student changes
+  // Keep single-student fee heads synced when student changes (avoid loading legacy 2500/3200 unedited defaults)
   useEffect(() => {
     if (generateMode !== 'single') return;
     const activeStudents = students.filter((s) => s.status === 'active');
@@ -163,13 +177,22 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
     if (target) {
       if (!genStudentId) setGenStudentId(target.studentId);
       const st = store.getFeeStructureForClass(target.classSection);
-      setGenSingleHeads(st.heads.map((h) => ({ ...h })));
+      const stTotal = st.heads.reduce((sum, h) => sum + (Number(h.amount) || 0), 0);
+      const isLegacyDefault =
+        (st.id === 'wing-middle' && stTotal === 2500) ||
+        (st.id === 'wing-senior' && stTotal === 3200);
+      if (stTotal > 0 && !isLegacyDefault) {
+        setGenSingleHeads(st.heads.map((h) => ({ ...h })));
+      } else {
+        setGenSingleHeads([{ title: 'Monthly Tuition Fee', amount: 0 }]);
+      }
       setGenDueDate(computeDefaultDueDate(genBillingMonth, st.dueDayOfMonth));
     }
   }, [generateMode, genStudentId, students, genBillingMonth]);
 
   // Keep structure editor hydrated
   useEffect(() => {
+    if (structAssignMode !== 'single') return;
     const found =
       structures.find((s) => s.id === selectedStructureId) ||
       DEFAULT_FEE_STRUCTURES.find((s) => s.id === selectedStructureId) ||
@@ -180,7 +203,7 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
       setStructLateFine(found.lateFinePerChallan);
       setStructHeads(found.heads.map((h) => ({ ...h })));
     }
-  }, [selectedStructureId, structures]);
+  }, [selectedStructureId, structures, structAssignMode]);
 
   const showToast = (type: 'success' | 'error', text: string) => {
     setFeedback({ type, text });
@@ -244,10 +267,25 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
 
   const activeStudents = students.filter((s) => s.status === 'active');
 
+  const toggleGenClass = (classId: string) => {
+    setGenSelectedClasses((prev) =>
+      prev.includes(classId) ? prev.filter((id) => id !== classId) : [...prev, classId]
+    );
+  };
+
+  const toggleStructClass = (classId: string) => {
+    setStructCheckedClasses((prev) =>
+      prev.includes(classId) ? prev.filter((id) => id !== classId) : [...prev, classId]
+    );
+  };
+
   const openGenerateModal = (mode: 'bulk' | 'single') => {
     const month = getCurrentMonthValue();
     setGenerateMode(mode);
     setGenBillingMonth(month);
+    setGenBulkPricingMode('custom');
+    setGenCustomFeeAmount('');
+    setGenCustomFeeTitle('Monthly Tuition Fee');
     setGenConcession(0);
     setGenSingleLateFine(0);
     setGenExtraHeadTitle('');
@@ -257,9 +295,18 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
       const first = activeStudents[0];
       setGenStudentId(first.studentId);
       const st = store.getFeeStructureForClass(first.classSection);
-      setGenSingleHeads(st.heads.map((h) => ({ ...h })));
+      const stTotal = st.heads.reduce((sum, h) => sum + (Number(h.amount) || 0), 0);
+      const isLegacyDefault =
+        (st.id === 'wing-middle' && stTotal === 2500) ||
+        (st.id === 'wing-senior' && stTotal === 3200);
+      setGenSingleHeads(
+        stTotal > 0 && !isLegacyDefault
+          ? st.heads.map((h) => ({ ...h }))
+          : [{ title: 'Monthly Tuition Fee', amount: 0 }]
+      );
       setGenDueDate(computeDefaultDueDate(month, st.dueDayOfMonth));
     } else {
+      setGenSingleHeads([{ title: 'Monthly Tuition Fee', amount: 0 }]);
       setGenDueDate(computeDefaultDueDate(month, 10));
     }
     setIsGenerateOpen(true);
@@ -270,10 +317,19 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
     setBusy(true);
     try {
       if (generateMode === 'bulk') {
+        if (genSelectedClasses.length === 0) {
+          throw new Error('Please check at least one class using the checkboxes.');
+        }
+        const parsedCustomAmount = Math.round(Number(genCustomFeeAmount) || 0);
+        if (genBulkPricingMode === 'custom' && parsedCustomAmount <= 0) {
+          throw new Error('Please enter how much they pay (amount must be greater than PKR 0).');
+        }
         const res = await store.bulkGenerateClassFeeChallans(user, {
-          classSection: genClassScope,
+          classSections: genSelectedClasses,
           billingMonth: genBillingMonth,
           dueDate: genDueDate,
+          customFeeAmount: genBulkPricingMode === 'custom' ? parsedCustomAmount : undefined,
+          customFeeTitle: genBulkPricingMode === 'custom' ? genCustomFeeTitle.trim() || 'Monthly Tuition Fee' : undefined,
           concessionPercent: genConcession,
           extraHead:
             genExtraHeadTitle.trim() && genExtraHeadAmount > 0
@@ -284,7 +340,7 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
         setIsGenerateOpen(false);
         showToast(
           'success',
-          `Generated ${res.created} fee challan(s) for ${genBillingMonth}${
+          `Generated ${res.created} fee challan(s) across ${genSelectedClasses.length} class(es) for ${genBillingMonth}${
             res.skipped > 0 ? ` (${res.skipped} already billed & skipped)` : ''
           }.`
         );
@@ -309,9 +365,27 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
     }
   };
 
+  const handleClearFeeHistory = async () => {
+    setBusy(true);
+    try {
+      const res = await store.clearFeeHistory(user, {
+        resetSchedules: resetSchedulesOnClear,
+      });
+      setIsClearHistoryOpen(false);
+      showToast(
+        'success',
+        `Cleared ${res.challansCleared} challan(s) and ${res.paymentsCleared} payment receipt(s) from fee history.`
+      );
+    } catch (err: unknown) {
+      showToast('error', formatErrorMessage(err, 'Failed to clear fee history.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const openCollectPayment = (challan: FeeChallan) => {
     setCollectingChallan(challan);
-    setPayAmount(challan.balanceDue);
+    setPayAmount(String(challan.balanceDue));
     setPayMethod('Cash');
     setPayDate(new Date().toISOString().split('T')[0]);
     setPayLateFineAdd(0);
@@ -322,11 +396,16 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
   const handleCollectSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!collectingChallan) return;
+    const numericPayAmount = Math.round(Number(payAmount) || 0);
+    if (numericPayAmount <= 0) {
+      showToast('error', 'Please enter how much they are paying (PKR).');
+      return;
+    }
     setBusy(true);
     try {
       const { challan: updatedChallan, payment } = await store.recordFeePayment(user, {
         challanId: collectingChallan.id,
-        amountPaid: payAmount,
+        amountPaid: numericPayAmount,
         paymentMethod: payMethod,
         paymentDate: payDate,
         lateFineAddition: payLateFineAdd,
@@ -391,22 +470,37 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
     e.preventDefault();
     setBusy(true);
     try {
-      const current = structures.find((s) => s.id === selectedStructureId);
-      const wing =
-        selectedStructureId === 'wing-middle'
-          ? 'middle'
-          : selectedStructureId === 'wing-senior'
-          ? 'senior'
-          : current?.wing || 'custom';
-      await store.saveFeeStructure(user, {
-        id: selectedStructureId,
-        label: structLabel,
-        wing,
-        heads: structHeads,
-        dueDayOfMonth: structDueDay,
-        lateFinePerChallan: structLateFine,
-      });
-      showToast('success', `Saved fee structure "${structLabel}".`);
+      if (structAssignMode === 'multi') {
+        if (structCheckedClasses.length === 0) {
+          throw new Error('Please check at least one class using the checkboxes.');
+        }
+        await store.saveFeeStructureForClasses(user, structCheckedClasses, {
+          heads: structHeads,
+          dueDayOfMonth: structDueDay,
+          lateFinePerChallan: structLateFine,
+        });
+        showToast(
+          'success',
+          `Assigned ${formatPKR(structTotal)} monthly fee to ${structCheckedClasses.length} class(es): ${structCheckedClasses.join(', ')}.`
+        );
+      } else {
+        const current = structures.find((s) => s.id === selectedStructureId);
+        const wing =
+          selectedStructureId === 'wing-middle'
+            ? 'middle'
+            : selectedStructureId === 'wing-senior'
+            ? 'senior'
+            : current?.wing || 'custom';
+        await store.saveFeeStructure(user, {
+          id: selectedStructureId,
+          label: structLabel,
+          wing,
+          heads: structHeads,
+          dueDayOfMonth: structDueDay,
+          lateFinePerChallan: structLateFine,
+        });
+        showToast('success', `Saved fee structure "${structLabel}".`);
+      }
     } catch (err: unknown) {
       showToast('error', formatErrorMessage(err, 'Failed to save fee structure.'));
     } finally {
@@ -454,6 +548,16 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
     0,
     singleGross - Math.round((singleGross * (Number(genConcession) || 0)) / 100) + (Number(genSingleLateFine) || 0)
   );
+  const bulkCustomBase = Math.max(0, Math.round(Number(genCustomFeeAmount) || 0));
+  const bulkCustomGross =
+    bulkCustomBase + (genExtraHeadTitle.trim() && genExtraHeadAmount > 0 ? Math.round(Number(genExtraHeadAmount) || 0) : 0);
+  const bulkCustomNet = Math.max(
+    0,
+    bulkCustomGross - Math.round((bulkCustomGross * (Number(genConcession) || 0)) / 100)
+  );
+  const selectedBulkStudentCount = activeStudents.filter((s) =>
+    genSelectedClasses.includes(s.classSection)
+  ).length;
   const structTotal = structHeads.reduce((s, h) => s + (Number(h.amount) || 0), 0);
 
   return (
@@ -487,14 +591,22 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
             onClick={() => openGenerateModal('bulk')}
             className="min-h-[42px] px-4 py-2 bg-[#D4AF37] hover:bg-[#C29B27] active:scale-[0.98] text-[#072B1B] font-extrabold text-xs rounded-lg shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
           >
-            <Plus className="w-4 h-4 stroke-[2.5]" /> Bulk Generate Class Challans
+            <Plus className="w-4 h-4 stroke-[2.5]" /> Generate Challans
           </button>
           <button
             type="button"
             onClick={() => openGenerateModal('single')}
             className="min-h-[42px] px-4 py-2 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] active:scale-[0.98] text-white border border-[rgba(255,255,255,0.22)] font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
           >
-            <FileSpreadsheet className="w-4 h-4 text-[#D4AF37]" /> Single Student Challan
+            <FileSpreadsheet className="w-4 h-4 text-[#D4AF37]" /> Single Student
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsClearHistoryOpen(true)}
+            className="min-h-[42px] px-3.5 py-2 bg-[rgba(225,29,72,0.20)] hover:bg-[rgba(225,29,72,0.34)] active:scale-[0.98] text-rose-100 border border-[rgba(251,113,133,0.45)] font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+            title="Clear all previous fee challans and payment receipts"
+          >
+            <Trash2 className="w-4 h-4 text-rose-200" /> Clear Fee History
           </button>
         </div>
       </div>
@@ -1091,18 +1203,37 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
           {/* Selector Sidebar */}
           <div className="lg:col-span-4 space-y-4">
             <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-3">
-              <h3 className="font-display font-bold text-sm text-slate-900">
-                Wing &amp; Class Schedules
-              </h3>
-              <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display font-bold text-sm text-slate-900">
+                  Saved Class Fee Schedules
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStructAssignMode('multi');
+                    setStructHeads([{ title: 'Monthly Tuition Fee', amount: 0 }]);
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                    structAssignMode === 'multi'
+                      ? 'bg-[#0A5C36] text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  Multi-Class ✅
+                </button>
+              </div>
+              <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
                 {structures.map((st) => {
                   const total = st.heads.reduce((s, h) => s + h.amount, 0);
-                  const active = selectedStructureId === st.id;
+                  const active = structAssignMode === 'single' && selectedStructureId === st.id;
                   return (
                     <button
                       key={st.id}
                       type="button"
-                      onClick={() => setSelectedStructureId(st.id)}
+                      onClick={() => {
+                        setStructAssignMode('single');
+                        setSelectedStructureId(st.id);
+                      }}
                       className={`w-full text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
                         active
                           ? 'bg-emerald-50 border-[#0A5C36] text-[#0A5C36]'
@@ -1112,11 +1243,11 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
                       <div className="flex justify-between items-center gap-2">
                         <span className="font-bold text-xs">{st.label}</span>
                         <span className="font-mono font-extrabold text-xs tabular-nums">
-                          {formatPKR(total)}
+                          {total > 0 ? formatPKR(total) : 'Not Set'}
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-500 mt-1">
-                        {st.heads.length} Fee Heads • Due Day {st.dueDayOfMonth}
+                        {st.heads.length} Fee Head{st.heads.length === 1 ? '' : 's'} • Due Day {st.dueDayOfMonth}
                       </p>
                     </button>
                   );
@@ -1125,7 +1256,7 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
 
               <div className="pt-3 border-t border-slate-200 space-y-2">
                 <label className="block text-[11px] font-bold text-slate-600 uppercase">
-                  Create Class Section Override
+                  Create Single Class Override
                 </label>
                 <div className="flex gap-2">
                   <select
@@ -1142,7 +1273,10 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={handleCreateCustomOverride}
+                    onClick={() => {
+                      setStructAssignMode('single');
+                      void handleCreateCustomOverride();
+                    }}
                     className="min-h-[40px] px-3.5 py-2 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold text-xs rounded-xl cursor-pointer shrink-0"
                   >
                     + Override
@@ -1158,13 +1292,43 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
               onSubmit={handleSaveStructure}
               className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-5"
             >
+              {/* Mode Switcher */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+                <button
+                  type="button"
+                  onClick={() => setStructAssignMode('multi')}
+                  className={`min-h-[38px] px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                    structAssignMode === 'multi'
+                      ? 'bg-[#0A5C36] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <CheckSquare className="w-3.5 h-3.5" /> Assign Same Fee to Multiple Classes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStructAssignMode('single')}
+                  className={`min-h-[38px] px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                    structAssignMode === 'single'
+                      ? 'bg-[#0A5C36] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Settings2 className="w-3.5 h-3.5" /> Edit Selected Schedule
+                </button>
+              </div>
+
               <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 border-b border-slate-200 pb-4">
                 <div>
                   <h3 className="font-display font-bold text-base text-slate-900">
-                    Edit Fee Breakdown ({selectedStructureId})
+                    {structAssignMode === 'multi'
+                      ? 'Select Classes with Checkboxes (Same Fee)'
+                      : `Edit Fee Breakdown (${selectedStructureId})`}
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Used automatically when generating monthly fee challans for students.
+                    {structAssignMode === 'multi'
+                      ? 'Check 2, 3, or more classes that share the same monthly fee and enter the exact fee amount.'
+                      : 'Used when generating challans using saved class fee schedules.'}
                   </p>
                 </div>
                 <div className="bg-emerald-50 border border-emerald-200 px-3.5 py-2 rounded-xl text-right">
@@ -1177,50 +1341,159 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="sm:col-span-1">
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Schedule Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={structLabel}
-                    onChange={(e) => setStructLabel(e.target.value)}
-                    className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-[#0A5C36]"
-                  />
+              {structAssignMode === 'multi' ? (
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-800">
+                      Checked Classes ({structCheckedClasses.length})
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setStructCheckedClasses(ALL_CLASS_SECTIONS.map((s) => s.id))}
+                        className="px-2.5 py-1 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-[11px] font-bold text-slate-700 cursor-pointer"
+                      >
+                        Select All
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setStructCheckedClasses(
+                            ALL_CLASS_SECTIONS.filter((s) => ['6', '7', '8'].includes(s.id.split('-')[0])).map((s) => s.id)
+                          )
+                        }
+                        className="px-2.5 py-1 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-[11px] font-bold text-slate-700 cursor-pointer"
+                      >
+                        Middle (6–8)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setStructCheckedClasses(
+                            ALL_CLASS_SECTIONS.filter((s) => ['9', '10'].includes(s.id.split('-')[0])).map((s) => s.id)
+                          )
+                        }
+                        className="px-2.5 py-1 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-[11px] font-bold text-slate-700 cursor-pointer"
+                      >
+                        Senior (9–10)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setStructCheckedClasses([])}
+                        className="px-2.5 py-1 bg-white border border-slate-300 hover:bg-rose-50 rounded-lg text-[11px] font-bold text-rose-700 cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {ALL_CLASS_SECTIONS.map((sec) => {
+                      const checked = structCheckedClasses.includes(sec.id);
+                      const count = activeStudents.filter((s) => s.classSection === sec.id).length;
+                      return (
+                        <label
+                          key={sec.id}
+                          className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-bold cursor-pointer transition-all select-none ${
+                            checked
+                              ? 'bg-emerald-50 border-[#0A5C36] text-[#0A5C36] shadow-xs'
+                              : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleStructClass(sec.id)}
+                            className="w-4 h-4 accent-[#0A5C36] rounded cursor-pointer"
+                          />
+                          <div className="min-w-0">
+                            <div className="leading-tight">Class {sec.id}</div>
+                            <div className="text-[10px] font-normal text-slate-500">
+                              {count} std{count === 1 ? '' : 's'}
+                            </div>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Monthly Due Day (1–28)
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={28}
-                    required
-                    value={structDueDay}
-                    onChange={(e) => setStructDueDay(Number(e.target.value) || 10)}
-                    className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-[#0A5C36]"
-                  />
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="sm:col-span-1">
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Schedule Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={structLabel}
+                      onChange={(e) => setStructLabel(e.target.value)}
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-[#0A5C36]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Monthly Due Day (1–28)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={28}
+                      required
+                      value={structDueDay}
+                      onChange={(e) => setStructDueDay(Number(e.target.value) || 10)}
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-[#0A5C36]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Default Late Fine (PKR)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      placeholder="0"
+                      value={structLateFine === 0 ? '' : structLateFine}
+                      onChange={(e) => setStructLateFine(Math.max(0, Number(e.target.value) || 0))}
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-[#0A5C36]"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Default Late Fine (PKR)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    required
-                    value={structLateFine}
-                    onChange={(e) => setStructLateFine(Math.max(0, Number(e.target.value) || 0))}
-                    className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-[#0A5C36]"
-                  />
+              )}
+
+              {structAssignMode === 'multi' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Monthly Due Day (1–28)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={28}
+                      required
+                      value={structDueDay}
+                      onChange={(e) => setStructDueDay(Number(e.target.value) || 10)}
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-[#0A5C36]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Default Late Fine (PKR)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      placeholder="0"
+                      value={structLateFine === 0 ? '' : structLateFine}
+                      onChange={(e) => setStructLateFine(Math.max(0, Number(e.target.value) || 0))}
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-[#0A5C36]"
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="space-y-3">
                 <div className="flex justify-between items-center">
                   <label className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                    Fee Heads
+                    Fee Amount Breakdown
                   </label>
                   <button
                     type="button"
@@ -1247,13 +1520,14 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
                         className="flex-1 min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-[#0A5C36]"
                       />
                       <div className="flex items-center gap-2">
-                        <div className="relative w-36">
+                        <div className="relative w-40">
                           <span className="text-[10px] font-bold text-slate-400 absolute left-3 top-3">PKR</span>
                           <input
                             type="number"
                             min={0}
                             required
-                            value={head.amount}
+                            placeholder="Enter fee"
+                            value={head.amount === 0 ? '' : head.amount}
                             onChange={(e) => {
                               const next = [...structHeads];
                               next[idx] = {
@@ -1287,7 +1561,11 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
                   disabled={busy}
                   className="min-h-[42px] px-6 py-2 bg-[#0A5C36] hover:bg-[#074227] disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-sm cursor-pointer"
                 >
-                  {busy ? 'Saving...' : 'Save Fee Structure'}
+                  {busy
+                    ? 'Saving...'
+                    : structAssignMode === 'multi'
+                    ? `Apply Fee to ${structCheckedClasses.length} Checked Class(es)`
+                    : 'Save Fee Structure'}
                 </button>
               </div>
             </form>
@@ -1304,15 +1582,15 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
               transition={{ duration: 0.18 }}
-              className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-xl w-full p-6 space-y-5 shadow-2xl my-8"
+              className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-2xl w-full p-5 sm:p-6 space-y-4 shadow-2xl my-8"
             >
               <div className="flex justify-between items-center border-b border-slate-200 pb-3">
                 <div>
                   <h3 className="font-display font-bold text-base text-slate-900">
-                    Generate Monthly Fee Challan
+                    Generate Monthly Fee Challans
                   </h3>
                   <p className="text-[11px] text-slate-500">
-                    Uses configured Middle (6–8) or Senior Science (9–10) wing fee schedules.
+                    Check classes that share the same fee and enter how much students pay.
                   </p>
                 </div>
                 <button
@@ -1335,7 +1613,7 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <Users className="w-3.5 h-3.5" /> Bulk Class / School
+                  <Users className="w-3.5 h-3.5" /> Multiple Classes (Checkboxes)
                 </button>
                 <button
                   type="button"
@@ -1352,25 +1630,168 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
 
               <form onSubmit={handleGenerateSubmit} className="space-y-4">
                 {generateMode === 'bulk' ? (
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Target Class Scope
-                    </label>
-                    <select
-                      value={genClassScope}
-                      onChange={(e) => setGenClassScope(e.target.value)}
-                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900"
-                    >
-                      <option value="ALL">All Active Students ({activeStudents.length} Students)</option>
-                      {ALL_CLASS_SECTIONS.map((sec) => {
-                        const count = activeStudents.filter((s) => s.classSection === sec.id).length;
-                        return (
-                          <option key={sec.id} value={sec.id}>
-                            Class {sec.id} ({count} Active Students)
-                          </option>
-                        );
-                      })}
-                    </select>
+                  <div className="space-y-3">
+                    {/* Multi-Class Checkbox Picker */}
+                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label className="text-xs font-bold text-slate-800">
+                          Select Classes with Checkboxes ✅
+                        </label>
+                        <div className="flex flex-wrap gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setGenSelectedClasses(ALL_CLASS_SECTIONS.map((s) => s.id))}
+                            className="px-2 py-1 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-[10px] font-bold text-slate-700 cursor-pointer"
+                          >
+                            All
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setGenSelectedClasses(
+                                ALL_CLASS_SECTIONS.filter((s) => ['6', '7', '8'].includes(s.id.split('-')[0])).map((s) => s.id)
+                              )
+                            }
+                            className="px-2 py-1 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-[10px] font-bold text-slate-700 cursor-pointer"
+                          >
+                            6–8
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setGenSelectedClasses(
+                                ALL_CLASS_SECTIONS.filter((s) => ['9', '10'].includes(s.id.split('-')[0])).map((s) => s.id)
+                              )
+                            }
+                            className="px-2 py-1 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-[10px] font-bold text-slate-700 cursor-pointer"
+                          >
+                            9–10
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setGenSelectedClasses([])}
+                            className="px-2 py-1 bg-white border border-slate-300 hover:bg-rose-50 rounded-lg text-[10px] font-bold text-rose-700 cursor-pointer"
+                          >
+                            Clear
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-44 overflow-y-auto pr-0.5">
+                        {ALL_CLASS_SECTIONS.map((sec) => {
+                          const checked = genSelectedClasses.includes(sec.id);
+                          const count = activeStudents.filter((s) => s.classSection === sec.id).length;
+                          return (
+                            <label
+                              key={sec.id}
+                              className={`flex items-center gap-2 px-2.5 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-all select-none ${
+                                checked
+                                  ? 'bg-emerald-50 border-[#0A5C36] text-[#0A5C36] shadow-xs'
+                                  : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleGenClass(sec.id)}
+                                className="w-4 h-4 accent-[#0A5C36] rounded cursor-pointer"
+                              />
+                              <span className="truncate">
+                                {sec.id} <span className="text-[10px] font-normal text-slate-500">({count})</span>
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+
+                      <div className="text-[11px] font-bold text-[#0A5C36] flex items-center justify-between pt-1 border-t border-slate-200">
+                        <span>
+                          {genSelectedClasses.length === 0
+                            ? 'Check 1, 2, or more classes above'
+                            : `${genSelectedClasses.length} class(es) selected: ${genSelectedClasses.join(', ')}`}
+                        </span>
+                        <span className="font-mono">{selectedBulkStudentCount} student(s)</span>
+                      </div>
+                    </div>
+
+                    {/* Fee Amount Mode & Direct Amount Input */}
+                    <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold text-[#064E3B]">
+                          How much do they pay?
+                        </span>
+                        <div className="flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setGenBulkPricingMode('custom')}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                              genBulkPricingMode === 'custom'
+                                ? 'bg-[#0A5C36] text-white'
+                                : 'bg-white border border-emerald-300 text-[#0A5C36]'
+                            }`}
+                          >
+                            Enter Amount (PKR)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setGenBulkPricingMode('schedule')}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                              genBulkPricingMode === 'schedule'
+                                ? 'bg-[#0A5C36] text-white'
+                                : 'bg-white border border-emerald-300 text-[#0A5C36]'
+                            }`}
+                          >
+                            Use Saved Schedules
+                          </button>
+                        </div>
+                      </div>
+
+                      {genBulkPricingMode === 'custom' ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-[11px] font-bold text-[#064E3B] mb-1">
+                              Monthly Fee Amount (PKR) *
+                            </label>
+                            <div className="relative">
+                              <span className="text-[10px] font-bold text-slate-400 absolute left-3 top-3">
+                                PKR
+                              </span>
+                              <input
+                                type="number"
+                                min={1}
+                                required
+                                placeholder="Enter fee e.g. 755"
+                                value={genCustomFeeAmount}
+                                onChange={(e) => setGenCustomFeeAmount(e.target.value)}
+                                className="w-full min-h-[42px] pl-10 pr-3 py-2 bg-white border border-emerald-300 rounded-xl text-sm font-mono font-extrabold text-[#0A5C36] focus:outline-none focus:border-[#0A5C36]"
+                              />
+                            </div>
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold text-[#064E3B] mb-1">
+                              Fee Description
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="Monthly Tuition Fee"
+                              value={genCustomFeeTitle}
+                              onChange={(e) => setGenCustomFeeTitle(e.target.value)}
+                              className="w-full min-h-[42px] px-3 py-2 bg-white border border-emerald-300 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#0A5C36]"
+                            />
+                          </div>
+                          <div className="sm:col-span-2 flex justify-between items-center text-[11px] font-bold text-[#064E3B] pt-1">
+                            <span>Applied to every student in all checked classes</span>
+                            <span className="font-mono text-xs">
+                              Net Per Student: {formatPKR(bulkCustomNet)}
+                            </span>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-[#064E3B] font-medium">
+                          Each checked class will use its saved schedule from the &ldquo;Class Fee Structures&rdquo; tab.
+                        </p>
+                      )}
+                    </div>
                   </div>
                 ) : (
                   <div>
@@ -1428,7 +1849,8 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
                       type="number"
                       min={0}
                       max={100}
-                      value={genConcession}
+                      placeholder="0"
+                      value={genConcession === 0 ? '' : genConcession}
                       onChange={(e) => setGenConcession(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
                       className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900"
                     />
@@ -1456,7 +1878,8 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
                       <input
                         type="number"
                         min={0}
-                        value={genExtraHeadAmount}
+                        placeholder="0"
+                        value={genExtraHeadAmount === 0 ? '' : genExtraHeadAmount}
                         onChange={(e) => setGenExtraHeadAmount(Math.max(0, Number(e.target.value) || 0))}
                         className="w-full min-h-[38px] px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-900"
                       />
@@ -1466,7 +1889,7 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
                   <div className="bg-slate-50 border border-slate-200 p-3.5 rounded-xl space-y-2.5">
                     <div className="flex justify-between items-center">
                       <span className="text-[11px] font-bold text-slate-700 uppercase">
-                        Itemized Fee Heads
+                        Enter Fee Amount (PKR)
                       </span>
                       <span className="font-mono font-black text-xs text-[#0A5C36] tabular-nums">
                         Net Preview: {formatPKR(singleNet)}
@@ -1477,6 +1900,7 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
                         <div key={i} className="flex gap-2">
                           <input
                             type="text"
+                            placeholder="Fee title"
                             value={h.title}
                             onChange={(e) => {
                               const next = [...genSingleHeads];
@@ -1488,13 +1912,14 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
                           <input
                             type="number"
                             min={0}
-                            value={h.amount}
+                            placeholder="Enter fee"
+                            value={h.amount === 0 ? '' : h.amount}
                             onChange={(e) => {
                               const next = [...genSingleHeads];
                               next[i] = { ...next[i], amount: Math.max(0, Number(e.target.value) || 0) };
                               setGenSingleHeads(next);
                             }}
-                            className="w-28 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold text-right"
+                            className="w-32 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold text-right"
                           />
                         </div>
                       ))}
@@ -1504,9 +1929,10 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
                       <input
                         type="number"
                         min={0}
-                        value={genSingleLateFine}
+                        placeholder="0"
+                        value={genSingleLateFine === 0 ? '' : genSingleLateFine}
                         onChange={(e) => setGenSingleLateFine(Math.max(0, Number(e.target.value) || 0))}
-                        className="w-28 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold text-right"
+                        className="w-32 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold text-right"
                       />
                     </div>
                   </div>
@@ -1541,7 +1967,7 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
                     {busy
                       ? 'Generating...'
                       : generateMode === 'bulk'
-                      ? 'Generate Bulk Challans'
+                      ? `Generate Challans (${selectedBulkStudentCount} Students)`
                       : 'Generate Challan'}
                   </button>
                 </div>
@@ -1608,24 +2034,45 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
               <form onSubmit={handleCollectSubmit} className="space-y-3.5">
                 <div>
                   <div className="flex justify-between items-center mb-1">
-                    <label className="text-xs font-bold text-slate-700">Amount Paying (PKR)</label>
-                    <button
-                      type="button"
-                      onClick={() => setPayAmount(collectingChallan.balanceDue + payLateFineAdd)}
-                      className="text-[11px] font-bold text-[#0A5C36] hover:underline cursor-pointer"
-                    >
-                      Set Full Balance
-                    </button>
+                    <label className="text-xs font-bold text-slate-700">How much are they paying? (PKR)</label>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPayAmount(String(collectingChallan.balanceDue + payLateFineAdd))}
+                        className="text-[11px] font-bold text-[#0A5C36] hover:underline cursor-pointer"
+                      >
+                        Full Balance
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPayAmount('')}
+                        className="text-[11px] font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    </div>
                   </div>
                   <input
                     type="number"
                     min={1}
                     max={collectingChallan.balanceDue + payLateFineAdd}
                     required
+                    placeholder="Enter amount paid e.g. 755"
                     value={payAmount}
-                    onChange={(e) => setPayAmount(Math.max(0, Number(e.target.value) || 0))}
+                    onChange={(e) => setPayAmount(e.target.value)}
                     className="w-full min-h-[42px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono font-extrabold text-[#0A5C36] focus:bg-white focus:outline-none focus:border-[#0A5C36]"
                   />
+                  <div className="text-[11px] text-slate-500 mt-1 flex justify-between">
+                    <span>Remaining balance after payment:</span>
+                    <span className="font-mono font-bold text-slate-800">
+                      {formatPKR(
+                        Math.max(
+                          0,
+                          collectingChallan.balanceDue + payLateFineAdd - Math.max(0, Math.round(Number(payAmount) || 0))
+                        )
+                      )}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -1950,6 +2397,69 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
                   className="min-h-[40px] px-5 py-2 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold text-xs rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Printer className="w-4 h-4" /> Print / Save PDF
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* MODAL 6: CLEAR PREVIOUS FEE HISTORY */}
+      <AnimatePresence>
+        {isClearHistoryOpen && (
+          <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 10 }}
+              transition={{ duration: 0.16 }}
+              className="bg-white border border-rose-200 text-slate-900 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl"
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="font-display font-bold text-base text-slate-900">
+                    Clear Previous Fee History?
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    This will permanently delete all <span className="font-bold">{challans.length}</span> fee challan(s) and{' '}
+                    <span className="font-bold">{payments.length}</span> payment receipt(s) from the database. Student, exam, and attendance records will not be affected.
+                  </p>
+                </div>
+              </div>
+
+              <label className="flex items-start gap-2.5 bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={resetSchedulesOnClear}
+                  onChange={(e) => setResetSchedulesOnClear(e.target.checked)}
+                  className="w-4 h-4 mt-0.5 accent-[#0A5C36] rounded cursor-pointer"
+                />
+                <span>
+                  <span className="font-bold text-slate-900 block">
+                    Also reset old class fee schedules
+                  </span>
+                  Clears any legacy default schedules (e.g. 2,500 / 3,200) so every class starts clean.
+                </span>
+              </label>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setIsClearHistoryOpen(false)}
+                  className="min-h-[40px] px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-lg cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={handleClearFeeHistory}
+                  className="min-h-[40px] px-5 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold text-xs rounded-lg cursor-pointer"
+                >
+                  {busy ? 'Clearing...' : 'Yes, Clear Fee History'}
                 </button>
               </div>
             </motion.div>
