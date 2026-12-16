@@ -97,7 +97,7 @@ export const CheckChallanPage: React.FC<CheckChallanPageProps> = ({
   const isOverdue = challan?.status === 'Overdue';
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-4 py-5 sm:py-8 space-y-4">
+    <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-4">
       {/* Loading State */}
       {loading && (
         <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-3 shadow-xs">
@@ -235,7 +235,7 @@ export const CheckChallanPage: React.FC<CheckChallanPageProps> = ({
                   : 'Official 4-Column Unpaid Fee Slip (Bank Copy, Student Copy, Institution Copy & Payment Guide)'}
               </span>
               <span className="lg:hidden font-mono text-[10px] text-[#0A5C36] font-bold">
-                Swipe horizontally to view all 4 copies →
+                Stacked readable cards on small screens • Prints in 4-column format
               </span>
             </div>
 

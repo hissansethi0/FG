@@ -357,12 +357,16 @@ export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan,
   ];
 
   return (
-    <div className="w-full overflow-x-auto bg-white text-black print:overflow-visible">
-      <div className="min-w-[1040px] w-full print:min-w-0 grid grid-cols-4 border border-[#334155] bg-white text-black select-text">
-        {copies.map((copyLabel) => (
+    <div className="w-full overflow-x-auto lg:overflow-x-visible bg-white text-black print:overflow-visible">
+      <div className="w-full lg:min-w-[980px] xl:min-w-0 print:min-w-0 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 print:grid-cols-4 border border-[#334155] bg-white text-black select-text">
+        {copies.map((copyLabel, copyIdx) => (
           <div
             key={copyLabel}
-            className="relative overflow-hidden border-r border-dashed border-[#475569] p-3 flex flex-col justify-between min-h-[690px] print:min-h-[640px] bg-white"
+            className={`relative overflow-hidden border-dashed border-[#475569] p-4 sm:p-5 lg:p-3 print:p-3 flex flex-col justify-between min-h-0 lg:min-h-[690px] print:min-h-[640px] bg-white ${
+              copyIdx < 2 ? 'border-b lg:border-b-0' : 'border-b md:border-b-0'
+            } ${
+              copyIdx === 1 ? 'md:border-r-0 lg:border-r' : 'md:border-r lg:border-r'
+            } print:border-b-0 print:border-r`}
           >
             {/* Subtle Diagonal Watermark */}
             <div
@@ -389,29 +393,29 @@ export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan,
             <div className="relative z-10 flex flex-col flex-1">
               {/* Top School Crest + Header */}
               <div className="flex items-start gap-2 mb-2">
-                <FgeiCrestBadge className="w-8 h-8 shrink-0" />
+                <FgeiCrestBadge className="w-9 h-9 lg:w-8 lg:h-8 print:w-8 print:h-8 shrink-0" />
                 <div className="flex-1 text-center leading-tight">
-                  <div className="text-[9.5px] font-extrabold text-black uppercase tracking-tight">
+                  <div className="text-xs lg:text-[9.5px] print:text-[9.5px] font-extrabold text-black uppercase tracking-tight">
                     FG PUBLIC SCHOOL (BOYS) KHYBER
                     <br />
                     ROAD PESHAWAR CANTT
                   </div>
-                  <div className="text-[8.5px] font-semibold text-[#1e293b] mt-0.5">
+                  <div className="text-[11px] lg:text-[8.5px] print:text-[8.5px] font-semibold text-[#1e293b] mt-0.5">
                     {challan.billingLabel}
                   </div>
                 </div>
               </div>
 
               {/* Copy Label Divider Pill */}
-              <div className="relative flex items-center justify-center my-1.5">
+              <div className="relative flex items-center justify-center my-2 lg:my-1.5 print:my-1.5">
                 <div className="absolute inset-x-0 top-1/2 border-t border-[#1e293b]" />
-                <span className="relative z-10 bg-black text-white font-extrabold text-[8px] tracking-wider uppercase px-3 py-0.5 rounded-full">
+                <span className="relative z-10 bg-black text-white font-extrabold text-[10px] lg:text-[8px] print:text-[8px] tracking-wider uppercase px-3 py-0.5 rounded-full">
                   {copyLabel}
                 </span>
               </div>
 
               {/* QR Code + Consumer/Challan/PSID/Askari Identifiers */}
-              <div className="flex items-start justify-between gap-2 my-2">
+              <div className="flex items-start justify-between gap-2 my-2.5 lg:my-2 print:my-2">
                 <div className="flex flex-col items-center shrink-0">
                   <div className="p-0.5 bg-white border border-[#e2e8f0]">
                     <QRCodeSVG
@@ -422,7 +426,7 @@ export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan,
                       fgColor="#000000"
                     />
                   </div>
-                  <span className="text-[6.5px] font-extrabold uppercase text-black text-center leading-tight mt-1">
+                  <span className="text-[8px] lg:text-[6.5px] print:text-[6.5px] font-extrabold uppercase text-black text-center leading-tight mt-1">
                     SCAN TO CHECK
                     <br />
                     PAYMENT STATUS
@@ -431,34 +435,34 @@ export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan,
 
                 <div className="text-right space-y-0.5 leading-tight flex-1 min-w-0">
                   <div>
-                    <div className="text-[6.5px] font-semibold uppercase text-[#475569]">
+                    <div className="text-[8px] lg:text-[6.5px] print:text-[6.5px] font-semibold uppercase text-[#475569]">
                       CONSUMER NUMBER
                     </div>
-                    <div className="text-[8.5px] font-extrabold font-mono text-black tabular-nums">
+                    <div className="text-[11px] lg:text-[8.5px] print:text-[8.5px] font-extrabold font-mono text-black tabular-nums">
                       {consumerNumber}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[6.5px] font-semibold uppercase text-[#475569]">
+                    <div className="text-[8px] lg:text-[6.5px] print:text-[6.5px] font-semibold uppercase text-[#475569]">
                       CHALLAN NO
                     </div>
-                    <div className="text-[8px] font-extrabold font-mono text-black tabular-nums break-all">
+                    <div className="text-[10px] lg:text-[8px] print:text-[8px] font-extrabold font-mono text-black tabular-nums break-all">
                       {challanNo20}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[6.5px] font-semibold uppercase text-[#475569]">
+                    <div className="text-[8px] lg:text-[6.5px] print:text-[6.5px] font-semibold uppercase text-[#475569]">
                       1LINK PSID
                     </div>
-                    <div className="text-[8px] font-extrabold font-mono text-[#2563EB] tabular-nums break-all">
+                    <div className="text-[10px] lg:text-[8px] print:text-[8px] font-extrabold font-mono text-[#2563EB] tabular-nums break-all">
                       {oneLinkPsid}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[6.5px] font-semibold uppercase text-[#475569]">
+                    <div className="text-[8px] lg:text-[6.5px] print:text-[6.5px] font-semibold uppercase text-[#475569]">
                       ASKARI APP
                     </div>
-                    <div className="text-[8px] font-extrabold font-mono text-black tabular-nums">
+                    <div className="text-[10px] lg:text-[8px] print:text-[8px] font-extrabold font-mono text-black tabular-nums">
                       {askariAppId}
                     </div>
                   </div>
@@ -466,46 +470,46 @@ export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan,
               </div>
 
               {/* Student & Fee Summary Table */}
-              <table className="w-full border-collapse border border-[#334155] text-[8.5px] bg-white">
+              <table className="w-full border-collapse border border-[#334155] text-[11px] lg:text-[8.5px] print:text-[8.5px] bg-white">
                 <tbody>
                   <tr>
-                    <td className="border border-[#334155] px-1.5 py-1 font-bold text-black w-[36%]">
+                    <td className="border border-[#334155] px-2 py-1.5 lg:px-1.5 lg:py-1 print:px-1.5 print:py-1 font-bold text-black w-[36%]">
                       Student
                     </td>
-                    <td className="border border-[#334155] px-1.5 py-1 font-semibold text-black">
+                    <td className="border border-[#334155] px-2 py-1.5 lg:px-1.5 lg:py-1 print:px-1.5 print:py-1 font-semibold text-black">
                       {challan.studentName}
                     </td>
                   </tr>
                   <tr>
-                    <td className="border border-[#334155] px-1.5 py-1 font-bold text-black">
+                    <td className="border border-[#334155] px-2 py-1.5 lg:px-1.5 lg:py-1 print:px-1.5 print:py-1 font-bold text-black">
                       Father
                     </td>
-                    <td className="border border-[#334155] px-1.5 py-1 text-black">
+                    <td className="border border-[#334155] px-2 py-1.5 lg:px-1.5 lg:py-1 print:px-1.5 print:py-1 text-black">
                       {challan.guardianName}
                     </td>
                   </tr>
                   <tr>
-                    <td className="border border-[#334155] px-1.5 py-1 font-bold text-black">
+                    <td className="border border-[#334155] px-2 py-1.5 lg:px-1.5 lg:py-1 print:px-1.5 print:py-1 font-bold text-black">
                       Class / Section
                     </td>
-                    <td className="border border-[#334155] px-1.5 py-1 text-black">
+                    <td className="border border-[#334155] px-2 py-1.5 lg:px-1.5 lg:py-1 print:px-1.5 print:py-1 text-black">
                       {formattedClass}
                     </td>
                   </tr>
                   <tr>
-                    <td className="border border-[#334155] px-1.5 py-1 font-bold text-black">
+                    <td className="border border-[#334155] px-2 py-1.5 lg:px-1.5 lg:py-1 print:px-1.5 print:py-1 font-bold text-black">
                       Session
                     </td>
-                    <td className="border border-[#334155] px-1.5 py-1 font-mono text-black">
+                    <td className="border border-[#334155] px-2 py-1.5 lg:px-1.5 lg:py-1 print:px-1.5 print:py-1 font-mono text-black">
                       {challan.academicSession || '2026-27'}
                     </td>
                   </tr>
                   <tr>
-                    <td className="border border-[#334155] px-1.5 py-1 font-bold text-black">
+                    <td className="border border-[#334155] px-2 py-1.5 lg:px-1.5 lg:py-1 print:px-1.5 print:py-1 font-bold text-black">
                       {isPaid ? 'Paid Date' : 'Due Date'}
                     </td>
                     <td
-                      className={`border border-[#334155] px-1.5 py-1 font-bold font-mono ${
+                      className={`border border-[#334155] px-2 py-1.5 lg:px-1.5 lg:py-1 print:px-1.5 print:py-1 font-bold font-mono ${
                         isPaid ? 'text-[#047857]' : 'text-[#DC2626]'
                       }`}
                     >
@@ -513,19 +517,19 @@ export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan,
                     </td>
                   </tr>
                   <tr>
-                    <td className="border border-[#334155] px-1.5 py-1 font-bold text-black">
+                    <td className="border border-[#334155] px-2 py-1.5 lg:px-1.5 lg:py-1 print:px-1.5 print:py-1 font-bold text-black">
                       {isPaid ? 'Paid Amount' : 'Payable'}
                     </td>
-                    <td className="border border-[#334155] px-1.5 py-1 font-extrabold font-mono text-black tabular-nums">
+                    <td className="border border-[#334155] px-2 py-1.5 lg:px-1.5 lg:py-1 print:px-1.5 print:py-1 font-extrabold font-mono text-black tabular-nums">
                       Rs. {displayAmount.toLocaleString('en-PK')}/-
                     </td>
                   </tr>
                   {(isPaid || isPartial || isWaived) && (
                     <tr>
-                      <td className="border border-[#334155] px-1.5 py-1 font-bold text-black">
+                      <td className="border border-[#334155] px-2 py-1.5 lg:px-1.5 lg:py-1 print:px-1.5 print:py-1 font-bold text-black">
                         Status
                       </td>
-                      <td className="border border-[#334155] px-1.5 py-1 font-extrabold font-mono uppercase">
+                      <td className="border border-[#334155] px-2 py-1.5 lg:px-1.5 lg:py-1 print:px-1.5 print:py-1 font-extrabold font-mono uppercase">
                         {isPaid ? (
                           <span className="text-[#047857]">
                             PAID{receiptNumber ? ` (${receiptNumber})` : ''}
@@ -544,17 +548,17 @@ export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan,
               </table>
 
               {/* 1Bill Service Charge Note */}
-              <p className="text-[7.5px] text-[#475569] text-center leading-snug mt-2 px-1">
+              <p className="text-[9.5px] lg:text-[7.5px] print:text-[7.5px] text-[#475569] text-center leading-snug mt-2 px-1">
                 Note: Rs. 18/- Service Charges apply if paid via 1Bill / Bank Apps.
               </p>
 
               {/* Amount In Words */}
-              <p className="text-[8.5px] italic text-black mt-2 leading-snug">
+              <p className="text-[10.5px] lg:text-[8.5px] print:text-[8.5px] italic text-black mt-2 leading-snug">
                 <span className="font-bold">In Words:</span> {amountWords}
               </p>
 
               {/* Spacer + Official Paid / Bank Stamp + Signature Footer */}
-              <div className="mt-auto pt-8 space-y-4">
+              <div className="mt-6 lg:mt-auto pt-4 lg:pt-8 print:mt-auto print:pt-8 space-y-4">
                 {isPaid ? (
                   <div className="w-16 h-16 rounded-full border-2 border-[#047857] bg-[#ECFDF5] flex flex-col items-center justify-center text-center mx-auto -rotate-12 shadow-xs">
                     <span className="text-[9px] font-black tracking-widest text-[#047857] uppercase leading-none">
@@ -576,10 +580,10 @@ export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan,
                 )}
 
                 <div className="flex justify-between gap-3 pt-1">
-                  <div className="flex-1 border-t border-[#334155] pt-0.5 text-center text-[6.5px] font-bold uppercase text-black">
+                  <div className="flex-1 border-t border-[#334155] pt-0.5 text-center text-[8px] lg:text-[6.5px] print:text-[6.5px] font-bold uppercase text-black">
                     OFFICER SIGNATURE
                   </div>
-                  <div className="flex-1 border-t border-[#334155] pt-0.5 text-center text-[6.5px] font-bold uppercase text-black">
+                  <div className="flex-1 border-t border-[#334155] pt-0.5 text-center text-[8px] lg:text-[6.5px] print:text-[6.5px] font-bold uppercase text-black">
                     DEPOSITOR SIGNATURE
                   </div>
                 </div>
@@ -589,23 +593,23 @@ export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan,
         ))}
 
         {/* Column 4: PAYMENT INSTRUCTIONS / PAID VERIFICATION */}
-        <div className="p-3 flex flex-col bg-white">
+        <div className="p-4 sm:p-5 lg:p-3 print:p-3 flex flex-col bg-white">
           <div className="flex items-start gap-2 mb-2">
-            <FgeiCrestBadge className="w-8 h-8 shrink-0" />
+            <FgeiCrestBadge className="w-9 h-9 lg:w-8 lg:h-8 print:w-8 print:h-8 shrink-0" />
             <div className="flex-1 text-center leading-tight">
-              <div className="text-[9.5px] font-extrabold text-black uppercase tracking-tight">
+              <div className="text-xs lg:text-[9.5px] print:text-[9.5px] font-extrabold text-black uppercase tracking-tight">
                 {isPaid ? 'OFFICIAL FEE PAID SLIP' : 'HOW TO PAY YOUR FEE'}
               </div>
-              <div className="text-[8px] font-semibold text-[#334155] mt-0.5">
+              <div className="text-[10px] lg:text-[8px] print:text-[8px] font-semibold text-[#334155] mt-0.5">
                 {isPaid ? 'Verified Payment Confirmation' : 'Step-by-Step Guide'}
               </div>
             </div>
           </div>
 
-          <div className="relative flex items-center justify-center my-1.5">
+          <div className="relative flex items-center justify-center my-2 lg:my-1.5 print:my-1.5">
             <div className="absolute inset-x-0 top-1/2 border-t border-[#1e293b]" />
             <span
-              className={`relative z-10 text-white font-extrabold text-[8px] tracking-wider uppercase px-3 py-0.5 rounded-full ${
+              className={`relative z-10 text-white font-extrabold text-[10px] lg:text-[8px] print:text-[8px] tracking-wider uppercase px-3 py-0.5 rounded-full ${
                 isPaid ? 'bg-[#047857]' : 'bg-black'
               }`}
             >
@@ -615,8 +619,8 @@ export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan,
 
           <div className="space-y-2.5 mt-2">
             {isPaid && (
-              <div className="bg-[#ECFDF5] border-2 border-[#047857] rounded-lg p-2.5 text-[7.5px] leading-relaxed text-[#064E3B] space-y-1">
-                <div className="font-extrabold text-[#047857] uppercase flex items-center justify-between">
+              <div className="bg-[#ECFDF5] border-2 border-[#047857] rounded-lg p-3 lg:p-2.5 print:p-2.5 text-[10.5px] lg:text-[7.5px] print:text-[7.5px] leading-relaxed text-[#064E3B] space-y-1">
+                <div className="font-extrabold text-[#047857] uppercase flex items-center justify-between gap-2">
                   <span>FEE PAID &amp; VERIFIED</span>
                   <span className="font-mono">{receiptNumber || challan.challanNumber}</span>
                 </div>
@@ -648,24 +652,24 @@ export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan,
             )}
 
             {/* Method 1 */}
-            <div className="bg-[#ECFDF5] border border-[#A7F3D0] rounded-lg p-2.5 text-[7.5px] leading-relaxed text-[#064E3B]">
+            <div className="bg-[#ECFDF5] border border-[#A7F3D0] rounded-lg p-3 lg:p-2.5 print:p-2.5 text-[10px] lg:text-[7.5px] print:text-[7.5px] leading-relaxed text-[#064E3B]">
               <div className="font-extrabold text-[#047857] uppercase mb-1">
                 METHOD 1: ASKARI MOBILE BANKING APP / OVER-THE-COUNTER
               </div>
               <div className="space-y-0.5">
                 <div>
                   • App: Login → One Bill/ 1link → Select Askari Smart Collection → Enter Id:{' '}
-                  <strong className="font-mono text-black">{askariAppId}</strong>
+                  <strong className="font-mono text-black break-all">{askariAppId}</strong>
                 </div>
                 <div>
                   • OTC: Visit any Askari Bank branch, Pay &ldquo;FGEI Fee&rdquo; using ID:{' '}
-                  <strong className="font-mono text-black">{askariAppId}</strong>
+                  <strong className="font-mono text-black break-all">{askariAppId}</strong>
                 </div>
               </div>
             </div>
 
             {/* Method 2 */}
-            <div className="bg-[#EFF6FF] border border-[#BFDBFE] rounded-lg p-2.5 text-[7.5px] leading-relaxed text-[#1E3A8A]">
+            <div className="bg-[#EFF6FF] border border-[#BFDBFE] rounded-lg p-3 lg:p-2.5 print:p-2.5 text-[10px] lg:text-[7.5px] print:text-[7.5px] leading-relaxed text-[#1E3A8A]">
               <div className="font-extrabold text-[#1D4ED8] uppercase mb-1">
                 METHOD 2: ALL OTHER BANKING APPS / MOBILE WALLETS
               </div>
@@ -676,7 +680,7 @@ export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan,
                 <div>1. Open App → Bill Payment → 1Bill → Invoice/Challan</div>
                 <div>
                   2. Enter PSID:{' '}
-                  <strong className="font-mono font-extrabold text-[#DB2777]">
+                  <strong className="font-mono font-extrabold text-[#DB2777] break-all">
                     {oneLinkPsid}
                   </strong>
                 </div>
@@ -684,13 +688,13 @@ export const OriginalFeeChallan: React.FC<OriginalFeeChallanProps> = ({ challan,
             </div>
 
             {/* Method 3 */}
-            <div className="bg-[#EEF2FF] border border-[#C7D2FE] rounded-lg p-2.5 text-[7.5px] leading-relaxed text-[#1E293B]">
+            <div className="bg-[#EEF2FF] border border-[#C7D2FE] rounded-lg p-3 lg:p-2.5 print:p-2.5 text-[10px] lg:text-[7.5px] print:text-[7.5px] leading-relaxed text-[#1E293B]">
               <div className="font-extrabold text-[#1E3A8A] uppercase mb-1">
                 METHOD 3: OVER-THE-COUNTER (OTHER THAN ASKARI BANK)
               </div>
               <div>
                 Visit any other bank branch and pay 1Bill Invoice using PSID:{' '}
-                <strong className="font-mono text-black">{oneLinkPsid}</strong>
+                <strong className="font-mono text-black break-all">{oneLinkPsid}</strong>
               </div>
             </div>
           </div>

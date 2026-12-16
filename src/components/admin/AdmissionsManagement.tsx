@@ -1098,8 +1098,8 @@ export const AdmissionsManagement: React.FC<AdmissionsManagementProps> = ({ onBa
 
       {/* Add / Edit Admission Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-5 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="my-auto bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 space-y-5 shadow-2xl">
             <div className="flex justify-between items-center border-b border-slate-200 pb-3">
               <div>
                 <h2 className="font-display text-lg font-extrabold text-slate-900">
@@ -1133,7 +1133,7 @@ export const AdmissionsManagement: React.FC<AdmissionsManagementProps> = ({ onBa
             <form onSubmit={handleSaveAdmission} className="space-y-5">
               {/* Record Type Toggle */}
               {!editingStudent && (
-                <div className="grid grid-cols-2 gap-2.5 bg-slate-50 p-1.5 rounded-xl border border-slate-200">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200">
                   <button
                     type="button"
                     onClick={() => {
@@ -1493,10 +1493,10 @@ export const AdmissionsManagement: React.FC<AdmissionsManagementProps> = ({ onBa
 
       {/* Printable Admission Slip Modal */}
       {slipStudent && (
-        <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4 print-modal-host">
+        <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto print-modal-host">
           <div
             id="printable-admission-slip"
-            className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-xl w-full p-6 space-y-5 shadow-2xl"
+            className="my-auto bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 space-y-5 shadow-2xl"
           >
             <div className="flex justify-between items-start border-b border-slate-200 pb-3 no-print">
               <h3 className="font-display font-bold text-base text-slate-900">Official Student Admission Record</h3>
@@ -1524,7 +1524,7 @@ export const AdmissionsManagement: React.FC<AdmissionsManagementProps> = ({ onBa
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
                   <span className="text-[10px] uppercase font-bold text-slate-400 block">Student Name</span>
                   <span className="font-bold text-slate-900">{slipStudent.name}</span>
@@ -1612,8 +1612,8 @@ export const AdmissionsManagement: React.FC<AdmissionsManagementProps> = ({ onBa
 
       {/* Update Online Application Status Modal */}
       {reviewingApp && (
-        <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="my-auto bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl">
             <div className="flex justify-between items-center border-b border-slate-200 pb-3">
               <div>
                 <h3 className="font-display font-bold text-base text-slate-900">

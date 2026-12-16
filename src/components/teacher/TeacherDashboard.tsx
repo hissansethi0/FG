@@ -276,7 +276,7 @@ export const TeacherDashboard: React.FC = () => {
             </p>
           </div>
 
-          <div className="bg-[rgba(255,255,255,0.10)] border border-[rgba(255,255,255,0.18)] p-3.5 rounded-xl text-xs space-y-2 min-w-[240px]">
+          <div className="bg-[rgba(255,255,255,0.10)] border border-[rgba(255,255,255,0.18)] p-3.5 rounded-xl text-xs space-y-2 w-full sm:w-auto sm:min-w-[240px]">
             <div>
               <span className="text-[10px] text-emerald-100 uppercase font-bold block tracking-wide mb-1">
                 Assigned Teaching Classes:
@@ -834,12 +834,12 @@ export const TeacherDashboard: React.FC = () => {
           {/* Selection controls & search */}
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col md:flex-row justify-between gap-4">
             <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-              <div>
+              <div className="w-full sm:w-auto">
                 <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Target Class Section</label>
                 <select
                   value={selectedDiarySection}
                   onChange={(e) => setSelectedDiarySection(e.target.value)}
-                  className="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 min-w-[180px] focus:outline-hidden focus:bg-white focus:border-[#0A5C36]"
+                  className="w-full sm:w-auto sm:min-w-[180px] min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:outline-hidden focus:bg-white focus:border-[#0A5C36]"
                 >
                   {allClasses.map((cls) => (
                     <option key={cls.id} value={cls.id}>Class Section {cls.id}</option>
@@ -847,7 +847,7 @@ export const TeacherDashboard: React.FC = () => {
                 </select>
               </div>
 
-              <div className="relative flex-1 sm:min-w-[260px] self-end">
+              <div className="relative flex-1 w-full sm:min-w-[260px] sm:self-end">
                 <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400 pointer-events-none" />
                 <input
                   type="text"
@@ -1141,8 +1141,8 @@ export const TeacherDashboard: React.FC = () => {
 
       {/* Submit Remark & Diary Entry Modal */}
       {isRemarkModalOpen && (targetStudent || isBulkWrite) && (
-        <div className="fixed inset-0 z-50 bg-[rgba(15,23,42,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-[rgba(15,23,42,0.62)] backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl my-auto max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center border-b border-slate-200 pb-3">
               <h3 className="font-display font-bold text-slate-900 text-base">
                 {isBulkWrite 

@@ -41,9 +41,9 @@ export const AuditLogPage: React.FC<AuditLogPageProps> = ({ onBack }) => {
         </button>
       )}
 
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-[#0B2E22] text-white p-6 rounded-2xl border border-[#174A38] shadow-md">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-[#0B2E22] text-white p-4 sm:p-6 rounded-2xl border border-[#174A38] shadow-md">
         <div>
-          <h1 className="font-display text-2xl font-extrabold text-white tracking-tight">Security &amp; Administrative Audit Log</h1>
+          <h1 className="font-display text-xl sm:text-2xl font-extrabold text-white tracking-tight">Security &amp; Administrative Audit Log</h1>
           <p className="text-xs text-emerald-100 mt-0.5">
             Real-time security trail recording state mutations, role access checks, and teacher activity.
           </p>
@@ -54,7 +54,31 @@ export const AuditLogPage: React.FC<AuditLogPageProps> = ({ onBack }) => {
       </div>
 
       <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-        <div className="overflow-x-auto">
+        {/* Mobile Cards */}
+        <div className="md:hidden divide-y divide-slate-200">
+          {logs.length === 0 ? (
+            <div className="p-6 text-center text-xs text-slate-500 italic">
+              No administrative actions logged yet.
+            </div>
+          ) : (
+            logs.map((log) => (
+              <div key={log.id} className="p-4 space-y-1.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-slate-900 truncate">{log.user}</span>
+                  <span className="font-mono text-[10px] font-bold text-[#0A5C36] bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded shrink-0">
+                    {log.userRole}
+                  </span>
+                </div>
+                <div className="font-mono font-bold text-slate-800 text-[11px]">{log.action}</div>
+                <div className="text-slate-700 text-[11px]">Target: {log.target}</div>
+                {log.details && <div className="text-slate-500 italic text-[11px]">{log.details}</div>}
+                <div className="font-mono text-[10px] text-slate-400 pt-0.5">{log.timestamp}</div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#0A5C36] text-white uppercase text-[10px] tracking-wider">
               <tr>

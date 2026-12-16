@@ -232,9 +232,9 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
         </button>
       )}
 
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-[#0B2E22] text-white p-6 rounded-2xl border border-[#174A38] shadow-md">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-[#0B2E22] text-white p-4 sm:p-6 rounded-2xl border border-[#174A38] shadow-md">
         <div>
-          <h1 className="font-display text-2xl font-extrabold text-white tracking-tight">Student Profile Directory</h1>
+          <h1 className="font-display text-xl sm:text-2xl font-extrabold text-white tracking-tight">Student Profile Directory</h1>
           <p className="text-xs text-emerald-100 mt-0.5">
             Manage student records, secure profile photo uploads, unique Student IDs, and class section assignments.
           </p>
@@ -243,7 +243,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
         {user?.role === 'ADMIN' && (
           <button
             onClick={handleOpenAddModal}
-            className="px-4 py-2.5 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-bold text-xs rounded-lg shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="w-full sm:w-auto min-h-[42px] px-4 py-2.5 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-bold text-xs rounded-lg shadow-sm transition-colors flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
           >
             <UserPlus className="w-4 h-4 stroke-[2.5]" /> Add New Student
           </button>
@@ -281,11 +281,11 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
         </div>
 
         <div className="flex items-center gap-2">
-          <Filter className="w-4 h-4 text-[#0A5C36]" />
+          <Filter className="w-4 h-4 text-[#0A5C36] shrink-0" />
           <select
             value={filterSection}
             onChange={(e) => setFilterSection(e.target.value)}
-            className="px-3 py-2.5 bg-slate-50 border border-slate-200 text-slate-900 rounded-xl text-xs font-semibold focus:outline-hidden focus:border-[#0A5C36]"
+            className="w-full sm:w-auto min-h-[40px] px-3 py-2.5 bg-slate-50 border border-slate-200 text-slate-900 rounded-xl text-xs font-semibold focus:outline-hidden focus:border-[#0A5C36]"
           >
             <option value="ALL">All {ALL_CLASS_SECTIONS.length} Sections</option>
             {ALL_CLASS_SECTIONS.map((cls) => (
@@ -460,8 +460,8 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
 
       {/* Add / Edit Student Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-[rgba(15,23,42,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-[rgba(15,23,42,0.62)] backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="my-auto bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-6 shadow-2xl">
             <div className="flex justify-between items-center border-b border-slate-200 pb-3">
               <h2 className="font-display text-lg font-extrabold text-slate-900">
                 {editingStudent ? `Edit Student Profile (${editingStudent.studentId})` : 'Register New Student'}
@@ -723,8 +723,8 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({ onBack }) 
 
       {/* Custom Delete Confirmation Modal */}
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 bg-[rgba(15,23,42,0.62)] backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-white border border-rose-200 text-slate-900 rounded-2xl max-w-md w-full p-6 space-y-6 shadow-2xl relative">
+        <div className="fixed inset-0 z-50 bg-[rgba(15,23,42,0.62)] backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto animate-fade-in">
+          <div className="my-auto bg-white border border-rose-200 text-slate-900 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-6 shadow-2xl relative">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">
                 <ShieldAlert className="w-5 h-5" />

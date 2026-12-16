@@ -175,9 +175,9 @@ export const CheckResultPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="max-w-3xl mx-auto my-12 p-6 sm:p-10 border-2 border-slate-900 rounded-lg space-y-8 bg-white shadow-xs">
-          <div className="text-center pb-6 border-b-2 border-slate-900 space-y-1">
-            <h1 className="text-2xl font-black tracking-tight uppercase">
+        <div className="max-w-3xl mx-auto my-20 sm:my-14 p-4 sm:p-10 border-2 border-slate-900 rounded-lg space-y-6 sm:space-y-8 bg-white shadow-xs">
+          <div className="text-center pb-5 sm:pb-6 border-b-2 border-slate-900 space-y-1">
+            <h1 className="text-lg sm:text-2xl font-black tracking-tight uppercase">
               FG Public High School (Boys) Peshawar Cantt
             </h1>
             <p className="text-xs text-slate-600 font-semibold tracking-wide">
@@ -286,7 +286,7 @@ export const CheckResultPage: React.FC = () => {
           </div>
 
           <div className="pt-6 border-t border-slate-300 space-y-4">
-            <div className="grid grid-cols-2 gap-4 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div className="bg-slate-50 p-3 rounded border border-slate-200">
                 <span className="text-[9px] text-slate-500 font-bold block mb-1">Class Teacher Academic Report</span>
                 <p className="text-[11px] text-slate-700 italic">
@@ -301,7 +301,7 @@ export const CheckResultPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex justify-between items-end pt-6 text-[10px] text-slate-500">
+            <div className="flex flex-wrap justify-between items-end gap-4 pt-6 text-[10px] text-slate-500">
               <div>
                 <span className="block border-t border-slate-400 pt-1 font-bold w-32 text-center">Class Teacher</span>
               </div>
@@ -323,13 +323,13 @@ export const CheckResultPage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-10 space-y-8 text-slate-900">
+    <div className="max-w-5xl xl:max-w-6xl mx-auto px-3 sm:px-6 py-6 sm:py-10 space-y-6 sm:space-y-8 text-slate-900">
       <div className="text-center space-y-2.5 max-w-2xl mx-auto">
         <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-[#0A5C36]">
           <ShieldCheck className="w-4 h-4 text-[#0A5C36]" />
           <span>Official Student Verification Portal</span>
         </div>
-        <h1 className="font-display text-3xl font-extrabold text-slate-900 tracking-tight">
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
           Check Student Academic Results
         </h1>
         <p className="text-sm text-slate-600">
@@ -433,7 +433,7 @@ export const CheckResultPage: React.FC = () => {
           id="verified-result-section"
           className="bg-white border border-slate-200 rounded-2xl shadow-lg overflow-hidden print:shadow-none print:border-none scroll-mt-8"
         >
-          <div className="bg-[#0A5C36] text-white p-6 sm:p-8 border-b-4 border-[#D4AF37] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div className="bg-[#0A5C36] text-white p-4 sm:p-8 border-b-4 border-[#D4AF37] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
               <div className="flex items-center gap-2.5 mb-1.5">
                 <FgeiCrestBadge className="w-8 h-8" />
@@ -441,7 +441,7 @@ export const CheckResultPage: React.FC = () => {
                   Official Academic Transcript
                 </span>
               </div>
-              <h2 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight">
+              <h2 className="font-display text-lg sm:text-2xl font-extrabold tracking-tight">
                 FG PUBLIC HIGH SCHOOL (BOYS) PESHAWAR CANTT
               </h2>
               <p className="text-xs text-emerald-100 mt-0.5">
@@ -449,19 +449,19 @@ export const CheckResultPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="flex flex-col items-start sm:items-end gap-2 print:hidden">
-              <div className="flex flex-wrap gap-2">
+            <div className="flex flex-col items-start sm:items-end gap-2 print:hidden w-full sm:w-auto">
+              <div className="flex flex-wrap gap-2 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setIsPrintView(true)}
-                  className="px-4 py-2 bg-[rgba(255,255,255,0.15)] hover:bg-[rgba(255,255,255,0.25)] text-white font-bold text-xs rounded-lg flex items-center gap-1.5 transition-all cursor-pointer border border-[rgba(255,255,255,0.28)]"
+                  className="flex-1 sm:flex-none justify-center px-4 py-2.5 min-h-[40px] bg-[rgba(255,255,255,0.15)] hover:bg-[rgba(255,255,255,0.25)] text-white font-bold text-xs rounded-lg flex items-center gap-1.5 transition-all cursor-pointer border border-[rgba(255,255,255,0.28)]"
                 >
                   <FileText className="w-4 h-4 text-[#D4AF37]" /> View Print-Ready Layout
                 </button>
                 <button
                   type="button"
                   onClick={handlePrint}
-                  className="px-4 py-2 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-bold text-xs rounded-lg flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
+                  className="flex-1 sm:flex-none justify-center px-4 py-2.5 min-h-[40px] bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-bold text-xs rounded-lg flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
                 >
                   <Printer className="w-4 h-4" /> Print / Save PDF
                 </button>
@@ -474,7 +474,7 @@ export const CheckResultPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-6 sm:p-8 space-y-8">
+          <div className="p-4 sm:p-8 space-y-6 sm:space-y-8">
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
               <div className="md:col-span-3 flex justify-center">
                 {resultCard.photoUrl ? (
@@ -543,7 +543,52 @@ export const CheckResultPage: React.FC = () => {
 
                 {selectedExam && (
                   <div className="space-y-6">
-                    <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                    {/* Mobile Card View for Subject Marks */}
+                    <div className="sm:hidden space-y-2.5 print:hidden">
+                      {selectedExam.scores.map((score, idx) => (
+                        <div key={idx} className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="font-bold text-sm text-slate-900">{score.subjectName}</div>
+                            <span
+                              className={`shrink-0 px-2 py-0.5 rounded font-mono font-bold text-xs ${
+                                score.grade.startsWith('A')
+                                  ? 'bg-[rgba(10,92,54,0.10)] text-[#0A5C36]'
+                                  : 'bg-slate-200 text-slate-800'
+                              }`}
+                            >
+                              Grade {score.grade}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-slate-500">Marks Obtained</span>
+                            <span className="font-mono font-bold text-slate-900">
+                              <span className="text-[#0A5C36] text-sm">{score.obtainedMarks}</span> / {score.totalMarks}
+                            </span>
+                          </div>
+                          {score.remarks && (
+                            <div className="text-[11px] text-slate-600 italic border-t border-slate-200 pt-1.5">
+                              {score.remarks}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                      <div className="bg-[#0A5C36] text-white rounded-xl p-4 flex items-center justify-between gap-3">
+                        <div>
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-200">Total Score</div>
+                          <div className="font-mono font-extrabold text-lg">
+                            {selectedExam.totalObtained} / {selectedExam.totalMax}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <span className="bg-[#D4AF37] text-[#072B1B] px-2.5 py-1 rounded text-xs font-extrabold">
+                            {selectedExam.grade} ({selectedExam.percentage}%)
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Desktop / Print Table View */}
+                    <div className="hidden sm:block print:block overflow-x-auto border border-slate-200 rounded-xl">
                       <table className="w-full text-left text-xs">
                         <thead className="bg-[#0A5C36] text-white uppercase text-[10px] tracking-wider">
                           <tr>

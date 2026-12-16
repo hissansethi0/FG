@@ -677,8 +677,8 @@ export const TeacherArrangementsManagement: React.FC<TeacherArrangementsManageme
 
       {/* Add / Edit Arrangement Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="my-auto bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-xl w-full max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl">
             <div className="flex justify-between items-center border-b border-slate-200 pb-3">
               <div>
                 <h2 className="font-display text-lg font-extrabold text-slate-900">

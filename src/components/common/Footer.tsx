@@ -5,7 +5,7 @@ import { FgeiCrestBadge } from './FgeiCrestBadge';
 export const Footer: React.FC<{ onNavigate: (tab: string, param?: string) => void }> = ({ onNavigate }) => {
   return (
     <footer className="bg-[#072B1B] text-emerald-100 text-sm border-t-4 border-[#D4AF37]">
-      <div className="max-w-7xl mx-auto px-4 py-12 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8">
+      <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-4 py-10 sm:py-12 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
         {/* School Info */}
         <div className="space-y-4">
           <div className="flex items-center gap-3">
@@ -129,7 +129,7 @@ export const Footer: React.FC<{ onNavigate: (tab: string, param?: string) => voi
       </div>
 
       <div className="bg-[#051F13] border-t border-emerald-900 py-4 text-center text-xs text-emerald-200">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-2">
+        <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-2">
           <p>© 2026 FG PUBLIC HIGH SCHOOL (BOYS) KHYBER ROAD PESHAWAR CANTT. All rights reserved.</p>
           <p className="text-[11px] text-emerald-200">FGEI (C/G) Directorate • Role-Based Academic Governance</p>
         </div>

@@ -347,7 +347,7 @@ const MainContent: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="max-w-7xl mx-auto px-4 py-8"
+              className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8"
             >
               <AdminDashboard onNavigateTab={handleNavigateTab} />
             </motion.div>
@@ -360,7 +360,7 @@ const MainContent: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="max-w-7xl mx-auto px-4 py-8"
+              className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8"
             >
               <SectionDashboard
                 sectionId={selectedSectionParam}
@@ -376,7 +376,7 @@ const MainContent: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="max-w-7xl mx-auto px-4 py-8"
+              className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8"
             >
               <StudentManagement onBack={() => handleNavigateTab('admin-dashboard')} />
             </motion.div>
@@ -389,7 +389,7 @@ const MainContent: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="max-w-7xl mx-auto px-4 py-8"
+              className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8"
             >
               <TeacherManagement onBack={() => handleNavigateTab('admin-dashboard')} />
             </motion.div>
@@ -402,7 +402,7 @@ const MainContent: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="max-w-7xl mx-auto px-4 py-8"
+              className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8"
             >
               <ClassManagement
                 onOpenSection={(secId) => handleNavigateTab('admin-section-dashboard', secId)}
@@ -418,7 +418,7 @@ const MainContent: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="max-w-7xl mx-auto px-4 py-8"
+              className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8"
             >
               <TimetableManagement onBack={() => handleNavigateTab('admin-dashboard')} />
             </motion.div>
@@ -431,7 +431,7 @@ const MainContent: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="max-w-7xl mx-auto px-4 py-8"
+              className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8"
             >
               <ResultManagement onBack={() => handleNavigateTab('admin-dashboard')} />
             </motion.div>
@@ -444,7 +444,7 @@ const MainContent: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="max-w-7xl mx-auto px-4 py-8"
+              className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8"
             >
               <NewsManagement onBack={() => handleNavigateTab('admin-dashboard')} />
             </motion.div>
@@ -457,7 +457,7 @@ const MainContent: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="max-w-7xl mx-auto px-4 py-8"
+              className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8"
             >
               <AuditLogPage onBack={() => handleNavigateTab('admin-dashboard')} />
             </motion.div>
@@ -470,7 +470,7 @@ const MainContent: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="max-w-7xl mx-auto px-4 py-8"
+              className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8"
             >
               <UserAccessManagement onBack={() => handleNavigateTab('admin-dashboard')} />
             </motion.div>
@@ -483,7 +483,7 @@ const MainContent: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="max-w-7xl mx-auto px-4 py-8"
+              className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8"
             >
               <AdmissionsManagement onBack={() => handleNavigateTab('admin-dashboard')} />
             </motion.div>
@@ -496,7 +496,7 @@ const MainContent: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="max-w-7xl mx-auto px-4 py-8"
+              className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8"
             >
               <TeacherAttendanceManagement
                 onBack={() => handleNavigateTab('admin-dashboard')}
@@ -512,7 +512,7 @@ const MainContent: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="max-w-7xl mx-auto px-4 py-8"
+              className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8"
             >
               <TeacherArrangementsManagement onBack={() => handleNavigateTab('admin-dashboard')} />
             </motion.div>
@@ -525,7 +525,7 @@ const MainContent: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="max-w-7xl mx-auto px-4 py-8"
+              className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8"
             >
               <FeeManagement onBack={() => handleNavigateTab('admin-dashboard')} />
             </motion.div>
@@ -539,7 +539,7 @@ const MainContent: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="max-w-7xl mx-auto px-4 py-8"
+              className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8"
             >
               <TeacherDashboard />
             </motion.div>
@@ -553,7 +553,7 @@ const MainContent: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="max-w-7xl mx-auto px-4 py-8"
+              className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8"
             >
               <StudentDashboard />
             </motion.div>

@@ -209,23 +209,23 @@ export const StudentDashboard: React.FC = () => {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.24 }}
-      className="space-y-6 max-w-7xl mx-auto px-4 pb-12 text-slate-900"
+      className="space-y-6 pb-10 text-slate-900"
     >
       {/* Student Welcome Header Card */}
-      <div className="bg-[#0B2E22] text-white rounded-2xl p-6 shadow-lg border border-[#174A38] relative overflow-hidden">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
+      <div className="bg-[#0B2E22] text-white rounded-2xl p-4 sm:p-6 shadow-lg border border-[#174A38] relative overflow-hidden">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
+          <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
             <img
               src={student.photoUrl || "https://images.unsplash.com/photo-1544717305-2782549b5136?w=400&auto=format&fit=crop&q=80"}
               alt={student.name}
-              className="w-20 h-20 rounded-2xl object-cover border-2 border-[rgba(212,175,55,0.65)] shadow-md bg-[#072B1B]"
+              className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-[rgba(212,175,55,0.65)] shadow-md bg-[#072B1B] shrink-0"
               referrerPolicy="no-referrer"
             />
-            <div className="space-y-1">
-              <span className="px-2.5 py-0.5 bg-[rgba(212,175,55,0.20)] text-[#F4E19C] font-mono text-[10px] uppercase font-bold tracking-wider rounded-md border border-[rgba(212,175,55,0.35)]">
+            <div className="space-y-1 min-w-0">
+              <span className="inline-block px-2.5 py-0.5 bg-[rgba(212,175,55,0.20)] text-[#F4E19C] font-mono text-[10px] uppercase font-bold tracking-wider rounded-md border border-[rgba(212,175,55,0.35)]">
                 {student.studentId}
               </span>
-              <h1 className="font-display text-xl md:text-2xl font-extrabold tracking-tight text-white">{student.name}</h1>
+              <h1 className="font-display text-lg sm:text-xl md:text-2xl font-extrabold tracking-tight text-white truncate">{student.name}</h1>
               <p className="text-xs text-emerald-100 font-normal">
                 Class <span className="font-bold text-white">{student.classSection}</span> • Roll No: <span className="font-bold text-white font-mono">{student.rollNumber}</span> • Session: <span className="text-white font-medium">{student.academicSession}</span>
               </p>
@@ -518,8 +518,49 @@ export const StudentDashboard: React.FC = () => {
             </div>
           ) : (
             <div className="space-y-6">
+              {/* Mobile cards for results */}
+              <div className="md:hidden space-y-2.5">
+                {filteredResults.flatMap((res) =>
+                  res.scores.map((score, sIdx) => {
+                    const percent = Math.round((score.obtainedMarks / score.totalMarks) * 100);
+                    const isPassed = percent >= 50;
+                    return (
+                      <div key={`m-${res.id}-${score.subjectName}-${sIdx}`} className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-bold text-sm text-slate-900 truncate">{score.subjectName}</div>
+                            <div className="text-[11px] text-slate-500">{res.examName}</div>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold border ${getGradeColor(score.grade)}`}>
+                              {score.grade}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded text-[9px] font-bold border ${
+                              isPassed
+                                ? 'bg-emerald-50 text-[#0A5C36] border-emerald-200'
+                                : 'bg-rose-50 text-rose-700 border-rose-200'
+                            }`}>
+                              {isPassed ? 'PASS' : 'FAIL'}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between text-xs pt-1">
+                          <span className="font-mono font-bold text-[#0A5C36]">
+                            {score.obtainedMarks} <span className="text-slate-500 font-normal">/ {score.totalMarks}</span>
+                          </span>
+                          <span className="font-mono font-bold text-slate-700">{percent}%</span>
+                        </div>
+                        <div className="w-full bg-white h-1.5 rounded-full overflow-hidden border border-slate-200">
+                          <div className="h-full rounded-full bg-[#0A5C36]" style={{ width: `${percent}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
               {/* Desktop view for results */}
-              <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-200">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead className="bg-[#0A5C36] text-white uppercase text-[10px] tracking-wider font-bold border-b border-[#074227]">
                     <tr>
@@ -992,14 +1033,14 @@ export const StudentDashboard: React.FC = () => {
       {/* Printable Fee Challan / Payment Receipt Modal */}
       <AnimatePresence>
         {printableFeeDoc && (
-          <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto print-modal-host">
+          <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto print-modal-host">
             <motion.div
               id="printable-fee-document"
               initial={{ opacity: 0, scale: 0.97, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97, y: 10 }}
               transition={{ duration: 0.18 }}
-              className="bg-white border border-slate-200 text-slate-900 rounded-2xl w-full max-w-6xl p-4 sm:p-6 space-y-4 shadow-2xl my-8"
+              className="bg-white border border-slate-200 text-slate-900 rounded-2xl w-full max-w-6xl p-3.5 sm:p-6 space-y-4 shadow-2xl my-auto"
             >
               <div className="flex justify-between items-center border-b border-slate-200 pb-3 no-print">
                 <h3 className="font-display font-bold text-base text-slate-900">

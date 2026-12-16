@@ -640,18 +640,18 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
       </AnimatePresence>
 
       {/* KPI Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25 }}
-          className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-1.5"
+          className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5 shadow-xs space-y-1.5"
         >
-          <div className="flex justify-between items-center text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="flex justify-between items-center text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">
             <span>Total Billed</span>
-            <FileSpreadsheet className="w-4 h-4 text-[#0A5C36]" />
+            <FileSpreadsheet className="w-4 h-4 text-[#0A5C36] shrink-0" />
           </div>
-          <div className="text-2xl font-black text-slate-900 font-mono tabular-nums">
+          <div className="text-lg sm:text-2xl font-black text-slate-900 font-mono tabular-nums">
             {formatPKR(kpi.totalBilled)}
           </div>
           <p className="text-[11px] text-slate-500 font-medium tabular-nums">
@@ -663,13 +663,13 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, delay: 0.04 }}
-          className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-1.5"
+          className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5 shadow-xs space-y-1.5"
         >
-          <div className="flex justify-between items-center text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="flex justify-between items-center text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">
             <span>Collected Revenue</span>
-            <Banknote className="w-4 h-4 text-[#0A5C36]" />
+            <Banknote className="w-4 h-4 text-[#0A5C36] shrink-0" />
           </div>
-          <div className="text-2xl font-black text-[#0A5C36] font-mono tabular-nums">
+          <div className="text-lg sm:text-2xl font-black text-[#0A5C36] font-mono tabular-nums">
             {formatPKR(kpi.totalCollected)}
           </div>
           <p className="text-[11px] text-emerald-700 font-semibold tabular-nums">
@@ -681,13 +681,13 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, delay: 0.08 }}
-          className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-1.5"
+          className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5 shadow-xs space-y-1.5"
         >
-          <div className="flex justify-between items-center text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="flex justify-between items-center text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">
             <span>Pending Receivable</span>
-            <Wallet className="w-4 h-4 text-amber-600" />
+            <Wallet className="w-4 h-4 text-amber-600 shrink-0" />
           </div>
-          <div className="text-2xl font-black text-amber-700 font-mono tabular-nums">
+          <div className="text-lg sm:text-2xl font-black text-amber-700 font-mono tabular-nums">
             {formatPKR(kpi.totalPending)}
           </div>
           <p className="text-[11px] text-slate-600 font-medium tabular-nums">
@@ -699,13 +699,13 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, delay: 0.12 }}
-          className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-2"
+          className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5 shadow-xs space-y-2"
         >
-          <div className="flex justify-between items-center text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="flex justify-between items-center text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">
             <span>Collection Rate</span>
-            <CheckCircle2 className="w-4 h-4 text-[#0A5C36]" />
+            <CheckCircle2 className="w-4 h-4 text-[#0A5C36] shrink-0" />
           </div>
-          <div className="text-2xl font-black text-slate-900 font-mono tabular-nums">
+          <div className="text-lg sm:text-2xl font-black text-slate-900 font-mono tabular-nums">
             {kpi.collectionRate}%
           </div>
           <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden border border-slate-200">
@@ -1576,13 +1576,13 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
       {/* MODAL 1: GENERATE FEE CHALLANS */}
       <AnimatePresence>
         {isGenerateOpen && (
-          <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
               transition={{ duration: 0.18 }}
-              className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-2xl w-full p-5 sm:p-6 space-y-4 shadow-2xl my-8"
+              className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-2xl w-full p-4 sm:p-6 space-y-4 shadow-2xl my-auto"
             >
               <div className="flex justify-between items-center border-b border-slate-200 pb-3">
                 <div>
@@ -1980,13 +1980,13 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
       {/* MODAL 2: COLLECT PAYMENT */}
       <AnimatePresence>
         {collectingChallan && (
-          <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
               transition={{ duration: 0.18 }}
-              className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl my-8"
+              className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-md w-full p-4 sm:p-6 space-y-4 shadow-2xl my-auto"
             >
               <div className="flex justify-between items-start border-b border-slate-200 pb-3">
                 <div>
@@ -2165,13 +2165,13 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
       {/* MODAL 3: EDIT / WAIVE CHALLAN */}
       <AnimatePresence>
         {editingChallan && (
-          <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
               transition={{ duration: 0.18 }}
-              className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl"
+              className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-md w-full p-4 sm:p-6 space-y-4 shadow-2xl my-auto"
             >
               <div className="flex justify-between items-start border-b border-slate-200 pb-3">
                 <div>
@@ -2273,12 +2273,12 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
       {/* MODAL 4: CONFIRM DELETE CHALLAN */}
       <AnimatePresence>
         {deletingChallan && (
-          <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
             <motion.div
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
-              className="bg-white border border-rose-200 text-slate-900 rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl"
+              className="my-auto bg-white border border-rose-200 text-slate-900 rounded-2xl max-w-sm w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl"
             >
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
@@ -2317,14 +2317,14 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
       {/* MODAL 5: PRINTABLE FEE CHALLAN / PAYMENT RECEIPT */}
       <AnimatePresence>
         {printableDoc && (
-          <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto print-modal-host">
+          <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto print-modal-host">
             <motion.div
               id="printable-fee-document"
               initial={{ opacity: 0, scale: 0.97, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97, y: 10 }}
               transition={{ duration: 0.18 }}
-              className="bg-white border border-slate-200 text-slate-900 rounded-2xl w-full max-w-6xl p-4 sm:p-6 space-y-4 shadow-2xl my-8"
+              className="bg-white border border-slate-200 text-slate-900 rounded-2xl w-full max-w-6xl p-3.5 sm:p-6 space-y-4 shadow-2xl my-auto"
             >
               {/* Modal Close Header */}
               <div className="flex justify-between items-center border-b border-slate-200 pb-3 no-print">
@@ -2407,13 +2407,13 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({ onBack }) => {
       {/* MODAL 6: CLEAR PREVIOUS FEE HISTORY */}
       <AnimatePresence>
         {isClearHistoryOpen && (
-          <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.16 }}
-              className="bg-white border border-rose-200 text-slate-900 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl"
+              className="bg-white border border-rose-200 text-slate-900 rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl my-auto"
             >
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">

@@ -122,15 +122,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2 w-full xl:w-auto">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full xl:w-auto">
           <button
             type="button"
             onClick={() => onNavigateTab('admin-admissions')}
-            className="min-h-[40px] px-4 py-2 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-bold text-xs rounded-lg shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-3 sm:px-4 py-2 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-bold text-xs rounded-lg shadow-sm transition-all flex items-center justify-center sm:justify-start gap-1.5 cursor-pointer"
           >
-            <ClipboardPlus className="w-4 h-4 stroke-[2.5]" /> Admissions
+            <ClipboardPlus className="w-4 h-4 stroke-[2.5] shrink-0" /> <span className="truncate">Admissions</span>
             {pendingApplicationsCount > 0 && (
-              <span className="ml-1 px-1.5 py-0.5 bg-[#072B1B] text-[#D4AF37] rounded font-mono text-[10px] tabular-nums">
+              <span className="ml-0.5 px-1.5 py-0.5 bg-[#072B1B] text-[#D4AF37] rounded font-mono text-[10px] tabular-nums shrink-0">
                 {pendingApplicationsCount}
               </span>
             )}
@@ -139,51 +139,51 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           <button
             type="button"
             onClick={() => onNavigateTab('admin-teacher-attendance')}
-            className="min-h-[40px] px-4 py-2 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] text-white border border-[rgba(255,255,255,0.22)] font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-3 sm:px-4 py-2 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] text-white border border-[rgba(255,255,255,0.22)] font-bold text-xs rounded-lg transition-all flex items-center justify-center sm:justify-start gap-1.5 cursor-pointer"
           >
-            <ClipboardCheck className="w-4 h-4 text-[#D4AF37]" /> Teachers Attendance
+            <ClipboardCheck className="w-4 h-4 text-[#D4AF37] shrink-0" /> <span className="truncate">Teachers Attendance</span>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigateTab('admin-teacher-arrangements')}
-            className="min-h-[40px] px-4 py-2 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] text-white border border-[rgba(255,255,255,0.22)] font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-3 sm:px-4 py-2 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] text-white border border-[rgba(255,255,255,0.22)] font-bold text-xs rounded-lg transition-all flex items-center justify-center sm:justify-start gap-1.5 cursor-pointer"
           >
-            <ArrowRightLeft className="w-4 h-4 text-[#D4AF37]" /> Arrangements
+            <ArrowRightLeft className="w-4 h-4 text-[#D4AF37] shrink-0" /> <span className="truncate">Arrangements</span>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigateTab('admin-students')}
-            className="min-h-[40px] px-4 py-2 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] text-white border border-[rgba(255,255,255,0.22)] font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-3 sm:px-4 py-2 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] text-white border border-[rgba(255,255,255,0.22)] font-bold text-xs rounded-lg transition-all flex items-center justify-center sm:justify-start gap-1.5 cursor-pointer"
           >
-            <Plus className="w-4 h-4 text-[#D4AF37] stroke-[2.5]" /> Students
+            <Plus className="w-4 h-4 text-[#D4AF37] stroke-[2.5] shrink-0" /> <span className="truncate">Students</span>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigateTab('admin-teachers')}
-            className="min-h-[40px] px-4 py-2 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] text-white border border-[rgba(255,255,255,0.22)] font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-3 sm:px-4 py-2 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] text-white border border-[rgba(255,255,255,0.22)] font-bold text-xs rounded-lg transition-all flex items-center justify-center sm:justify-start gap-1.5 cursor-pointer"
           >
-            <UserCheck className="w-4 h-4 text-[#D4AF37]" /> Faculty
+            <UserCheck className="w-4 h-4 text-[#D4AF37] shrink-0" /> <span className="truncate">Faculty</span>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigateTab('admin-timetables')}
-            className="min-h-[40px] px-4 py-2 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] text-white border border-[rgba(255,255,255,0.22)] font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-3 sm:px-4 py-2 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] text-white border border-[rgba(255,255,255,0.22)] font-bold text-xs rounded-lg transition-all flex items-center justify-center sm:justify-start gap-1.5 cursor-pointer"
           >
-            <Calendar className="w-4 h-4 text-[#D4AF37]" /> Timetables
+            <Calendar className="w-4 h-4 text-[#D4AF37] shrink-0" /> <span className="truncate">Timetables</span>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigateTab('admin-fees')}
-            className="min-h-[40px] px-4 py-2 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] active:scale-[0.98] text-white border border-[rgba(255,255,255,0.22)] font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-3 sm:px-4 py-2 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] active:scale-[0.98] text-white border border-[rgba(255,255,255,0.22)] font-bold text-xs rounded-lg transition-all flex items-center justify-center sm:justify-start gap-1.5 cursor-pointer"
           >
-            <Wallet className="w-4 h-4 text-[#D4AF37]" /> Fees
+            <Wallet className="w-4 h-4 text-[#D4AF37] shrink-0" /> <span className="truncate">Fees</span>
             {pendingFeeChallansCount > 0 && (
-              <span className="ml-1 px-1.5 py-0.5 bg-[#D4AF37] text-[#072B1B] rounded font-mono text-[10px] font-extrabold tabular-nums">
+              <span className="ml-0.5 px-1.5 py-0.5 bg-[#D4AF37] text-[#072B1B] rounded font-mono text-[10px] font-extrabold tabular-nums shrink-0">
                 {pendingFeeChallansCount}
               </span>
             )}
@@ -192,32 +192,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           <button
             type="button"
             onClick={() => onNavigateTab('admin-users')}
-            className="min-h-[40px] px-4 py-2 bg-[#0A5C36] hover:bg-[#0D7243] active:scale-[0.98] text-white border border-[rgba(212,175,55,0.45)] font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-3 sm:px-4 py-2 bg-[#0A5C36] hover:bg-[#0D7243] active:scale-[0.98] text-white border border-[rgba(212,175,55,0.45)] font-bold text-xs rounded-lg transition-all flex items-center justify-center sm:justify-start gap-1.5 cursor-pointer"
           >
-            <Shield className="w-4 h-4 text-[#D4AF37]" /> User Access
+            <Shield className="w-4 h-4 text-[#D4AF37] shrink-0" /> <span className="truncate">User Access</span>
           </button>
         </div>
       </div>
 
       {/* Overview Statistics Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 p-5 rounded-xl shadow-xs space-y-2">
-          <div className="flex justify-between items-center text-slate-500 text-xs font-bold uppercase">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-white border border-slate-200 p-3.5 sm:p-5 rounded-xl shadow-xs space-y-1.5 sm:space-y-2">
+          <div className="flex justify-between items-center text-slate-500 text-[10px] sm:text-xs font-bold uppercase gap-1">
             <span>Total Enrolled</span>
-            <Users className="w-5 h-5 text-[#0A5C36]" />
+            <Users className="w-4 h-4 sm:w-5 sm:h-5 text-[#0A5C36] shrink-0" />
           </div>
-          <div className="text-3xl font-black text-slate-900 font-mono tabular-nums">{totalStudents}</div>
+          <div className="text-2xl sm:text-3xl font-black text-slate-900 font-mono tabular-nums">{totalStudents}</div>
           <p className="text-[11px] text-[#0A5C36] font-semibold">
             {activeStudents} Active • {pendingApplicationsCount} Pending Applications
           </p>
         </div>
 
-        <div className="bg-white border border-slate-200 p-5 rounded-xl shadow-xs space-y-2">
-          <div className="flex justify-between items-center text-slate-500 text-xs font-bold uppercase">
+        <div className="bg-white border border-slate-200 p-3.5 sm:p-5 rounded-xl shadow-xs space-y-1.5 sm:space-y-2">
+          <div className="flex justify-between items-center text-slate-500 text-[10px] sm:text-xs font-bold uppercase gap-1">
             <span>Faculty Today</span>
-            <UserCheck className="w-5 h-5 text-[#0A5C36]" />
+            <UserCheck className="w-4 h-4 sm:w-5 sm:h-5 text-[#0A5C36] shrink-0" />
           </div>
-          <div className="text-3xl font-black text-slate-900 font-mono tabular-nums">
+          <div className="text-2xl sm:text-3xl font-black text-slate-900 font-mono tabular-nums">
             {presentTeachersToday}
             <span className="text-sm font-sans font-semibold text-slate-400"> / {totalTeachers}</span>
           </div>
@@ -228,23 +228,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           </p>
         </div>
 
-        <div className="bg-white border border-slate-200 p-5 rounded-xl shadow-xs space-y-2">
-          <div className="flex justify-between items-center text-slate-500 text-xs font-bold uppercase">
+        <div className="bg-white border border-slate-200 p-3.5 sm:p-5 rounded-xl shadow-xs space-y-1.5 sm:space-y-2">
+          <div className="flex justify-between items-center text-slate-500 text-[10px] sm:text-xs font-bold uppercase gap-1">
             <span>Class Sections</span>
-            <School className="w-5 h-5 text-[#0A5C36]" />
+            <School className="w-4 h-4 sm:w-5 sm:h-5 text-[#0A5C36] shrink-0" />
           </div>
-          <div className="text-3xl font-black text-slate-900 font-mono tabular-nums">{classes.length || 11}</div>
+          <div className="text-2xl sm:text-3xl font-black text-slate-900 font-mono tabular-nums">{classes.length || 11}</div>
           <p className="text-[11px] text-[#0A5C36] font-semibold">
             Independent Dashboard for 6A to 10B (incl. 9C)
           </p>
         </div>
 
-        <div className="bg-white border border-slate-200 p-5 rounded-xl shadow-xs space-y-2">
-          <div className="flex justify-between items-center text-slate-500 text-xs font-bold uppercase">
+        <div className="bg-white border border-slate-200 p-3.5 sm:p-5 rounded-xl shadow-xs space-y-1.5 sm:space-y-2">
+          <div className="flex justify-between items-center text-slate-500 text-[10px] sm:text-xs font-bold uppercase gap-1">
             <span>Active Subjects</span>
-            <BookOpen className="w-5 h-5 text-[#0A5C36]" />
+            <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 text-[#0A5C36] shrink-0" />
           </div>
-          <div className="text-3xl font-black text-slate-900 font-mono tabular-nums">8</div>
+          <div className="text-2xl sm:text-3xl font-black text-slate-900 font-mono tabular-nums">8</div>
           <p className="text-[11px] text-slate-600 font-medium">
             FBISE Federal Board Syllabus
           </p>
@@ -252,7 +252,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
       </div>
 
       {/* 11 CLASS SECTIONS UNIQUE DASHBOARDS GRID */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-6">
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs space-y-5 sm:space-y-6">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-200 pb-4">
           <div>
             <h2 className="font-display text-lg font-extrabold text-slate-900">
@@ -267,7 +267,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4">
           {classes.map((cls) => {
             const sectionStudents = students.filter((s) => s.classSection === cls.id);
             return (
@@ -299,7 +299,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
       </div>
 
       {/* Admin Management Quick Navigation Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
         <div
           onClick={() => onNavigateTab('admin-admissions')}
           className="bg-white border border-slate-200 p-6 rounded-2xl hover:border-[#0A5C36] transition-all cursor-pointer group shadow-xs hover:shadow-md space-y-3"
@@ -556,8 +556,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
       </div>
 
       {confirmWipeOpen && (
-        <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-rose-200 text-slate-900 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="my-auto bg-white border border-rose-200 text-slate-900 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-5 shadow-2xl">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">
                 <ShieldAlert className="w-5 h-5" />

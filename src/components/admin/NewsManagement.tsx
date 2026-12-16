@@ -111,9 +111,9 @@ export const NewsManagement: React.FC<NewsManagementProps> = ({ onBack }) => {
         </button>
       )}
 
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-[#0B2E22] text-white p-6 rounded-2xl border border-[#174A38] shadow-md">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-[#0B2E22] text-white p-4 sm:p-6 rounded-2xl border border-[#174A38] shadow-md">
         <div>
-          <h1 className="font-display text-2xl font-extrabold text-white tracking-tight">News &amp; Announcements Management</h1>
+          <h1 className="font-display text-xl sm:text-2xl font-extrabold text-white tracking-tight">News &amp; Announcements Management</h1>
           <p className="text-xs text-emerald-100 mt-0.5">
             Publish school events, FBISE examination date sheets, and official notices to the public portal.
           </p>
@@ -125,7 +125,7 @@ export const NewsManagement: React.FC<NewsManagementProps> = ({ onBack }) => {
               setActionError(null);
               setIsModalOpen(true);
             }}
-            className="px-4 py-2.5 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-bold text-xs rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="w-full sm:w-auto min-h-[42px] px-4 py-2.5 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-bold text-xs rounded-lg shadow-sm flex items-center justify-center gap-1.5 cursor-pointer transition-colors shrink-0"
           >
             <Plus className="w-4 h-4" /> Publish Announcement
           </button>
@@ -138,7 +138,7 @@ export const NewsManagement: React.FC<NewsManagementProps> = ({ onBack }) => {
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
         {news.map((item) => (
           <div key={item.id} className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3 flex flex-col justify-between overflow-hidden">
             <div className="space-y-2">
@@ -187,8 +187,8 @@ export const NewsManagement: React.FC<NewsManagementProps> = ({ onBack }) => {
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-[rgba(15,23,42,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl overflow-y-auto max-h-[90vh]">
+        <div className="fixed inset-0 z-50 bg-[rgba(15,23,42,0.62)] backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="my-auto bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl overflow-y-auto max-h-[90vh]">
             <div className="flex justify-between items-center border-b border-slate-100 pb-3">
               <h3 className="font-bold text-slate-900 text-base">New School Announcement</h3>
               <button onClick={() => setIsModalOpen(false)} className="text-slate-400 cursor-pointer">
@@ -329,8 +329,8 @@ export const NewsManagement: React.FC<NewsManagementProps> = ({ onBack }) => {
       )}
 
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 bg-[rgba(15,23,42,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-rose-200 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-[rgba(15,23,42,0.62)] backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="my-auto bg-white border border-rose-200 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-5 shadow-2xl">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">
                 <ShieldAlert className="w-5 h-5" />

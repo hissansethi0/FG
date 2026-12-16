@@ -87,7 +87,7 @@ export const SectionDashboard: React.FC<SectionDashboardProps> = ({ sectionId, o
   return (
     <div className="space-y-8 text-slate-900">
       {/* Section Header */}
-      <div className="bg-[#0B2E22] text-white rounded-2xl p-6 sm:p-8 shadow-lg border border-[#174A38] space-y-5">
+      <div className="bg-[#0B2E22] text-white rounded-2xl p-4 sm:p-8 shadow-lg border border-[#174A38] space-y-5">
         <div className="flex justify-between items-center">
           <button
             type="button"
@@ -193,34 +193,34 @@ export const SectionDashboard: React.FC<SectionDashboardProps> = ({ sectionId, o
       </div>
 
       {/* Section Quick Metrics Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 p-5 rounded-xl shadow-xs">
-          <div className="text-xs font-bold text-slate-500 uppercase">Enrolled Students</div>
-          <div className="text-3xl font-black text-slate-900 mt-1 font-mono">{students.length}</div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-white border border-slate-200 p-3.5 sm:p-5 rounded-xl shadow-xs">
+          <div className="text-[11px] sm:text-xs font-bold text-slate-500 uppercase">Enrolled Students</div>
+          <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-1 font-mono">{students.length}</div>
           <div className="text-[11px] text-[#0A5C36] font-medium">Unique Student IDs</div>
         </div>
 
-        <div className="bg-white border border-slate-200 p-5 rounded-xl shadow-xs">
-          <div className="text-xs font-bold text-slate-500 uppercase">Subjects Taught</div>
-          <div className="text-3xl font-black text-slate-900 mt-1 font-mono">{sectionInfo.subjects.length}</div>
+        <div className="bg-white border border-slate-200 p-3.5 sm:p-5 rounded-xl shadow-xs">
+          <div className="text-[11px] sm:text-xs font-bold text-slate-500 uppercase">Subjects Taught</div>
+          <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-1 font-mono">{sectionInfo.subjects.length}</div>
           <div className="text-[11px] text-slate-600 truncate">{sectionInfo.subjects.slice(0, 3).join(', ')}...</div>
         </div>
 
-        <div className="bg-white border border-slate-200 p-5 rounded-xl shadow-xs">
-          <div className="text-xs font-bold text-slate-500 uppercase">Class Results</div>
-          <div className="text-3xl font-black text-slate-900 mt-1 font-mono">{results.length}</div>
+        <div className="bg-white border border-slate-200 p-3.5 sm:p-5 rounded-xl shadow-xs">
+          <div className="text-[11px] sm:text-xs font-bold text-slate-500 uppercase">Class Results</div>
+          <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-1 font-mono">{results.length}</div>
           <div className="text-[11px] text-[#0A5C36] font-medium">Exam Records On File</div>
         </div>
 
-        <div className="bg-white border border-slate-200 p-5 rounded-xl shadow-xs">
-          <div className="text-xs font-bold text-slate-500 uppercase">Teacher Remarks</div>
-          <div className="text-3xl font-black text-slate-900 mt-1 font-mono">{remarks.length}</div>
+        <div className="bg-white border border-slate-200 p-3.5 sm:p-5 rounded-xl shadow-xs">
+          <div className="text-[11px] sm:text-xs font-bold text-slate-500 uppercase">Teacher Remarks</div>
+          <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-1 font-mono">{remarks.length}</div>
           <div className="text-[11px] text-[#0A5C36] font-medium">Logged Progress Notes</div>
         </div>
       </div>
 
       {/* Section Roster */}
-      <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs space-y-4">
+      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-xs space-y-4">
         <div className="flex justify-between items-center border-b border-slate-200 pb-3">
           <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
             <Users className="w-4 h-4 text-[#0A5C36]" />
@@ -228,7 +228,7 @@ export const SectionDashboard: React.FC<SectionDashboardProps> = ({ sectionId, o
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
           {students.map((st) => (
             <div key={st.id} className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-center gap-3">
               {st.photoUrl ? (
@@ -252,37 +252,55 @@ export const SectionDashboard: React.FC<SectionDashboardProps> = ({ sectionId, o
       </div>
 
       {/* Section Timetable Schedule */}
-      <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs space-y-4">
+      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-xs space-y-4">
         <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
           <Calendar className="w-4 h-4 text-[#0A5C36]" />
           Weekly Class Schedule for Section {sectionId}
         </h2>
 
         {timetable.length > 0 ? (
-          <div className="overflow-x-auto border border-slate-200 rounded-xl">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#0A5C36] text-white uppercase text-[10px] tracking-wider">
-                <tr>
-                  <th className="p-3">Day</th>
-                  <th className="p-3">Time</th>
-                  <th className="p-3">Subject</th>
-                  <th className="p-3">Assigned Teacher</th>
-                  <th className="p-3">Room</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200">
-                {timetable.map((tt) => (
-                  <tr key={tt.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="p-3 font-bold text-slate-900">{tt.day}</td>
-                    <td className="p-3 font-mono text-slate-600">{tt.startTime} - {tt.endTime}</td>
-                    <td className="p-3 font-bold text-[#0A5C36]">{tt.subject}</td>
-                    <td className="p-3 text-slate-800">{tt.teacherName}</td>
-                    <td className="p-3 font-mono text-slate-500">{tt.room}</td>
+          <>
+            <div className="md:hidden space-y-2.5">
+              {timetable.map((tt) => (
+                <div key={tt.id} className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-slate-900">{tt.day}</span>
+                    <span className="font-mono text-[11px] text-slate-600">{tt.startTime} - {tt.endTime}</span>
+                  </div>
+                  <div className="font-bold text-[#0A5C36]">{tt.subject}</div>
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
+                    <span>{tt.teacherName}</span>
+                    <span className="font-mono text-slate-500">{tt.room}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto border border-slate-200 rounded-xl">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#0A5C36] text-white uppercase text-[10px] tracking-wider">
+                  <tr>
+                    <th className="p-3">Day</th>
+                    <th className="p-3">Time</th>
+                    <th className="p-3">Subject</th>
+                    <th className="p-3">Assigned Teacher</th>
+                    <th className="p-3">Room</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {timetable.map((tt) => (
+                    <tr key={tt.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="p-3 font-bold text-slate-900">{tt.day}</td>
+                      <td className="p-3 font-mono text-slate-600">{tt.startTime} - {tt.endTime}</td>
+                      <td className="p-3 font-bold text-[#0A5C36]">{tt.subject}</td>
+                      <td className="p-3 text-slate-800">{tt.teacherName}</td>
+                      <td className="p-3 font-mono text-slate-500">{tt.room}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         ) : (
           <div className="text-xs text-slate-500 italic bg-slate-50 p-4 rounded-xl text-center border border-slate-200 font-normal">
             No specific timetable matrix configured for Section {sectionId} yet.

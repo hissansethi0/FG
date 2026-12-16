@@ -97,9 +97,9 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
         </button>
       )}
 
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-xs">
         <div>
-          <h1 className="font-display text-2xl font-extrabold text-slate-900 tracking-tight">Class Timetable Scheduler</h1>
+          <h1 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Class Timetable Scheduler</h1>
           <p className="text-xs text-slate-600 mt-0.5 font-normal">
             Create and manage period schedules for all {ALL_CLASS_SECTIONS.length} class sections (6-A to 10-B).
           </p>
@@ -109,7 +109,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
           <button
             type="button"
             onClick={() => setIsModalOpen(true)}
-            className="px-4 py-2.5 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold text-xs rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="w-full sm:w-auto min-h-[42px] px-4 py-2.5 bg-[#0A5C36] hover:bg-[#074227] text-white font-bold text-xs rounded-lg shadow-sm flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" /> Add Period Slot
           </button>
@@ -117,12 +117,12 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
       </div>
 
       {/* Class Section Selector */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex items-center gap-3">
+      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
         <span className="text-xs font-bold text-slate-700 uppercase">Select Class Section:</span>
         <select
           value={selectedClassSection}
           onChange={(e) => setSelectedClassSection(e.target.value)}
-          className="px-3 py-2 bg-slate-50 border border-slate-300 text-slate-900 rounded-lg text-xs font-bold focus:outline-none focus:border-[#0A5C36]"
+          className="w-full sm:w-auto min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-300 text-slate-900 rounded-lg text-xs font-bold focus:outline-none focus:border-[#0A5C36]"
         >
           {ALL_CLASS_SECTIONS.map((cls) => (
             <option key={cls.id} value={cls.id}>Class Section {cls.id}</option>
@@ -132,12 +132,35 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
 
       {/* Timetable Matrix Table */}
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
-        <div className="p-4 bg-slate-50 text-slate-900 font-bold text-sm flex justify-between items-center border-b border-slate-200">
+        <div className="p-4 bg-slate-50 text-slate-900 font-bold text-sm flex flex-wrap justify-between items-center gap-2 border-b border-slate-200">
           <span>Schedule Matrix for Class {selectedClassSection}</span>
           <span className="text-xs font-mono text-[#0A5C36]">{filteredTimetable.length} Periods Scheduled</span>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Cards */}
+        <div className="md:hidden divide-y divide-slate-200">
+          {filteredTimetable.length > 0 ? (
+            filteredTimetable.map((tt) => (
+              <div key={tt.id} className="p-4 space-y-1.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-slate-900">{tt.day}</span>
+                  <span className="font-mono text-[11px] text-slate-600 bg-slate-100 px-2 py-0.5 rounded">{tt.startTime} - {tt.endTime}</span>
+                </div>
+                <div className="font-bold text-[#0A5C36] text-sm">{tt.subject}</div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 pt-0.5">
+                  <span className="font-medium text-slate-800">{tt.teacherName}</span>
+                  <span className="font-mono text-slate-500">{tt.room}</span>
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="p-6 text-center text-xs text-slate-500 italic">
+              No timetable schedule entries created for Section {selectedClassSection} yet.
+            </div>
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#0A5C36] text-white uppercase text-[10px] tracking-wider">
               <tr>
@@ -173,8 +196,8 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({ onBack
 
       {/* Add Slot Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.62)] backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="my-auto bg-white border border-slate-200 text-slate-900 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl">
             <div className="flex justify-between items-center border-b border-slate-200 pb-3">
               <h3 className="font-display font-bold text-slate-900 text-base">Schedule Period Slot</h3>
               <button type="button" onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-700 cursor-pointer transition-colors">

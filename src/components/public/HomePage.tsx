@@ -65,9 +65,9 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
   };
 
   return (
-    <div className="space-y-16 sm:space-y-20 pb-20 bg-[#F6F8F7]">
+    <div className="space-y-12 sm:space-y-16 lg:space-y-20 pb-16 sm:pb-20 bg-[#F6F8F7]">
       {/* Hero Banner with Overlapping Portal Edge */}
-      <section className="relative bg-[#0A5C36] text-white overflow-hidden pt-14 pb-32 sm:pt-20 sm:pb-36 lg:min-h-[540px] flex items-center">
+      <section className="relative bg-[#0A5C36] text-white overflow-hidden pt-16 pb-28 sm:pt-20 sm:pb-32 lg:pt-24 lg:pb-36 min-h-[460px] sm:min-h-[540px] flex items-center">
         {/* Campus Photograph Background */}
         <img
           src={campusHeroImg}
@@ -83,7 +83,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
           }}
         />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full relative z-10">
+        <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 w-full relative z-10">
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
@@ -92,7 +92,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
           >
             <div className="w-14 h-1 bg-[#D4AF37] rounded-full" />
 
-            <h1 className="font-display text-3xl sm:text-5xl lg:text-[50px] font-extrabold tracking-tight leading-[1.12] text-white drop-shadow-sm">
+            <h1 className="font-display text-3xl sm:text-4xl lg:text-[50px] font-extrabold tracking-tight leading-[1.15] text-white drop-shadow-sm">
               Nurturing Leaders of Tomorrow, Rooted in Excellence
             </h1>
 
@@ -105,7 +105,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                 whileTap={{ scale: 0.97 }}
                 type="button"
                 onClick={() => scrollToSection('academics-section')}
-                className="px-6 py-3 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-bold text-sm rounded-lg shadow-lg  transition-all cursor-pointer inline-flex items-center gap-2"
+                className="min-h-[44px] px-6 py-3 bg-[#D4AF37] hover:bg-[#C29B27] text-[#072B1B] font-bold text-sm rounded-lg shadow-lg transition-all cursor-pointer inline-flex items-center gap-2"
               >
                 <span>Explore Academics</span>
               </motion.button>
@@ -114,7 +114,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                 whileTap={{ scale: 0.97 }}
                 type="button"
                 onClick={() => scrollToSection('campus-tour-section')}
-                className="px-6 py-3 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] text-white font-semibold text-sm rounded-lg border border-[rgba(255,255,255,0.82)] backdrop-blur-xs transition-all cursor-pointer"
+                className="min-h-[44px] px-6 py-3 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] text-white font-semibold text-sm rounded-lg border border-[rgba(255,255,255,0.82)] backdrop-blur-xs transition-all cursor-pointer"
               >
                 Campus Tour
               </motion.button>
@@ -126,9 +126,9 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       {/* Role-Based Portals Section — 3 Elevated Overlapping Cards */}
       <section
         id="portals-section"
-        className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-28 sm:-mt-32 relative z-20 scroll-mt-24"
+        className="max-w-6xl 2xl:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-16 sm:-mt-24 lg:-mt-32 relative z-20 scroll-mt-24"
       >
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
           {/* 1. STUDENTS PORTAL (White Card with Emerald Accents) */}
           <motion.div
             initial={{ opacity: 0, y: 16 }}
@@ -219,7 +219,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       </section>
 
       {/* Academics Hub: Instant Result Verification & Digital Library */}
-      <section id="academics-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24">
+      <section id="academics-section" className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 scroll-mt-24">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* Quick Student Result Lookup */}
           <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm flex flex-col justify-between gap-6">
@@ -288,7 +288,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       </section>
 
       {/* 11 Class Sections Showcase */}
-      <section id="sections-showcase" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24">
+      <section id="sections-showcase" className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 scroll-mt-24">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 mb-7">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-widest text-[#0A5C36]">
@@ -304,14 +304,14 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
           <button
             type="button"
             onClick={() => handleEnterPortal('admin')}
-            className="text-xs font-bold text-[#0A5C36] hover:text-[#074227] flex items-center gap-1 bg-white px-4 py-2 rounded-lg border border-slate-200 shadow-xs cursor-pointer transition-colors"
+            className="text-xs font-bold text-[#0A5C36] hover:text-[#074227] flex items-center gap-1 bg-white px-4 py-2.5 min-h-[40px] rounded-lg border border-slate-200 shadow-xs cursor-pointer transition-colors shrink-0"
           >
             <span>Access Section Dashboards</span>
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4">
           {classes.map((sec) => (
             <button
               type="button"
@@ -343,7 +343,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       {/* Admissions & Campus Tour Section */}
       <section
         id="admissions-section"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24"
+        className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 scroll-mt-24"
       >
         <div
           id="campus-tour-section"
@@ -419,8 +419,8 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       </section>
 
       {/* Latest Announcements */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-end mb-7">
+      <section className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-3 mb-7">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-widest text-[#0A5C36]">
               Campus Life &amp; Notice Board
