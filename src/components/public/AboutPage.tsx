@@ -30,11 +30,25 @@ export const AboutPage: React.FC = () => {
       </div>
 
       {campusBanner && (
-        <div className="rounded-2xl overflow-hidden border border-slate-200 shadow-md bg-[#0B2E22]">
+        <div className="rounded-2xl overflow-hidden border border-slate-200 shadow-md bg-[#0B2E22] relative">
+          {(siteMedia.campusTourFit === 'contain' || (!siteMedia.campusTourUrl && siteMedia.heroBannerFit === 'contain')) && (
+            <img
+              src={campusBanner}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full object-cover blur-md scale-105 opacity-45"
+              referrerPolicy="no-referrer"
+            />
+          )}
           <img
             src={campusBanner}
             alt="FG Public High School (Boys) Peshawar Cantt Campus"
-            className="w-full h-56 sm:h-80 object-cover"
+            className={`relative w-full h-56 sm:h-80 ${
+              siteMedia.campusTourFit === 'contain' ||
+              (!siteMedia.campusTourUrl && siteMedia.heroBannerFit === 'contain')
+                ? 'object-contain'
+                : 'object-cover'
+            }`}
             referrerPolicy="no-referrer"
           />
         </div>
@@ -74,7 +88,16 @@ export const AboutPage: React.FC = () => {
 
       <div className="bg-[#0A5C36] text-white rounded-2xl overflow-hidden shadow-lg border border-[#147A4B] grid grid-cols-1 md:grid-cols-12">
         {siteMedia.principalPhotoUrl && (
-          <div className="md:col-span-5 bg-[#072B1B] min-h-[240px] flex items-center justify-center overflow-hidden">
+          <div className="md:col-span-5 bg-[#072B1B] min-h-[240px] flex items-center justify-center overflow-hidden relative">
+            {siteMedia.principalPhotoFit === 'contain' && (
+              <img
+                src={siteMedia.principalPhotoUrl}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover blur-md scale-105 opacity-40"
+                referrerPolicy="no-referrer"
+              />
+            )}
             <img
               src={siteMedia.principalPhotoUrl}
               alt={
@@ -82,7 +105,11 @@ export const AboutPage: React.FC = () => {
                   ? `${siteMedia.principalName} — ${siteMedia.principalTitle || 'Principal'}`
                   : 'Principal Portrait'
               }
-              className="w-full h-full object-cover object-top"
+              className={`relative w-full h-full ${
+                siteMedia.principalPhotoFit === 'contain'
+                  ? 'object-contain'
+                  : 'object-cover object-top'
+              }`}
               referrerPolicy="no-referrer"
             />
           </div>
@@ -126,11 +153,17 @@ export const AboutPage: React.FC = () => {
                 key={photo.id}
                 className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs"
               >
-                <div className="aspect-video bg-slate-100 overflow-hidden">
+                <div
+                  className={`aspect-video overflow-hidden ${
+                    photo.fitMode === 'contain' ? 'bg-[#072B1B]' : 'bg-slate-100'
+                  }`}
+                >
                   <img
                     src={photo.imageUrl}
                     alt={photo.title}
-                    className="w-full h-full object-cover"
+                    className={`w-full h-full ${
+                      photo.fitMode === 'contain' ? 'object-contain' : 'object-cover'
+                    }`}
                     referrerPolicy="no-referrer"
                   />
                 </div>

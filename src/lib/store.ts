@@ -26,6 +26,7 @@ import {
   FeePaymentMethod,
   CampusPhotoCategory,
   CampusPhotoItem,
+  PhotoFitMode,
   SiteMediaSettings,
 } from '../types';
 import {
@@ -330,6 +331,7 @@ class SchoolDataStore {
   private feeChallans: FeeChallan[] = [];
   private feePayments: FeePayment[] = [];
   private siteMedia: SiteMediaSettings = { gallery: [] };
+  private siteMediaLoaded = false;
 
   private listeners: Set<() => void> = new Set();
   private publicUnsubs: Unsubscribe[] = [];
@@ -340,6 +342,8 @@ class SchoolDataStore {
   private feeStructuresBootstrapped = false;
 
   constructor() {
+    this.hydrateSiteMediaCache();
+    this.hydratePublicNewsCache();
     this.setupPublicClassesListener();
     this.setupNewsListener(false);
     this.setupSiteMediaListener();
@@ -401,6 +405,90 @@ class SchoolDataStore {
     return '';
   }
 
+  private hydrateSiteMediaCache(): void {
+    if (typeof window === 'undefined') return;
+    try {
+      const raw = window.localStorage.getItem('fgphs_site_media_v1');
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Partial<SiteMediaSettings> | null;
+      if (!parsed || typeof parsed !== 'object') return;
+      const normalizeFit = (v: unknown): PhotoFitMode | undefined =>
+        v === 'contain' || v === 'cover' ? v : undefined;
+      const gallery = Array.isArray(parsed.gallery)
+        ? parsed.gallery
+            .filter((item) => item && typeof item === 'object')
+            .map((item) => ({
+              id: String(item.id || ''),
+              title: String(item.title || 'Campus Photo'),
+              category: (item.category as CampusPhotoCategory) || 'Campus',
+              imageUrl: this.sanitizeMediaUrl(item.imageUrl),
+              caption: item.caption ? String(item.caption) : undefined,
+              fitMode: normalizeFit(item.fitMode),
+              uploadedAt: String(item.uploadedAt || ''),
+            }))
+            .filter((item) => item.imageUrl.length > 0)
+        : [];
+      this.siteMedia = {
+        logoUrl: this.sanitizeMediaUrl(parsed.logoUrl) || undefined,
+        heroBannerUrl: this.sanitizeMediaUrl(parsed.heroBannerUrl) || undefined,
+        heroBannerFit: normalizeFit(parsed.heroBannerFit),
+        campusTourUrl: this.sanitizeMediaUrl(parsed.campusTourUrl) || undefined,
+        campusTourFit: normalizeFit(parsed.campusTourFit),
+        principalPhotoUrl: this.sanitizeMediaUrl(parsed.principalPhotoUrl) || undefined,
+        principalPhotoFit: normalizeFit(parsed.principalPhotoFit),
+        principalName: parsed.principalName ? String(parsed.principalName) : undefined,
+        principalTitle: parsed.principalTitle ? String(parsed.principalTitle) : undefined,
+        principalMessage: parsed.principalMessage ? String(parsed.principalMessage) : undefined,
+        gallery,
+        updatedAt: parsed.updatedAt ? String(parsed.updatedAt) : undefined,
+        updatedBy: parsed.updatedBy ? String(parsed.updatedBy) : undefined,
+      };
+      this.siteMediaLoaded = true;
+    } catch {
+      // Ignore corrupt cache or blocked storage
+    }
+  }
+
+  private saveSiteMediaCache(media: SiteMediaSettings): void {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem('fgphs_site_media_v1', JSON.stringify(media));
+    } catch {
+      // Quota fallback: cache primary branding slots without gallery
+      try {
+        window.localStorage.setItem(
+          'fgphs_site_media_v1',
+          JSON.stringify({ ...media, gallery: [] })
+        );
+      } catch {
+        // Storage unavailable
+      }
+    }
+  }
+
+  private hydratePublicNewsCache(): void {
+    if (typeof window === 'undefined') return;
+    try {
+      const raw = window.localStorage.getItem('fgphs_public_news_v1');
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        this.news = parsed;
+      }
+    } catch {
+      // Ignore corrupt cache
+    }
+  }
+
+  private savePublicNewsCache(list: Announcement[]): void {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem('fgphs_public_news_v1', JSON.stringify(list.slice(0, 20)));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
   private setupSiteMediaListener(): void {
     const unsubMedia = onValue(
       ref(rtdb, 'siteMedia'),
@@ -408,6 +496,9 @@ class SchoolDataStore {
         if (snapshot.exists()) {
           const val = snapshot.val() as Record<string, unknown>;
           const galleryRaw = val.gallery && typeof val.gallery === 'object' ? val.gallery : {};
+          const normalizeFit = (v: unknown): PhotoFitMode | undefined =>
+            v === 'contain' || v === 'cover' ? v : undefined;
+
           const gallery: CampusPhotoItem[] = mapSnapshotValues<Record<string, unknown>>(galleryRaw)
             .map(([id, raw]) => ({
               id: String(raw.id || id),
@@ -415,6 +506,7 @@ class SchoolDataStore {
               category: (raw.category as CampusPhotoCategory) || 'Campus',
               imageUrl: this.sanitizeMediaUrl(raw.imageUrl),
               caption: raw.caption ? String(raw.caption) : undefined,
+              fitMode: normalizeFit(raw.fitMode),
               uploadedAt: String(raw.uploadedAt || formatDateValue(raw.createdAt)),
             }))
             .filter((item) => item.imageUrl.length > 0)
@@ -423,8 +515,11 @@ class SchoolDataStore {
           this.siteMedia = {
             logoUrl: this.sanitizeMediaUrl(val.logoUrl) || undefined,
             heroBannerUrl: this.sanitizeMediaUrl(val.heroBannerUrl) || undefined,
+            heroBannerFit: normalizeFit(val.heroBannerFit),
             campusTourUrl: this.sanitizeMediaUrl(val.campusTourUrl) || undefined,
+            campusTourFit: normalizeFit(val.campusTourFit),
             principalPhotoUrl: this.sanitizeMediaUrl(val.principalPhotoUrl) || undefined,
+            principalPhotoFit: normalizeFit(val.principalPhotoFit),
             principalName: val.principalName ? String(val.principalName) : undefined,
             principalTitle: val.principalTitle ? String(val.principalTitle) : undefined,
             principalMessage: val.principalMessage ? String(val.principalMessage) : undefined,
@@ -435,10 +530,14 @@ class SchoolDataStore {
         } else {
           this.siteMedia = { gallery: [] };
         }
+        this.siteMediaLoaded = true;
+        this.saveSiteMediaCache(this.siteMedia);
         this.notify();
       },
       (error) => {
         console.warn('Site media listener notice:', error.message);
+        this.siteMediaLoaded = true;
+        this.notify();
       }
     );
     this.publicUnsubs.push(unsubMedia);
@@ -466,6 +565,7 @@ class SchoolDataStore {
             author: String(raw.author || 'School Administration'),
           }));
           this.news = includeDrafts ? allNews : allNews.filter((n) => n.published);
+          this.savePublicNewsCache(allNews.filter((n) => n.published));
         } else if (!includeDrafts) {
           this.news = INITIAL_ANNOUNCEMENTS;
         } else {
@@ -2135,6 +2235,10 @@ class SchoolDataStore {
     return this.siteMedia;
   }
 
+  public isSiteMediaLoaded(): boolean {
+    return this.siteMediaLoaded;
+  }
+
   public async updateSiteMedia(
     currentUser: UserProfile | null,
     partial: Partial<Omit<SiteMediaSettings, 'gallery' | 'updatedAt' | 'updatedBy'>>
@@ -2172,6 +2276,18 @@ class SchoolDataStore {
       }
     }
 
+    const fitKeys: Array<'heroBannerFit' | 'campusTourFit' | 'principalPhotoFit'> = [
+      'heroBannerFit',
+      'campusTourFit',
+      'principalPhotoFit',
+    ];
+    for (const key of fitKeys) {
+      if (key in partial) {
+        const fit = partial[key];
+        updates[key] = fit === 'contain' || fit === 'cover' ? fit : null;
+      }
+    }
+
     if ('principalName' in partial) {
       const val = clampStr(partial.principalName, 120);
       updates.principalName = val || null;
@@ -2187,6 +2303,26 @@ class SchoolDataStore {
 
     try {
       await update(ref(rtdb, 'siteMedia'), updates);
+      this.saveSiteMediaCache({
+        ...this.siteMedia,
+        ...partial,
+        gallery: this.siteMedia.gallery,
+        logoUrl:
+          'logoUrl' in partial ? (partial.logoUrl || undefined) : this.siteMedia.logoUrl,
+        heroBannerUrl:
+          'heroBannerUrl' in partial
+            ? (partial.heroBannerUrl || undefined)
+            : this.siteMedia.heroBannerUrl,
+        campusTourUrl:
+          'campusTourUrl' in partial
+            ? (partial.campusTourUrl || undefined)
+            : this.siteMedia.campusTourUrl,
+        principalPhotoUrl:
+          'principalPhotoUrl' in partial
+            ? (partial.principalPhotoUrl || undefined)
+            : this.siteMedia.principalPhotoUrl,
+        updatedAt: nowDate,
+      });
       await this.logAction(
         currentUser,
         'UPDATE_SITE_MEDIA',
@@ -2221,6 +2357,7 @@ class SchoolDataStore {
       category: item.category || 'Campus',
       imageUrl: cleanUrl,
       caption: item.caption ? clampStr(item.caption, 400) : undefined,
+      fitMode: item.fitMode === 'contain' || item.fitMode === 'cover' ? item.fitMode : 'cover',
       uploadedAt,
     };
 
@@ -2251,6 +2388,10 @@ class SchoolDataStore {
     if ('title' in patch) updates.title = clampStr(patch.title, 120) || 'Campus Photo';
     if ('category' in patch && patch.category) updates.category = patch.category;
     if ('caption' in patch) updates.caption = clampStr(patch.caption, 400) || null;
+    if ('fitMode' in patch) {
+      updates.fitMode =
+        patch.fitMode === 'contain' || patch.fitMode === 'cover' ? patch.fitMode : 'cover';
+    }
     if ('imageUrl' in patch && patch.imageUrl !== undefined) {
       const cleanUrl = this.sanitizeMediaUrl(patch.imageUrl);
       if (!cleanUrl) {

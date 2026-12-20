@@ -3,7 +3,12 @@ import { useAuth } from '../../context/AuthContext';
 import { store } from '../../lib/store';
 import { formatErrorMessage } from '../../lib/firebase';
 import { uploadSitePhoto, SitePhotoOptions } from '../../lib/cloudinary';
-import { CampusPhotoCategory, CampusPhotoItem, SiteMediaSettings } from '../../types';
+import {
+  CampusPhotoCategory,
+  CampusPhotoItem,
+  PhotoFitMode,
+  SiteMediaSettings,
+} from '../../types';
 import {
   ArrowLeft,
   Image as ImageIcon,
@@ -21,6 +26,8 @@ import {
   Copy,
   Save,
   ShieldAlert,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 
 interface SchoolPhotosManagementProps {
@@ -45,6 +52,7 @@ interface SlotConfig {
   hint: string;
   aspectClass: string;
   objectClass: string;
+  fitKey?: 'heroBannerFit' | 'campusTourFit' | 'principalPhotoFit';
   uploadOptions: SitePhotoOptions;
 }
 
@@ -62,9 +70,10 @@ const BRANDING_SLOTS: SlotConfig[] = [
     key: 'heroBannerUrl',
     title: 'School Building / Hero Banner',
     subtitle: 'Main Front Page Background Banner',
-    hint: 'Landscape photo recommended (16:9). Automatically resized for crisp fast loading.',
+    hint: 'Automatically adjusts to show the full building photo without cutting edges.',
     aspectClass: 'aspect-video',
     objectClass: 'object-cover',
+    fitKey: 'heroBannerFit',
     uploadOptions: { maxDimension: 1280, maxChars: 360000 },
   },
   {
@@ -74,6 +83,7 @@ const BRANDING_SLOTS: SlotConfig[] = [
     hint: 'Upload a separate building/courtyard photo, or reuse the Hero Banner photo.',
     aspectClass: 'aspect-video',
     objectClass: 'object-cover',
+    fitKey: 'campusTourFit',
     uploadOptions: { maxDimension: 1280, maxChars: 360000 },
   },
 ];
@@ -121,6 +131,7 @@ export const SchoolPhotosManagement: React.FC<SchoolPhotosManagementProps> = ({ 
   const [galleryCategory, setGalleryCategory] = useState<CampusPhotoCategory>('Campus');
   const [galleryCaption, setGalleryCaption] = useState('');
   const [galleryImageUrl, setGalleryImageUrl] = useState('');
+  const [galleryFitMode, setGalleryFitMode] = useState<PhotoFitMode>('contain');
   const [galleryUploading, setGalleryUploading] = useState(false);
   const [gallerySaving, setGallerySaving] = useState(false);
   const [galleryModalError, setGalleryModalError] = useState<string | null>(null);
@@ -174,6 +185,15 @@ export const SchoolPhotosManagement: React.FC<SchoolPhotosManagementProps> = ({ 
     });
   };
 
+  const getSlotFitKey = (
+    key: SlotKey
+  ): 'heroBannerFit' | 'campusTourFit' | 'principalPhotoFit' | undefined => {
+    if (key === 'heroBannerUrl') return 'heroBannerFit';
+    if (key === 'campusTourUrl') return 'campusTourFit';
+    if (key === 'principalPhotoUrl') return 'principalPhotoFit';
+    return undefined;
+  };
+
   const handleSlotFileUpload = async (
     key: SlotKey,
     options: SitePhotoOptions,
@@ -187,14 +207,52 @@ export const SchoolPhotosManagement: React.FC<SchoolPhotosManagementProps> = ({ 
     setStatusMsg(null);
     try {
       const dataUrl = await uploadSitePhoto(file, options);
-      await store.updateSiteMedia(user, { [key]: dataUrl });
+      const patch: Partial<Omit<SiteMediaSettings, 'gallery' | 'updatedAt' | 'updatedBy'>> = {
+        [key]: dataUrl,
+      };
+      const fitKey = getSlotFitKey(key);
+      if (fitKey) {
+        patch[fitKey] = 'contain';
+      }
+      await store.updateSiteMedia(user, patch);
       setUrlOpenSlot(null);
       setUrlDrafts((prev) => ({ ...prev, [key]: '' }));
-      showSuccess('Photo uploaded and published live across the website.');
+      showSuccess('Photo uploaded in Full Picture mode and published live.');
     } catch (err) {
       showError(err, 'Failed to upload photo.');
     } finally {
       setUploadingSlot(null);
+    }
+  };
+
+  const handleToggleSlotFit = async (
+    fitKey: 'heroBannerFit' | 'campusTourFit' | 'principalPhotoFit',
+    nextFit: PhotoFitMode
+  ) => {
+    setStatusMsg(null);
+    try {
+      await store.updateSiteMedia(user, { [fitKey]: nextFit });
+      showSuccess(
+        nextFit === 'contain'
+          ? 'Switched to Full Picture mode — entire photo is visible.'
+          : 'Switched to Fill Frame mode.'
+      );
+    } catch (err) {
+      showError(err, 'Failed to update photo display mode.');
+    }
+  };
+
+  const handleToggleGalleryFit = async (photo: CampusPhotoItem, nextFit: PhotoFitMode) => {
+    setStatusMsg(null);
+    try {
+      await store.updateCampusPhoto(user, photo.id, { fitMode: nextFit });
+      showSuccess(
+        nextFit === 'contain'
+          ? `"${photo.title}" set to Full Picture mode.`
+          : `"${photo.title}" set to Fill Frame mode.`
+      );
+    } catch (err) {
+      showError(err, 'Failed to update gallery photo fit mode.');
     }
   };
 
@@ -260,6 +318,7 @@ export const SchoolPhotosManagement: React.FC<SchoolPhotosManagementProps> = ({ 
     setGalleryCategory('Campus');
     setGalleryCaption('');
     setGalleryImageUrl('');
+    setGalleryFitMode('contain');
     setGalleryModalError(null);
     setGalleryModalOpen(true);
   };
@@ -270,6 +329,7 @@ export const SchoolPhotosManagement: React.FC<SchoolPhotosManagementProps> = ({ 
     setGalleryCategory(photo.category);
     setGalleryCaption(photo.caption || '');
     setGalleryImageUrl(photo.imageUrl);
+    setGalleryFitMode(photo.fitMode || 'contain');
     setGalleryModalError(null);
     setGalleryModalOpen(true);
   };
@@ -284,6 +344,7 @@ export const SchoolPhotosManagement: React.FC<SchoolPhotosManagementProps> = ({ 
     try {
       const dataUrl = await uploadSitePhoto(file, GALLERY_UPLOAD_OPTIONS);
       setGalleryImageUrl(dataUrl);
+      setGalleryFitMode('contain');
     } catch (err) {
       setGalleryModalError(formatErrorMessage(err, 'Image upload failed.'));
     } finally {
@@ -312,6 +373,7 @@ export const SchoolPhotosManagement: React.FC<SchoolPhotosManagementProps> = ({ 
           category: galleryCategory,
           caption: galleryCaption.trim(),
           imageUrl: galleryImageUrl.trim(),
+          fitMode: galleryFitMode,
         });
         showSuccess('Gallery photo updated.');
       } else {
@@ -320,6 +382,7 @@ export const SchoolPhotosManagement: React.FC<SchoolPhotosManagementProps> = ({ 
           category: galleryCategory,
           caption: galleryCaption.trim() || undefined,
           imageUrl: galleryImageUrl.trim(),
+          fitMode: galleryFitMode,
         });
         showSuccess('New photo added to the Campus Photo Gallery.');
       }
@@ -429,6 +492,40 @@ export const SchoolPhotosManagement: React.FC<SchoolPhotosManagementProps> = ({ 
             </button>
           )}
         </div>
+
+        {(() => {
+          const fitKey = getSlotFitKey(key);
+          if (!hasValue || !fitKey) return null;
+          const activeFit: PhotoFitMode = media[fitKey] === 'contain' ? 'contain' : 'cover';
+          return (
+            <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-lg border border-slate-200">
+              <button
+                type="button"
+                onClick={() => void handleToggleSlotFit(fitKey, 'contain')}
+                className={`flex-1 min-h-[32px] px-2 py-1 rounded text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors ${
+                  activeFit === 'contain'
+                    ? 'bg-[#0A5C36] text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-white'
+                }`}
+              >
+                <Maximize2 className="w-3 h-3 shrink-0" />
+                <span>Full Pic</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleToggleSlotFit(fitKey, 'cover')}
+                className={`flex-1 min-h-[32px] px-2 py-1 rounded text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors ${
+                  activeFit === 'cover'
+                    ? 'bg-[#0A5C36] text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-white'
+                }`}
+              >
+                <Minimize2 className="w-3 h-3 shrink-0" />
+                <span>Fill Frame</span>
+              </button>
+            </div>
+          );
+        })()}
 
         {isUrlOpen && (
           <div className="flex flex-col sm:flex-row gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
@@ -577,12 +674,22 @@ export const SchoolPhotosManagement: React.FC<SchoolPhotosManagementProps> = ({ 
                     </span>
                   </div>
 
-                  <div className="w-full rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center min-h-[168px]">
+                  <div
+                    className={`w-full rounded-xl border border-slate-200 overflow-hidden flex items-center justify-center min-h-[168px] ${
+                      slot.fitKey && media[slot.fitKey] === 'contain'
+                        ? 'bg-[#072B1B]'
+                        : 'bg-slate-50'
+                    }`}
+                  >
                     {currentUrl ? (
                       <img
                         src={currentUrl}
                         alt={slot.title}
-                        className={`w-full ${slot.aspectClass} ${slot.objectClass}`}
+                        className={`w-full ${slot.aspectClass} ${
+                          slot.fitKey && media[slot.fitKey] === 'contain'
+                            ? 'object-contain'
+                            : slot.objectClass
+                        }`}
                         referrerPolicy="no-referrer"
                       />
                     ) : (
@@ -652,12 +759,20 @@ export const SchoolPhotosManagement: React.FC<SchoolPhotosManagementProps> = ({ 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Portrait Slot */}
           <div className="lg:col-span-5 space-y-3">
-            <div className="w-full rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center aspect-[4/3]">
+            <div
+              className={`w-full rounded-xl border border-slate-200 overflow-hidden flex items-center justify-center aspect-[4/3] ${
+                media.principalPhotoFit === 'contain' ? 'bg-[#072B1B]' : 'bg-slate-50'
+              }`}
+            >
               {media.principalPhotoUrl ? (
                 <img
                   src={media.principalPhotoUrl}
                   alt="Principal Portrait"
-                  className="w-full h-full object-cover object-top"
+                  className={`w-full h-full ${
+                    media.principalPhotoFit === 'contain'
+                      ? 'object-contain'
+                      : 'object-cover object-top'
+                  }`}
                   referrerPolicy="no-referrer"
                 />
               ) : (
@@ -820,11 +935,17 @@ export const SchoolPhotosManagement: React.FC<SchoolPhotosManagementProps> = ({ 
                 className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs flex flex-col justify-between"
               >
                 <div>
-                  <div className="aspect-video bg-slate-100 overflow-hidden">
+                  <div
+                    className={`aspect-video overflow-hidden ${
+                      photo.fitMode === 'contain' ? 'bg-[#072B1B]' : 'bg-slate-100'
+                    }`}
+                  >
                     <img
                       src={photo.imageUrl}
                       alt={photo.title}
-                      className="w-full h-full object-cover"
+                      className={`w-full h-full ${
+                        photo.fitMode === 'contain' ? 'object-contain' : 'object-cover'
+                      }`}
                       referrerPolicy="no-referrer"
                     />
                   </div>
@@ -843,20 +964,40 @@ export const SchoolPhotosManagement: React.FC<SchoolPhotosManagementProps> = ({ 
                     )}
                   </div>
                 </div>
-                <div className="px-3.5 py-2.5 border-t border-slate-100 flex items-center justify-end gap-2">
+                <div className="px-3.5 py-2.5 border-t border-slate-100 flex flex-wrap items-center justify-end gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void handleToggleGalleryFit(
+                        photo,
+                        photo.fitMode === 'contain' ? 'cover' : 'contain'
+                      )
+                    }
+                    className="min-h-[36px] px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-[#0A5C36] border border-emerald-200 text-xs font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    {photo.fitMode === 'contain' ? (
+                      <>
+                        <Minimize2 className="w-3.5 h-3.5" /> Fill Frame
+                      </>
+                    ) : (
+                      <>
+                        <Maximize2 className="w-3.5 h-3.5" /> Full Pic
+                      </>
+                    )}
+                  </button>
                   <button
                     type="button"
                     onClick={() => openEditGalleryModal(photo)}
-                    className="min-h-[36px] px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                    className="min-h-[36px] px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Edit className="w-3.5 h-3.5" /> Edit
                   </button>
                   <button
                     type="button"
                     onClick={() => setDeleteTarget({ kind: 'gallery', photo })}
-                    className="min-h-[36px] px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                    className="min-h-[36px] px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer"
                   >
-                    <Trash2 className="w-3.5 h-3.5" /> Delete
+                    <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
@@ -891,12 +1032,18 @@ export const SchoolPhotosManagement: React.FC<SchoolPhotosManagementProps> = ({ 
             <form onSubmit={handleSaveGalleryPhoto} className="space-y-4">
               <div className="space-y-2">
                 <label className="block text-xs font-bold text-slate-700">Photo *</label>
-                <div className="aspect-video w-full rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center">
+                <div
+                  className={`aspect-video w-full rounded-xl border border-slate-200 overflow-hidden flex items-center justify-center ${
+                    galleryFitMode === 'contain' ? 'bg-[#072B1B]' : 'bg-slate-50'
+                  }`}
+                >
                   {galleryImageUrl ? (
                     <img
                       src={galleryImageUrl}
                       alt="Preview"
-                      className="w-full h-full object-cover"
+                      className={`w-full h-full ${
+                        galleryFitMode === 'contain' ? 'object-contain' : 'object-cover'
+                      }`}
                       referrerPolicy="no-referrer"
                     />
                   ) : (
@@ -913,7 +1060,7 @@ export const SchoolPhotosManagement: React.FC<SchoolPhotosManagementProps> = ({ 
                   }`}
                 >
                   <Upload className="w-4 h-4" />
-                  <span>{galleryUploading ? 'Processing Image...' : 'Upload Photo File'}</span>
+                  <span>{galleryUploading ? 'Uploading...' : 'Upload Photo File'}</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -922,6 +1069,35 @@ export const SchoolPhotosManagement: React.FC<SchoolPhotosManagementProps> = ({ 
                     className="hidden"
                   />
                 </label>
+
+                {galleryImageUrl && (
+                  <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-lg border border-slate-200">
+                    <button
+                      type="button"
+                      onClick={() => setGalleryFitMode('contain')}
+                      className={`flex-1 min-h-[34px] px-2 py-1 rounded text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer ${
+                        galleryFitMode === 'contain'
+                          ? 'bg-[#0A5C36] text-white shadow-xs'
+                          : 'text-slate-600 hover:bg-white'
+                      }`}
+                    >
+                      <Maximize2 className="w-3 h-3" />
+                      <span>Auto Adjust Full Pic</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setGalleryFitMode('cover')}
+                      className={`flex-1 min-h-[34px] px-2 py-1 rounded text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer ${
+                        galleryFitMode === 'cover'
+                          ? 'bg-[#0A5C36] text-white shadow-xs'
+                          : 'text-slate-600 hover:bg-white'
+                      }`}
+                    >
+                      <Minimize2 className="w-3 h-3" />
+                      <span>Fill Frame</span>
+                    </button>
+                  </div>
+                )}
 
                 <div>
                   <span className="text-[11px] text-slate-500 font-semibold block mb-1">

@@ -18,6 +18,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [classes, setClasses] = useState<ClassSection[]>([]);
   const [siteMedia, setSiteMedia] = useState<SiteMediaSettings>(() => store.getSiteMedia());
+  const [mediaLoaded, setMediaLoaded] = useState<boolean>(() => store.isSiteMediaLoaded());
   const [lightboxPhoto, setLightboxPhoto] = useState<CampusPhotoItem | null>(null);
   const [quickStudentId, setQuickStudentId] = useState('');
 
@@ -26,13 +27,15 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       setAnnouncements(store.getAnnouncements(true).slice(0, 3));
       setClasses(store.getClassSections());
       setSiteMedia(store.getSiteMedia());
+      setMediaLoaded(store.isSiteMediaLoaded());
     };
     sync();
     return store.subscribe(sync);
   }, []);
 
-  const heroImage = siteMedia.heroBannerUrl || campusHeroImg;
-  const campusTourImage = siteMedia.campusTourUrl || siteMedia.heroBannerUrl || campusHeroImg;
+  const heroImage = siteMedia.heroBannerUrl || (mediaLoaded ? campusHeroImg : '');
+  const campusTourImage =
+    siteMedia.campusTourUrl || siteMedia.heroBannerUrl || (mediaLoaded ? campusHeroImg : '');
   const galleryPhotos = siteMedia.gallery || [];
 
   const scrollToSection = (id: string) => {
@@ -76,12 +79,27 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       {/* Hero Banner with Overlapping Portal Edge */}
       <section className="relative bg-[#0A5C36] text-white overflow-hidden pt-16 pb-28 sm:pt-20 sm:pb-32 lg:pt-24 lg:pb-36 min-h-[460px] sm:min-h-[540px] flex items-center">
         {/* Campus Photograph Background */}
-        <img
-          src={heroImage}
-          alt="FG Public High School (Boys) Khyber Road Peshawar Cantt campus"
-          className="absolute inset-0 w-full h-full object-cover object-center"
-          referrerPolicy="no-referrer"
-        />
+        {heroImage && siteMedia.heroBannerFit === 'contain' && (
+          <img
+            src={heroImage}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover blur-md scale-105 opacity-40"
+            referrerPolicy="no-referrer"
+          />
+        )}
+        {heroImage && (
+          <img
+            src={heroImage}
+            alt="FG Public High School (Boys) Khyber Road Peshawar Cantt campus"
+            className={`absolute inset-0 w-full h-full ${
+              siteMedia.heroBannerFit === 'contain'
+                ? 'object-contain object-right sm:object-center'
+                : 'object-cover object-center'
+            }`}
+            referrerPolicy="no-referrer"
+          />
+        )}
         {/* Deep Emerald Scrim for Crisp Headline Contrast */}
         <div
           className="absolute inset-0"
@@ -357,13 +375,26 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
           id="campus-tour-section"
           className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm grid grid-cols-1 lg:grid-cols-12 scroll-mt-24"
         >
-          <div className="lg:col-span-5 relative min-h-[260px] bg-[#0B2E22]">
-            <img
-              src={campusTourImage}
-              alt="FG Public High School Peshawar Cantt Campus Grounds"
-              className="w-full h-full object-cover"
-              referrerPolicy="no-referrer"
-            />
+          <div className="lg:col-span-5 relative min-h-[260px] bg-[#0B2E22] overflow-hidden">
+            {campusTourImage && siteMedia.campusTourFit === 'contain' && (
+              <img
+                src={campusTourImage}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover blur-md scale-105 opacity-45"
+                referrerPolicy="no-referrer"
+              />
+            )}
+            {campusTourImage && (
+              <img
+                src={campusTourImage}
+                alt="FG Public High School Peshawar Cantt Campus Grounds"
+                className={`relative w-full h-full ${
+                  siteMedia.campusTourFit === 'contain' ? 'object-contain' : 'object-cover'
+                }`}
+                referrerPolicy="no-referrer"
+              />
+            )}
             <div className="absolute inset-0 bg-gradient-to-t from-[rgba(7,43,27,0.82)] via-transparent to-transparent" />
             <div className="absolute bottom-4 left-4 right-4 text-white flex items-center gap-2 text-xs font-semibold">
               <MapPin className="w-4 h-4 text-[#D4AF37] shrink-0" />
@@ -432,11 +463,24 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
         <section className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8">
           <div className="bg-[#0A5C36] text-white rounded-2xl overflow-hidden shadow-lg border border-[#147A4B] grid grid-cols-1 lg:grid-cols-12">
             {siteMedia.principalPhotoUrl && (
-              <div className="lg:col-span-5 bg-[#072B1B] min-h-[260px] sm:min-h-[320px] flex items-center justify-center overflow-hidden">
+              <div className="lg:col-span-5 bg-[#072B1B] min-h-[260px] sm:min-h-[320px] flex items-center justify-center overflow-hidden relative">
+                {siteMedia.principalPhotoFit === 'contain' && (
+                  <img
+                    src={siteMedia.principalPhotoUrl}
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute inset-0 w-full h-full object-cover blur-md scale-105 opacity-40"
+                    referrerPolicy="no-referrer"
+                  />
+                )}
                 <img
                   src={siteMedia.principalPhotoUrl}
                   alt={siteMedia.principalName ? `${siteMedia.principalName} — Principal` : 'Principal Portrait'}
-                  className="w-full h-full object-cover object-top"
+                  className={`relative w-full h-full ${
+                    siteMedia.principalPhotoFit === 'contain'
+                      ? 'object-contain'
+                      : 'object-cover object-top'
+                  }`}
                   referrerPolicy="no-referrer"
                 />
               </div>
@@ -496,11 +540,17 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                 onClick={() => setLightboxPhoto(photo)}
                 className="text-left bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer group"
               >
-                <div className="aspect-video bg-slate-100 overflow-hidden">
+                <div
+                  className={`aspect-video overflow-hidden ${
+                    photo.fitMode === 'contain' ? 'bg-[#072B1B]' : 'bg-slate-100'
+                  }`}
+                >
                   <img
                     src={photo.imageUrl}
                     alt={photo.title}
-                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                    className={`w-full h-full group-hover:scale-[1.03] transition-transform duration-300 ${
+                      photo.fitMode === 'contain' ? 'object-contain' : 'object-cover'
+                    }`}
                     referrerPolicy="no-referrer"
                   />
                 </div>

@@ -372,20 +372,26 @@ export type CampusPhotoCategory =
   | 'Events'
   | 'Other';
 
+export type PhotoFitMode = 'cover' | 'contain';
+
 export interface CampusPhotoItem {
   id: string;
   title: string;
   category: CampusPhotoCategory;
   imageUrl: string;
   caption?: string;
+  fitMode?: PhotoFitMode;
   uploadedAt: string;
 }
 
 export interface SiteMediaSettings {
   logoUrl?: string;
   heroBannerUrl?: string;
+  heroBannerFit?: PhotoFitMode;
   campusTourUrl?: string;
+  campusTourFit?: PhotoFitMode;
   principalPhotoUrl?: string;
+  principalPhotoFit?: PhotoFitMode;
   principalName?: string;
   principalTitle?: string;
   principalMessage?: string;

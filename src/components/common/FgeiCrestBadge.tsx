@@ -7,11 +7,13 @@ interface FgeiCrestBadgeProps {
 
 export const FgeiCrestBadge: React.FC<FgeiCrestBadgeProps> = ({ className = 'w-11 h-11' }) => {
   const [logoUrl, setLogoUrl] = useState<string | undefined>(() => store.getSiteMedia().logoUrl);
+  const [mediaLoaded, setMediaLoaded] = useState<boolean>(() => store.isSiteMediaLoaded());
   const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     const sync = () => {
       const nextUrl = store.getSiteMedia().logoUrl;
+      setMediaLoaded(store.isSiteMediaLoaded());
       setLogoUrl((prev) => {
         if (prev !== nextUrl) {
           setLoadFailed(false);
@@ -31,6 +33,15 @@ export const FgeiCrestBadge: React.FC<FgeiCrestBadgeProps> = ({ className = 'w-1
         className={`${className} object-contain`}
         referrerPolicy="no-referrer"
         onError={() => setLoadFailed(true)}
+      />
+    );
+  }
+
+  if (!mediaLoaded) {
+    return (
+      <div
+        className={`${className} rounded-full bg-[rgba(10,92,54,0.10)] border border-[rgba(10,92,54,0.20)]`}
+        aria-hidden="true"
       />
     );
   }
