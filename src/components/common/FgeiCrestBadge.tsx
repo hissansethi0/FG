@@ -1,10 +1,40 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { store } from '../../lib/store';
 
 interface FgeiCrestBadgeProps {
   className?: string;
 }
 
 export const FgeiCrestBadge: React.FC<FgeiCrestBadgeProps> = ({ className = 'w-11 h-11' }) => {
+  const [logoUrl, setLogoUrl] = useState<string | undefined>(() => store.getSiteMedia().logoUrl);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  useEffect(() => {
+    const sync = () => {
+      const nextUrl = store.getSiteMedia().logoUrl;
+      setLogoUrl((prev) => {
+        if (prev !== nextUrl) {
+          setLoadFailed(false);
+        }
+        return nextUrl;
+      });
+    };
+    sync();
+    return store.subscribe(sync);
+  }, []);
+
+  if (logoUrl && !loadFailed) {
+    return (
+      <img
+        src={logoUrl}
+        alt="FGEI (C/G) Directorate Official Crest"
+        className={`${className} object-contain`}
+        referrerPolicy="no-referrer"
+        onError={() => setLoadFailed(true)}
+      />
+    );
+  }
+
   return (
     <svg
       viewBox="0 0 120 120"

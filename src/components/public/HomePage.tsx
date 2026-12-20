@@ -2,11 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { store } from '../../lib/store';
 import { useAuth } from '../../context/AuthContext';
-import { Announcement, ClassSection } from '../../types';
+import { Announcement, CampusPhotoItem, ClassSection, SiteMediaSettings } from '../../types';
 import campusHeroImg from '../../assets/images/campus_hero_peshawar_1797259816226.jpg';
 import {
   Search, BookOpen, ShieldCheck, ArrowRight,
-  GraduationCap, Presentation, ChevronRight, Calendar, CheckCircle2, MapPin
+  GraduationCap, Presentation, ChevronRight, Calendar, CheckCircle2, MapPin, X
 } from 'lucide-react';
 
 interface HomePageProps {
@@ -17,16 +17,23 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
   const { user } = useAuth();
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [classes, setClasses] = useState<ClassSection[]>([]);
+  const [siteMedia, setSiteMedia] = useState<SiteMediaSettings>(() => store.getSiteMedia());
+  const [lightboxPhoto, setLightboxPhoto] = useState<CampusPhotoItem | null>(null);
   const [quickStudentId, setQuickStudentId] = useState('');
 
   useEffect(() => {
-    setAnnouncements(store.getAnnouncements(true).slice(0, 3));
-    setClasses(store.getClassSections());
-    return store.subscribe(() => {
+    const sync = () => {
       setAnnouncements(store.getAnnouncements(true).slice(0, 3));
       setClasses(store.getClassSections());
-    });
+      setSiteMedia(store.getSiteMedia());
+    };
+    sync();
+    return store.subscribe(sync);
   }, []);
+
+  const heroImage = siteMedia.heroBannerUrl || campusHeroImg;
+  const campusTourImage = siteMedia.campusTourUrl || siteMedia.heroBannerUrl || campusHeroImg;
+  const galleryPhotos = siteMedia.gallery || [];
 
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
@@ -70,9 +77,10 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       <section className="relative bg-[#0A5C36] text-white overflow-hidden pt-16 pb-28 sm:pt-20 sm:pb-32 lg:pt-24 lg:pb-36 min-h-[460px] sm:min-h-[540px] flex items-center">
         {/* Campus Photograph Background */}
         <img
-          src={campusHeroImg}
-          alt="FG Public High School (Boys) Khyber Road Peshawar Cantt historic red-brick building and uniformed students"
+          src={heroImage}
+          alt="FG Public High School (Boys) Khyber Road Peshawar Cantt campus"
           className="absolute inset-0 w-full h-full object-cover object-center"
+          referrerPolicy="no-referrer"
         />
         {/* Deep Emerald Scrim for Crisp Headline Contrast */}
         <div
@@ -351,9 +359,10 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
         >
           <div className="lg:col-span-5 relative min-h-[260px] bg-[#0B2E22]">
             <img
-              src={campusHeroImg}
+              src={campusTourImage}
               alt="FG Public High School Peshawar Cantt Campus Grounds"
               className="w-full h-full object-cover"
+              referrerPolicy="no-referrer"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[rgba(7,43,27,0.82)] via-transparent to-transparent" />
             <div className="absolute bottom-4 left-4 right-4 text-white flex items-center gap-2 text-xs font-semibold">
@@ -418,6 +427,98 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
         </div>
       </section>
 
+      {/* Principal's Message & Portrait (Shown Dynamically When Uploaded by Admin) */}
+      {(siteMedia.principalPhotoUrl || siteMedia.principalMessage) && (
+        <section className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8">
+          <div className="bg-[#0A5C36] text-white rounded-2xl overflow-hidden shadow-lg border border-[#147A4B] grid grid-cols-1 lg:grid-cols-12">
+            {siteMedia.principalPhotoUrl && (
+              <div className="lg:col-span-5 bg-[#072B1B] min-h-[260px] sm:min-h-[320px] flex items-center justify-center overflow-hidden">
+                <img
+                  src={siteMedia.principalPhotoUrl}
+                  alt={siteMedia.principalName ? `${siteMedia.principalName} — Principal` : 'Principal Portrait'}
+                  className="w-full h-full object-cover object-top"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+            )}
+            <div
+              className={`${
+                siteMedia.principalPhotoUrl ? 'lg:col-span-7' : 'lg:col-span-12'
+              } p-6 sm:p-10 flex flex-col justify-center space-y-4`}
+            >
+              <div className="text-[11px] font-bold uppercase tracking-widest text-[#D4AF37]">
+                Leadership Message
+              </div>
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                From the Principal&apos;s Desk
+              </h2>
+              <blockquote className="text-sm sm:text-[15px] text-emerald-50 italic leading-relaxed pl-4 border-l-2 border-[#D4AF37]">
+                &ldquo;
+                {siteMedia.principalMessage ||
+                  'At FG Public High School (Boys) Peshawar Cantt, we believe education is not merely the acquisition of textbook knowledge, but the transformation of character, discipline, and leadership.'}
+                &rdquo;
+              </blockquote>
+              <div className="pt-1">
+                <div className="text-sm font-extrabold text-[#D4AF37]">
+                  {siteMedia.principalName || 'Principal'}
+                </div>
+                <div className="text-xs text-emerald-100">
+                  {siteMedia.principalTitle || 'Principal'} • FG Public High School (Boys) Peshawar Cantt.
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Dynamic Campus Photo Gallery (Shown When Admin Uploads Photos) */}
+      {galleryPhotos.length > 0 && (
+        <section className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-3 mb-6">
+            <div>
+              <div className="text-[11px] font-bold uppercase tracking-widest text-[#0A5C36]">
+                Campus Gallery
+              </div>
+              <h2 className="font-display text-2xl font-extrabold text-slate-900 mt-1">
+                Life at FG Public High School
+              </h2>
+            </div>
+            <span className="text-xs font-bold text-slate-500">
+              {galleryPhotos.length} {galleryPhotos.length === 1 ? 'Photo' : 'Photos'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {galleryPhotos.map((photo) => (
+              <button
+                key={photo.id}
+                type="button"
+                onClick={() => setLightboxPhoto(photo)}
+                className="text-left bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer group"
+              >
+                <div className="aspect-video bg-slate-100 overflow-hidden">
+                  <img
+                    src={photo.imageUrl}
+                    alt={photo.title}
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                    referrerPolicy="no-referrer"
+                  />
+                </div>
+                <div className="p-3.5 space-y-1">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#0A5C36]">
+                    {photo.category}
+                  </div>
+                  <h3 className="font-bold text-slate-900 text-sm line-clamp-1">{photo.title}</h3>
+                  {photo.caption && (
+                    <p className="text-xs text-slate-600 line-clamp-2">{photo.caption}</p>
+                  )}
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Latest Announcements */}
       <section className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-3 mb-7">
@@ -478,6 +579,44 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
           ))}
         </div>
       </section>
+
+      {lightboxPhoto && (
+        <div
+          onClick={() => setLightboxPhoto(null)}
+          className="fixed inset-0 z-50 bg-[rgba(2,6,23,0.82)] backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-4xl w-full bg-white rounded-2xl overflow-hidden shadow-2xl"
+          >
+            <button
+              type="button"
+              onClick={() => setLightboxPhoto(null)}
+              className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-[rgba(2,6,23,0.68)] hover:bg-[rgba(2,6,23,0.9)] text-white flex items-center justify-center cursor-pointer"
+              aria-label="Close photo preview"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <img
+              src={lightboxPhoto.imageUrl}
+              alt={lightboxPhoto.title}
+              className="w-full max-h-[75vh] object-contain bg-slate-950"
+              referrerPolicy="no-referrer"
+            />
+            <div className="p-4 sm:p-5 space-y-1">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#0A5C36]">
+                {lightboxPhoto.category}
+              </div>
+              <h3 className="font-bold text-slate-900 text-base">{lightboxPhoto.title}</h3>
+              {lightboxPhoto.caption && (
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  {lightboxPhoto.caption}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -36,6 +36,7 @@ import { AdmissionsManagement } from './components/admin/AdmissionsManagement';
 import { TeacherAttendanceManagement } from './components/admin/TeacherAttendanceManagement';
 import { TeacherArrangementsManagement } from './components/admin/TeacherArrangementsManagement';
 import { FeeManagement } from './components/admin/FeeManagement';
+import { SchoolPhotosManagement } from './components/admin/SchoolPhotosManagement';
 
 // Teacher Components
 import { TeacherDashboard } from './components/teacher/TeacherDashboard';
@@ -528,6 +529,19 @@ const MainContent: React.FC = () => {
               className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8"
             >
               <FeeManagement onBack={() => handleNavigateTab('admin-dashboard')} />
+            </motion.div>
+          )}
+
+          {activeTab === 'admin-photos' && (
+            <motion.div
+              key="admin-photos"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8"
+            >
+              <SchoolPhotosManagement onBack={() => handleNavigateTab('admin-dashboard')} />
             </motion.div>
           )}
 

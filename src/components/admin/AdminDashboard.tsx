@@ -12,11 +12,12 @@ import {
   TeacherAttendance,
   TeacherArrangement,
   FeeChallan,
+  SiteMediaSettings,
 } from '../../types';
 import {
   Users, UserCheck, School, BookOpen, Award, Bell, Shield,
   Plus, Activity, ChevronRight, Calendar, ClipboardPlus,
-  Database, Trash2, RefreshCw, ShieldAlert, ArrowRightLeft, ClipboardCheck, Wallet
+  Database, Trash2, RefreshCw, ShieldAlert, ArrowRightLeft, ClipboardCheck, Wallet, Image as ImageIcon
 } from 'lucide-react';
 
 interface AdminDashboardProps {
@@ -33,6 +34,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
   const [teacherAttendance, setTeacherAttendance] = useState<TeacherAttendance[]>([]);
   const [teacherArrangements, setTeacherArrangements] = useState<TeacherArrangement[]>([]);
   const [feeChallans, setFeeChallans] = useState<FeeChallan[]>([]);
+  const [siteMedia, setSiteMedia] = useState<SiteMediaSettings>(() => store.getSiteMedia());
   const [dbMsg, setDbMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [dbBusy, setDbBusy] = useState(false);
   const [confirmWipeOpen, setConfirmWipeOpen] = useState(false);
@@ -49,6 +51,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
       setTeacherAttendance(store.getTeacherAttendanceByDate(user, todayStr));
       setTeacherArrangements(store.getTeacherArrangementsByDate(user, todayStr));
       setFeeChallans(store.getFeeChallans(user));
+      setSiteMedia(store.getSiteMedia());
     };
 
     updateData();
@@ -100,6 +103,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
   const totalCollectedFee = activeFeeChallans.reduce((sum, c) => sum + c.paidAmount, 0);
   const totalPendingFee = activeFeeChallans.reduce((sum, c) => sum + c.balanceDue, 0);
   const pendingFeeChallansCount = activeFeeChallans.filter((c) => c.balanceDue > 0).length;
+  const uploadedMainPhotos = [
+    siteMedia.logoUrl,
+    siteMedia.heroBannerUrl,
+    siteMedia.campusTourUrl,
+    siteMedia.principalPhotoUrl,
+  ].filter(Boolean).length;
+  const galleryPhotosCount = (siteMedia.gallery || []).length;
 
   return (
     <motion.div
@@ -187,6 +197,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
                 {pendingFeeChallansCount}
               </span>
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateTab('admin-photos')}
+            className="min-h-[40px] px-3 sm:px-4 py-2 bg-[rgba(255,255,255,0.10)] hover:bg-[rgba(255,255,255,0.20)] active:scale-[0.98] text-white border border-[rgba(255,255,255,0.22)] font-bold text-xs rounded-lg transition-all flex items-center justify-center sm:justify-start gap-1.5 cursor-pointer"
+          >
+            <ImageIcon className="w-4 h-4 text-[#D4AF37] shrink-0" /> <span className="truncate">School Photos</span>
           </button>
 
           <button
@@ -455,6 +473,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
           </h3>
           <p className="text-xs text-slate-600 leading-relaxed font-normal">
             Create, edit, and publish class-wise schedules, classrooms, timelines, and teacher assignments.
+          </p>
+        </div>
+
+        <div
+          onClick={() => onNavigateTab('admin-photos')}
+          className="bg-white border border-slate-200 p-6 rounded-2xl hover:border-[#0A5C36] transition-all cursor-pointer group shadow-xs hover:shadow-md hover:-translate-y-0.5 space-y-3"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="w-10 h-10 rounded-lg bg-[rgba(212,175,55,0.16)] text-[#9B7B16] font-bold flex items-center justify-center">
+              <ImageIcon className="w-5 h-5" />
+            </div>
+            <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[#0A5C36] text-[11px] font-bold tabular-nums">
+              {uploadedMainPhotos}/4 • {galleryPhotosCount} Gallery
+            </span>
+          </div>
+          <h3 className="font-bold text-slate-900 text-base group-hover:text-[#0A5C36]">
+            School Photos &amp; Media Manager
+          </h3>
+          <p className="text-xs text-slate-600 leading-relaxed font-normal">
+            Upload or change the School Logo, Building Photo, Principal Portrait &amp; Message, and Campus Gallery photos dynamically.
           </p>
         </div>
 

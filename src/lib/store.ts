@@ -24,6 +24,9 @@ import {
   FeeChallanStatus,
   FeePayment,
   FeePaymentMethod,
+  CampusPhotoCategory,
+  CampusPhotoItem,
+  SiteMediaSettings,
 } from '../types';
 import {
   ALL_CLASS_SECTIONS,
@@ -326,6 +329,7 @@ class SchoolDataStore {
   private feeStructures: FeeStructure[] = DEFAULT_FEE_STRUCTURES;
   private feeChallans: FeeChallan[] = [];
   private feePayments: FeePayment[] = [];
+  private siteMedia: SiteMediaSettings = { gallery: [] };
 
   private listeners: Set<() => void> = new Set();
   private publicUnsubs: Unsubscribe[] = [];
@@ -338,6 +342,7 @@ class SchoolDataStore {
   constructor() {
     this.setupPublicClassesListener();
     this.setupNewsListener(false);
+    this.setupSiteMediaListener();
   }
 
   private setupPublicClassesListener(): void {
@@ -381,6 +386,62 @@ class SchoolDataStore {
       }
     );
     this.publicUnsubs.push(unsubClasses);
+  }
+
+  private sanitizeMediaUrl(raw: unknown): string {
+    const val = typeof raw === 'string' ? raw.trim() : '';
+    if (!val) return '';
+    if (
+      val.startsWith('data:image/') ||
+      val.startsWith('https://') ||
+      val.startsWith('http://')
+    ) {
+      return val;
+    }
+    return '';
+  }
+
+  private setupSiteMediaListener(): void {
+    const unsubMedia = onValue(
+      ref(rtdb, 'siteMedia'),
+      (snapshot) => {
+        if (snapshot.exists()) {
+          const val = snapshot.val() as Record<string, unknown>;
+          const galleryRaw = val.gallery && typeof val.gallery === 'object' ? val.gallery : {};
+          const gallery: CampusPhotoItem[] = mapSnapshotValues<Record<string, unknown>>(galleryRaw)
+            .map(([id, raw]) => ({
+              id: String(raw.id || id),
+              title: String(raw.title || 'Campus Photo'),
+              category: (raw.category as CampusPhotoCategory) || 'Campus',
+              imageUrl: this.sanitizeMediaUrl(raw.imageUrl),
+              caption: raw.caption ? String(raw.caption) : undefined,
+              uploadedAt: String(raw.uploadedAt || formatDateValue(raw.createdAt)),
+            }))
+            .filter((item) => item.imageUrl.length > 0)
+            .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
+
+          this.siteMedia = {
+            logoUrl: this.sanitizeMediaUrl(val.logoUrl) || undefined,
+            heroBannerUrl: this.sanitizeMediaUrl(val.heroBannerUrl) || undefined,
+            campusTourUrl: this.sanitizeMediaUrl(val.campusTourUrl) || undefined,
+            principalPhotoUrl: this.sanitizeMediaUrl(val.principalPhotoUrl) || undefined,
+            principalName: val.principalName ? String(val.principalName) : undefined,
+            principalTitle: val.principalTitle ? String(val.principalTitle) : undefined,
+            principalMessage: val.principalMessage ? String(val.principalMessage) : undefined,
+            gallery,
+            updatedAt: val.updatedAt ? String(val.updatedAt) : undefined,
+            updatedBy: val.updatedBy ? String(val.updatedBy) : undefined,
+          };
+        } else {
+          this.siteMedia = { gallery: [] };
+        }
+        this.notify();
+      },
+      (error) => {
+        console.warn('Site media listener notice:', error.message);
+      }
+    );
+    this.publicUnsubs.push(unsubMedia);
   }
 
   private setupNewsListener(includeDrafts: boolean): void {
@@ -2066,6 +2127,157 @@ class SchoolDataStore {
       );
     } catch (error) {
       handleDatabaseError(error, OperationType.UPDATE, `news/${newsId}`);
+    }
+  }
+
+  // --- DYNAMIC SCHOOL PHOTOS & MEDIA (NOT STORED IN CODE) ---
+  public getSiteMedia(): SiteMediaSettings {
+    return this.siteMedia;
+  }
+
+  public async updateSiteMedia(
+    currentUser: UserProfile | null,
+    partial: Partial<Omit<SiteMediaSettings, 'gallery' | 'updatedAt' | 'updatedBy'>>
+  ): Promise<void> {
+    enforceAdmin(currentUser, 'update school photos and branding media');
+
+    const nowDate = new Date().toISOString().split('T')[0];
+    const updates: Record<string, unknown> = {
+      updatedAt: nowDate,
+      updatedBy: clampStr(currentUser?.name || currentUser?.email || 'Admin', 120),
+    };
+
+    const urlKeys: Array<'logoUrl' | 'heroBannerUrl' | 'campusTourUrl' | 'principalPhotoUrl'> = [
+      'logoUrl',
+      'heroBannerUrl',
+      'campusTourUrl',
+      'principalPhotoUrl',
+    ];
+
+    for (const key of urlKeys) {
+      if (key in partial) {
+        const raw = partial[key];
+        if (!raw || !raw.trim()) {
+          updates[key] = null;
+        } else {
+          const clean = this.sanitizeMediaUrl(raw);
+          if (!clean) {
+            throw new Error('Image must be a valid uploaded photo or an https:// / http:// image link.');
+          }
+          if (clean.length > 450000) {
+            throw new Error('Image payload is too large. Please upload a smaller image or use an HTTPS link.');
+          }
+          updates[key] = clean;
+        }
+      }
+    }
+
+    if ('principalName' in partial) {
+      const val = clampStr(partial.principalName, 120);
+      updates.principalName = val || null;
+    }
+    if ('principalTitle' in partial) {
+      const val = clampStr(partial.principalTitle, 120);
+      updates.principalTitle = val || null;
+    }
+    if ('principalMessage' in partial) {
+      const val = clampStr(partial.principalMessage, 2000);
+      updates.principalMessage = val || null;
+    }
+
+    try {
+      await update(ref(rtdb, 'siteMedia'), updates);
+      await this.logAction(
+        currentUser,
+        'UPDATE_SITE_MEDIA',
+        'SITE_MEDIA',
+        `Updated school media fields: ${Object.keys(partial).join(', ')}`
+      );
+    } catch (error) {
+      handleDatabaseError(error, OperationType.UPDATE, 'siteMedia');
+    }
+  }
+
+  public async addCampusPhoto(
+    currentUser: UserProfile | null,
+    item: Omit<CampusPhotoItem, 'id' | 'uploadedAt'>
+  ): Promise<CampusPhotoItem> {
+    enforceAdmin(currentUser, 'upload campus gallery photo');
+
+    const cleanUrl = this.sanitizeMediaUrl(item.imageUrl);
+    if (!cleanUrl) {
+      throw new Error('Please upload an image file or paste a valid https:// image URL.');
+    }
+    if (cleanUrl.length > 450000) {
+      throw new Error('Photo is too large. Please pick a smaller image or paste an HTTPS link.');
+    }
+
+    const photoId = sanitizeId(`photo-${Date.now()}-${Math.floor(Math.random() * 1000)}`);
+    const uploadedAt = new Date().toISOString().split('T')[0];
+
+    const record: CampusPhotoItem = {
+      id: photoId,
+      title: clampStr(item.title, 120) || 'Campus Photo',
+      category: item.category || 'Campus',
+      imageUrl: cleanUrl,
+      caption: item.caption ? clampStr(item.caption, 400) : undefined,
+      uploadedAt,
+    };
+
+    try {
+      await set(
+        ref(rtdb, `siteMedia/gallery/${photoId}`),
+        stripUndefined({
+          ...record,
+          createdAt: serverTimestamp(),
+        })
+      );
+      await this.logAction(currentUser, 'ADD_CAMPUS_PHOTO', record.title, `Category: ${record.category}`);
+      return record;
+    } catch (error) {
+      handleDatabaseError(error, OperationType.CREATE, `siteMedia/gallery/${photoId}`);
+    }
+  }
+
+  public async updateCampusPhoto(
+    currentUser: UserProfile | null,
+    photoId: string,
+    patch: Partial<Omit<CampusPhotoItem, 'id' | 'uploadedAt'>>
+  ): Promise<void> {
+    enforceAdmin(currentUser, 'edit campus gallery photo');
+    const cleanId = sanitizeId(photoId);
+    const updates: Record<string, unknown> = {};
+
+    if ('title' in patch) updates.title = clampStr(patch.title, 120) || 'Campus Photo';
+    if ('category' in patch && patch.category) updates.category = patch.category;
+    if ('caption' in patch) updates.caption = clampStr(patch.caption, 400) || null;
+    if ('imageUrl' in patch && patch.imageUrl !== undefined) {
+      const cleanUrl = this.sanitizeMediaUrl(patch.imageUrl);
+      if (!cleanUrl) {
+        throw new Error('Please upload a valid image or paste an https:// image link.');
+      }
+      if (cleanUrl.length > 450000) {
+        throw new Error('Photo is too large. Please pick a smaller image or paste an HTTPS link.');
+      }
+      updates.imageUrl = cleanUrl;
+    }
+
+    try {
+      await update(ref(rtdb, `siteMedia/gallery/${cleanId}`), updates);
+      await this.logAction(currentUser, 'UPDATE_CAMPUS_PHOTO', cleanId, 'Updated campus gallery photo');
+    } catch (error) {
+      handleDatabaseError(error, OperationType.UPDATE, `siteMedia/gallery/${cleanId}`);
+    }
+  }
+
+  public async deleteCampusPhoto(currentUser: UserProfile | null, photoId: string): Promise<void> {
+    enforceAdmin(currentUser, 'delete campus gallery photo');
+    const cleanId = sanitizeId(photoId);
+    try {
+      await remove(ref(rtdb, `siteMedia/gallery/${cleanId}`));
+      await this.logAction(currentUser, 'DELETE_CAMPUS_PHOTO', cleanId, 'Removed campus gallery photo');
+    } catch (error) {
+      handleDatabaseError(error, OperationType.DELETE, `siteMedia/gallery/${cleanId}`);
     }
   }
 

@@ -364,4 +364,34 @@ export interface FeePayment {
   createdAt: string;
 }
 
+export type CampusPhotoCategory =
+  | 'Campus'
+  | 'Classrooms'
+  | 'Labs'
+  | 'Sports'
+  | 'Events'
+  | 'Other';
+
+export interface CampusPhotoItem {
+  id: string;
+  title: string;
+  category: CampusPhotoCategory;
+  imageUrl: string;
+  caption?: string;
+  uploadedAt: string;
+}
+
+export interface SiteMediaSettings {
+  logoUrl?: string;
+  heroBannerUrl?: string;
+  campusTourUrl?: string;
+  principalPhotoUrl?: string;
+  principalName?: string;
+  principalTitle?: string;
+  principalMessage?: string;
+  gallery: CampusPhotoItem[];
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
 
