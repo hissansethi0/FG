@@ -130,8 +130,8 @@ export const Footer: React.FC<{ onNavigate: (tab: string, param?: string) => voi
 
       <div className="bg-[#051F13] border-t border-emerald-900 py-4 text-center text-xs text-emerald-200">
         <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-2">
-          <p>© 2026 FG PUBLIC HIGH SCHOOL (BOYS) KHYBER ROAD PESHAWAR CANTT. All rights reserved.</p>
-          <p className="text-[11px] text-emerald-200">FGEI (C/G) Directorate • Role-Based Academic Governance</p>
+          <p>© 2026 FG PUBLIC HIGH SCHOOL (BOYS) KHYBER ROAD PESHAWAR CANTT. All rights reserved by Hissan Sethi</p>
+          <p className="text-[11px] text-emerald-200">FGEI (C/G) Directorate • Role-Based Academic Governance</p> 
         </div>
       </div>
     </footer>
